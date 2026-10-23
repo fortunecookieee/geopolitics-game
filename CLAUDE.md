@@ -60,7 +60,7 @@ Use classes with private state and public methods (encapsulation). The domain la
 - Dice per side = `min(attacker soldiers - 1, defender soldiers)`.
 - Dice are paired by position (die 1 vs die 1, die 2 vs die 2). **No sorting.** Higher die wins; the loser's soldier dies; ties kill nobody.
 
-**Conquest bonus:** attacker gains `max(2, floor(conquered country's soldier value / 2))` soldiers. Player chooses how many soldiers to move into the conquered country.
+**Conquest bonus:** attacker gains `max(2, floor(conquered country's soldier value / 2))` soldiers. The bonus is placed in the conquered country automatically (no split to choose). The player may then optionally transfer extra soldiers from the attacking country into it; the attacking country keeps at least 1 and the conquered country always ends with at least the bonus. The conquered country cannot attack until the player's next turn. (Assumption A2, from the brief's wording; mention in the README.)
 
 **Elimination:** a player with no countries is out; their turns are skipped. **Win:** one player controls all 10 countries.
 

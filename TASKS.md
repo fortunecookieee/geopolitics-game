@@ -8,7 +8,7 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 
 ## Assumptions to confirm (agent: add new ones here; ask the human)
 - [x] A1. (agreed for now; user will confirm with tutor) "Conquered country's soldier value" = its **population-based starting value** (India = 9 -> bonus 4), not its current soldiers.
-- [x] A2. (agreed for now; user will confirm with tutor) Conquest bonus soldiers are free reinforcements that the player splits between the attacking country and the conquered country; the conquered country must end with at least 1 soldier. The player may also move extra soldiers from the attacking country (which must keep at least 1).
+- [x] A2. Based on the **brief's wording** (mention this in the README; user may still confirm with tutor): when a country is conquered, the bonus soldiers `max(2, floor(starting soldier value / 2))` are placed in the conquered country **automatically** (no split for the player to choose). The player may then optionally transfer extra soldiers from the attacking country into the conquered country; the attacking country must keep at least 1 soldier, and the conquered country always ends with at least the bonus. The conquered country cannot attack until the player's next turn (one attack per turn).
 - [x] A3. If the human player is eliminated, the game ends as a loss (NPCs do not play on).
 - [x] A4. Population figures come from a static dataset seeded into Firestore (sourced from the Worldometers list in the brief); note the source and date in the README.
 - [x] A5. Bonus feature chosen: **battle and game replay** (cheap because of the event log). Confirm.
@@ -37,7 +37,7 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 - [x] 2.3 [AGENT] `BattleEngine.resolveRound(attackerSoldiers, defenderSoldiers)`: dice count = `min(attacker-1, defender)`, positional pairing, higher wins, ties kill nobody. Return the dice, each pairing's result, and the losses. Tests must include the three worked examples from the brief and the 10-vs-2 example (attacker 1 and 4 vs defender 2 and 3 -> each loses 1).
 - [x] 2.4 [AGENT] `BattleEngine.runAttackStep` outcome detection: conquered (defender 0), failed (attacker 1), or can continue. Tests for each.
 - [x] 2.5 [AGENT] `ReinforcementCalculator`: 0 in round 1, then 2 per owned country. `conquestBonus(soldierValue)` = `max(2, floor(value/2))` (India 9 -> 4, Vatican 1 -> 2).
-- [ ] 2.6 [AGENT] `Game` aggregate class: players, countries, owners, soldier counts, round counter, turn order (random first player), elimination, skipping eliminated players, win detection. All mutation through methods (encapsulation).
+- [x] 2.6 [AGENT] `Game` aggregate class: players, countries, owners, soldier counts, round counter, turn order (random first player), elimination, skipping eliminated players, win detection. All mutation through methods (encapsulation).
 - [ ] 2.7 [AGENT] `RulesService` validators with clear error messages: legal attack (owns attacker, doesn't own target, >=2 soldiers, one attack per turn), legal transfer (own both, keeps >=1, not mid-attack), legal reinforcement placement (total equals allowance).
 - [ ] 2.8 [AGENT] Write a short **simulation test**: 1,000 NPC-vs-NPC games always terminate, never break an invariant (no country below 1 soldier, no owner-less country, soldier totals consistent).
 
@@ -106,7 +106,7 @@ Design first, then build. Use shadcn blocks and 21st.dev for structure, React Bi
 - [ ] 10.4 [ME] Test the live link on your phone and in a private browser window.
 
 ## PHASE 11: Submission pack *(all criteria + Effort)*
-- [ ] 11.1 [AGENT] `README.md`: what the game is, stack, architecture diagram, how to run locally (step by step), environment variables, how to seed, how to run tests, deployed URL, test account, assumptions, and the bonus feature.
+- [ ] 11.1 [AGENT] `README.md`: what the game is, stack, architecture diagram, how to run locally (step by step), environment variables, how to seed, how to run tests, deployed URL, test account, assumptions (including A2, the conquest-bonus wording taken from the brief), and the bonus feature.
 - [ ] 11.2 [AGENT] Create a **test account** for the markers and a clean seeded game they can open.
 - [ ] 11.3 [AGENT] Self-mark against the marksheet in `docs/self-assessment.md`, one line of evidence per criterion (file/folder names).
 - [ ] 11.4 [ME] Zip the source **without** `node_modules`, `.next` and `.env.local`. Collect: zip, deployed URL, app login, database access confirmation (the three markers were added in 0.6), README. Submit on the INF4001 Amathuba assignment folder.
