@@ -17,23 +17,23 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 ---
 
 ## PHASE 0: Accounts and tools [ME] (about 1 hour)
-- [ ] 0.1 Install VS Code, Node.js (LTS), Git. Create a GitHub account and an empty private repo `geopolitics-game`.
-- [ ] 0.2 Create a Firebase project. Enable **Authentication -> Email/Password** and **Firestore Database** (production mode).
-- [ ] 0.3 In Firebase project settings, create a **service account key** (for the server) and a **Web app config** (for the browser). Save them somewhere safe; they go in `.env.local`, never in git.
-- [ ] 0.4 Get a **Gemini API key** from Google AI Studio.
-- [ ] 0.5 Create a Vercel account and connect it to GitHub.
-- [ ] 0.6 In Firebase **Users and permissions**, add the three marker emails from the brief (`ammarcanani@gmail.com`, `mc.tanner@uct.ac.za`, `ridewaan.hanslo@uct.ac.za`) so they can see the database. Do this early so you don't forget.
-- [ ] 0.7 Place `CLAUDE.md` and `TASKS.md` in the project folder, open the folder in VS Code, open the Claude Code panel.
+- [x] 0.1 Install VS Code, Node.js (LTS), Git. Create a GitHub account and an empty private repo `geopolitics-game`.
+- [x] 0.2 Create a Firebase project. Enable **Authentication -> Email/Password** and **Firestore Database** (production mode).
+- [x] 0.3 In Firebase project settings, create a **service account key** (for the server) and a **Web app config** (for the browser). Save them somewhere safe; they go in `.env.local`, never in git.
+- [x] 0.4 Get a **Gemini API key** from Google AI Studio.
+- [x] 0.5 Create a Vercel account and connect it to GitHub.
+- [x] 0.6 In Firebase **Users and permissions**, add the three marker emails from the brief (`ammarcanani@gmail.com`, `mc.tanner@uct.ac.za`, `ridewaan.hanslo@uct.ac.za`) so they can see the database. Do this early so you don't forget.
+- [x] 0.7 Place `CLAUDE.md` and `TASKS.md` in the project folder, open the folder in VS Code, open the Claude Code panel.
 
 ## PHASE 1: Scaffold and structure *(Coding structure)*
 - [x] 1.1 [AGENT] Create the Next.js + TypeScript + Tailwind app in this folder. Add shadcn/ui, zod, Vitest, firebase, firebase-admin.
 - [x] 1.2 [AGENT] Create the folder layout from `CLAUDE.md` (domain, data, services, app/api, components, lib, tests) with a short `README.md` inside `src/` explaining each layer.
 - [x] 1.3 [AGENT] Add `.env.example` listing every variable needed (no real values), a `.gitignore` that excludes `.env.local`, and a startup check that fails with a clear message if variables are missing.
-- [ ] 1.4 [AGENT] Add a placeholder home page; confirm `npm run dev` works. Commit and push to GitHub.
+- [x] 1.4 [AGENT] Add a placeholder home page; confirm `npm run dev` works. Commit and push to GitHub.
 
 ## PHASE 2: Game rules engine (pure TypeScript, no Firebase) *(Coding structure, OOP, Sophistication)*
 - [x] 2.1 [AGENT] `soldierValueFromPopulation(pop)` implementing the population table exactly. Tests for every boundary (5,000,000 -> 1; 5,000,001 -> 2; 150,000,001 -> 9).
-- [ ] 2.2 [AGENT] `DiceRoller` class with an injectable seeded RNG so tests are repeatable.
+- [x] 2.2 [AGENT] `DiceRoller` class with an injectable seeded RNG so tests are repeatable.
 - [ ] 2.3 [AGENT] `BattleEngine.resolveRound(attackerSoldiers, defenderSoldiers)`: dice count = `min(attacker-1, defender)`, positional pairing, higher wins, ties kill nobody. Return the dice, each pairing's result, and the losses. Tests must include the three worked examples from the brief and the 10-vs-2 example (attacker 1 and 4 vs defender 2 and 3 -> each loses 1).
 - [ ] 2.4 [AGENT] `BattleEngine.runAttackStep` outcome detection: conquered (defender 0), failed (attacker 1), or can continue. Tests for each.
 - [ ] 2.5 [AGENT] `ReinforcementCalculator`: 0 in round 1, then 2 per owned country. `conquestBonus(soldierValue)` = `max(2, floor(value/2))` (India 9 -> 4, Vatican 1 -> 2).
