@@ -108,3 +108,88 @@ describe("BattleEngine.settleDice", () => {
     expect(() => BattleEngine.settleDice([1, 2], [3])).toThrow(RangeError);
   });
 });
+
+describe("BattleEngine.outcomeFor", () => {
+  it("conquered: defender has 0 soldiers left", () => {
+    expect(BattleEngine.outcomeFor(5, 0)).toBe("conquered");
+  });
+
+  it("failed: attacker is down to 1 soldier", () => {
+    expect(BattleEngine.outcomeFor(1, 3)).toBe("failed");
+  });
+
+  it("continue: attacker has 2+ and defender has 1+", () => {
+    expect(BattleEngine.outcomeFor(2, 1)).toBe("continue");
+    expect(BattleEngine.outcomeFor(9, 4)).toBe("continue");
+  });
+
+  it("conquered takes priority if both conditions hold", () => {
+    expect(BattleEngine.outcomeFor(1, 0)).toBe("conquered");
+  });
+});
+
+describe("BattleEngine.runAttackStep", () => {
+  it("conquered: attacker 4 beats defender 1 with a 6 against a 1", () => {
+    const engine = new BattleEngine(rollerShowing([6, 1]));
+    const step = engine.runAttackStep(4, 1);
+    expect(step.attackerSoldiers).toBe(4);
+    expect(step.defenderSoldiers).toBe(0);
+    expect(step.outcome).toBe("conquered");
+  });
+
+  it("failed: attacker 2 loses its only die against defender 5 and is left on 1", () => {
+    const engine = new BattleEngine(rollerShowing([1, 6]));
+    const step = engine.runAttackStep(2, 5);
+    expect(step.attackerSoldiers).toBe(1);
+    expect(step.defenderSoldiers).toBe(5);
+    expect(step.outcome).toBe("failed");
+  });
+
+  it("continue: the worked round (10 v 2) leaves 9 v 1 and the attack goes on", () => {
+    const engine = new BattleEngine(rollerShowing([1, 4, 2, 3]));
+    const step = engine.runAttackStep(10, 2);
+    expect(step.attackerSoldiers).toBe(9);
+    expect(step.defenderSoldiers).toBe(1);
+    expect(step.outcome).toBe("continue");
+  });
+
+  it("a tie round changes nothing and the attack continues", () => {
+    const engine = new BattleEngine(rollerShowing([3, 3]));
+    const step = engine.runAttackStep(5, 4);
+    expect(step.attackerSoldiers).toBe(5);
+    expect(step.defenderSoldiers).toBe(4);
+    expect(step.outcome).toBe("continue");
+  });
+
+  it("needs at least 2 attacking soldiers to start or continue", () => {
+    const engine = new BattleEngine(new DiceRoller(new SeededRandomSource(3)));
+    expect(() => engine.runAttackStep(1, 3)).toThrow(RangeError);
+    expect(() => engine.runAttackStep(0, 3)).toThrow(RangeError);
+  });
+
+  it("reports the round it played, for the event log", () => {
+    const engine = new BattleEngine(rollerShowing([1, 4, 2, 3]));
+    const step = engine.runAttackStep(10, 2);
+    expect(step.round.attackerDice).toEqual([1, 4]);
+    expect(step.round.defenderDice).toEqual([2, 3]);
+  });
+
+  it("every attack ends: repeated steps always reach conquered or failed", () => {
+    const engine = new BattleEngine(new DiceRoller(new SeededRandomSource(11)));
+    for (let game = 0; game < 200; game++) {
+      let attacker = 2 + (game % 9);
+      let defender = 1 + (game % 7);
+      let steps = 0;
+      for (;;) {
+        const step = engine.runAttackStep(attacker, defender);
+        attacker = step.attackerSoldiers;
+        defender = step.defenderSoldiers;
+        expect(attacker).toBeGreaterThanOrEqual(1);
+        expect(defender).toBeGreaterThanOrEqual(0);
+        if (step.outcome !== "continue") break;
+        expect(++steps).toBeLessThan(1000);
+      }
+      expect(attacker === 1 || defender === 0).toBe(true);
+    }
+  });
+});

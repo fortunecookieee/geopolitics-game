@@ -16,6 +16,15 @@ export interface RoundResult {
   defenderLosses: number;
 }
 
+export type AttackOutcome = "conquered" | "failed" | "continue";
+
+export interface AttackStepResult {
+  round: RoundResult;
+  attackerSoldiers: number;
+  defenderSoldiers: number;
+  outcome: AttackOutcome;
+}
+
 export class BattleEngine {
   private readonly dice: DiceRoller;
 
@@ -40,6 +49,33 @@ export class BattleEngine {
     const attackerDice = this.dice.roll(count);
     const defenderDice = this.dice.roll(count);
     return BattleEngine.settleDice(attackerDice, defenderDice);
+  }
+
+  /**
+   * Plays one round of an ongoing attack and reports the new soldier counts and
+   * whether the attack is over. The attacker needs at least 2 soldiers to roll.
+   */
+  runAttackStep(attackerSoldiers: number, defenderSoldiers: number): AttackStepResult {
+    const round = this.resolveRound(attackerSoldiers, defenderSoldiers);
+    const attackerAfter = attackerSoldiers - round.attackerLosses;
+    const defenderAfter = defenderSoldiers - round.defenderLosses;
+    return {
+      round,
+      attackerSoldiers: attackerAfter,
+      defenderSoldiers: defenderAfter,
+      outcome: BattleEngine.outcomeFor(attackerAfter, defenderAfter),
+    };
+  }
+
+  /**
+   * conquered: defender has 0 left (checked first, so it wins over "failed").
+   * failed:    attacker is down to 1 soldier; both sides keep their countries.
+   * continue:  otherwise; the attacker may roll again or stop.
+   */
+  static outcomeFor(attackerSoldiers: number, defenderSoldiers: number): AttackOutcome {
+    if (defenderSoldiers <= 0) return "conquered";
+    if (attackerSoldiers <= 1) return "failed";
+    return "continue";
   }
 
   /**
