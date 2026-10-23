@@ -1,0 +1,111 @@
+# TASKS.md: Geopolitics Game
+
+Work top to bottom. One task at a time. Tick the box (`[x]`) when done, tested and committed.
+Tags: **[ME]** = the human does this by hand (the agent gives exact steps). **[AGENT]** = the agent does it.
+Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns marks for.
+
+---
+
+## Assumptions to confirm (agent: add new ones here; ask the human)
+- [ ] A1. "Conquered country's soldier value" = its **population-based starting value** (India = 9 -> bonus 4), not its current soldiers.
+- [ ] A2. Conquest bonus soldiers are free reinforcements that the player splits between the attacking country and the conquered country; the conquered country must end with at least 1 soldier. The player may also move extra soldiers from the attacking country (which must keep at least 1).
+- [ ] A3. If the human player is eliminated, the game ends as a loss (NPCs do not play on).
+- [ ] A4. Population figures come from a static dataset seeded into Firestore (sourced from the Worldometers list in the brief); note the source and date in the README.
+- [ ] A5. Bonus feature chosen: **battle and game replay** (cheap because of the event log). Confirm.
+
+---
+
+## PHASE 0: Accounts and tools [ME] (about 1 hour)
+- [ ] 0.1 Install VS Code, Node.js (LTS), Git. Create a GitHub account and an empty private repo `geopolitics-game`.
+- [ ] 0.2 Create a Firebase project. Enable **Authentication -> Email/Password** and **Firestore Database** (production mode).
+- [ ] 0.3 In Firebase project settings, create a **service account key** (for the server) and a **Web app config** (for the browser). Save them somewhere safe; they go in `.env.local`, never in git.
+- [ ] 0.4 Get a **Gemini API key** from Google AI Studio.
+- [ ] 0.5 Create a Vercel account and connect it to GitHub.
+- [ ] 0.6 In Firebase **Users and permissions**, add the three marker emails from the brief (`ammarcanani@gmail.com`, `mc.tanner@uct.ac.za`, `ridewaan.hanslo@uct.ac.za`) so they can see the database. Do this early so you don't forget.
+- [ ] 0.7 Place `CLAUDE.md` and `TASKS.md` in the project folder, open the folder in VS Code, open the Claude Code panel.
+
+## PHASE 1: Scaffold and structure *(Coding structure)*
+- [x] 1.1 [AGENT] Create the Next.js + TypeScript + Tailwind app in this folder. Add shadcn/ui, zod, Vitest, firebase, firebase-admin.
+- [ ] 1.2 [AGENT] Create the folder layout from `CLAUDE.md` (domain, data, services, app/api, components, lib, tests) with a short `README.md` inside `src/` explaining each layer.
+- [ ] 1.3 [AGENT] Add `.env.example` listing every variable needed (no real values), a `.gitignore` that excludes `.env.local`, and a startup check that fails with a clear message if variables are missing.
+- [ ] 1.4 [AGENT] Add a placeholder home page; confirm `npm run dev` works. Commit and push to GitHub.
+
+## PHASE 2: Game rules engine (pure TypeScript, no Firebase) *(Coding structure, OOP, Sophistication)*
+- [ ] 2.1 [AGENT] `soldierValueFromPopulation(pop)` implementing the population table exactly. Tests for every boundary (5,000,000 -> 1; 5,000,001 -> 2; 150,000,001 -> 9).
+- [ ] 2.2 [AGENT] `DiceRoller` class with an injectable seeded RNG so tests are repeatable.
+- [ ] 2.3 [AGENT] `BattleEngine.resolveRound(attackerSoldiers, defenderSoldiers)`: dice count = `min(attacker-1, defender)`, positional pairing, higher wins, ties kill nobody. Return the dice, each pairing's result, and the losses. Tests must include the three worked examples from the brief and the 10-vs-2 example (attacker 1 and 4 vs defender 2 and 3 -> each loses 1).
+- [ ] 2.4 [AGENT] `BattleEngine.runAttackStep` outcome detection: conquered (defender 0), failed (attacker 1), or can continue. Tests for each.
+- [ ] 2.5 [AGENT] `ReinforcementCalculator`: 0 in round 1, then 2 per owned country. `conquestBonus(soldierValue)` = `max(2, floor(value/2))` (India 9 -> 4, Vatican 1 -> 2).
+- [ ] 2.6 [AGENT] `Game` aggregate class: players, countries, owners, soldier counts, round counter, turn order (random first player), elimination, skipping eliminated players, win detection. All mutation through methods (encapsulation).
+- [ ] 2.7 [AGENT] `RulesService` validators with clear error messages: legal attack (owns attacker, doesn't own target, >=2 soldiers, one attack per turn), legal transfer (own both, keeps >=1, not mid-attack), legal reinforcement placement (total equals allowance).
+- [ ] 2.8 [AGENT] Write a short **simulation test**: 1,000 NPC-vs-NPC games always terminate, never break an invariant (no country below 1 soldier, no owner-less country, soldier totals consistent).
+
+## PHASE 3: Database layer *(Database layer, Connection, Design)*
+- [ ] 3.1 [AGENT] Design the Firestore model and write it up in `docs/data-model.md` (diagram or table). Suggested collections:
+  `countries` (static: name, code, population, soldierValue, flag), `users` (profile), `games/{gameId}` (ownerUid, status, round, currentPlayerId, players, country state, winner, timestamps), `games/{gameId}/events` (seq, type, payload, reason, commentary, createdAt), `stats` (optional analytics).
+- [ ] 3.2 [AGENT] Firebase client config (`lib/firebase.client.ts`) and admin config (`lib/firebase.admin.ts`), reading only from environment variables.
+- [ ] 3.3 [AGENT] Repositories (`data/`): `CountryRepository`, `GameRepository`, `EventRepository`. These are the only files importing Firestore. Services receive them through constructors so they can be swapped with fakes in tests.
+- [ ] 3.4 [AGENT] Seed script: loads the country dataset (name, ISO code, population, computed soldier value) into `countries`. Document the source and date.
+- [ ] 3.5 [AGENT] Write `firestore.rules`: anyone can **read** `games` and their `events` and `countries`; nobody can write `games` or `events` from the client; users can read/write only their own `users` doc. Deploy the rules (`firebase deploy --only firestore:rules`; agent gives the exact steps).
+- [ ] 3.6 [AGENT] Smoke test: a script creates and reads back a test game through the repository.
+
+## PHASE 4: Authentication and access control *(Security, Data validation)*
+- [ ] 4.1 [AGENT] Sign up, log in, log out pages with Firebase Auth (email/password). Validate inputs; friendly error messages.
+- [ ] 4.2 [AGENT] `AuthGuard` on the server: verify the Firebase ID token on every API call that changes a game.
+- [ ] 4.3 [AGENT] Authorization rule: a move is accepted only if token uid == `game.ownerUid` AND it is the human's turn. Visitors and other users get a clear 401/403.
+- [ ] 4.4 [AGENT] Test: logged-out visitor can open a game link and watch; the same visitor sees no "play" controls; a direct API call from another account is rejected.
+
+## PHASE 5: Game service and API (the server is the referee) *(Functionality, Controls, Sophistication)*
+- [ ] 5.1 [AGENT] `POST /api/games`: create a game for the logged-in user: chosen country + 9 random others, starting soldiers, random first player. Save setup events. Validate with zod.
+- [ ] 5.2 [AGENT] `GET` list of the user's games with **search and filter** (status: in progress / won / lost; by country name; sort by date). Public read view of a single game by URL.
+- [ ] 5.3 [AGENT] `POST /api/games/{id}/reinforce`: place the allowance.
+- [ ] 5.4 [AGENT] `POST /api/games/{id}/transfer`: move soldiers between own countries (rules enforced).
+- [ ] 5.5 [AGENT] `POST /api/games/{id}/attack/start` and `.../attack/roll`: one dice round per call; server rolls the dice, writes dice and loss events, detects conquered / failed. `.../attack/stop` ends the turn. State must survive a closed browser: the attack-in-progress is stored in the game document, so reopening the page resumes it (anti-cheat: no escaping a bad roll by closing the tab).
+- [ ] 5.6 [AGENT] `POST /api/games/{id}/conquest`: apply bonus soldiers and the player's chosen distribution.
+- [ ] 5.7 [AGENT] `POST /api/games/{id}/skip`: ends the turn; hands over to the next non-eliminated player.
+- [ ] 5.8 [AGENT] After the human's turn ends, `NpcTurnService` runs every NPC turn until it is the human's turn again (or the game ends), saving all events in order with timestamps. Detect win and loss and set game status.
+- [ ] 5.9 [AGENT] Integration tests of the full flow with fake repositories.
+
+## PHASE 6: NPC brain *(Sophistication, Functionality)*
+- [ ] 6.1 [AGENT] `NpcStrategy` (same for all NPCs). For every possible (my country -> target) pair compute a score using: estimated win probability (Monte Carlo of the real dice rules, a few hundred trials), soldiers gained on conquest, whether the target could eliminate a rival, and the risk of leaving the attacking country at 1 soldier.
+- [ ] 6.2 [AGENT] Decision rules: attack only if the best score clears a threshold; during an attack, **stop** when win probability drops below a cutoff or soldiers run low; otherwise continue.
+- [ ] 6.3 [AGENT] Reinforcement logic: concentrate new soldiers on the country with the best attack opportunity (or on the weakest if under threat).
+- [ ] 6.4 [AGENT] Transfer logic: move soldiers from safe, strong interiors to the best attacking country, always leaving at least 1.
+- [ ] 6.5 [AGENT] Every decision returns `{action, target, reason}` where `reason` is a short human sentence (e.g. "Attacking Chad: 78% win chance, +4 soldiers on conquest, my best country has 9 troops"). Saved as an event so it appears in the UI, including in fast-forward.
+- [ ] 6.6 [AGENT] Tests: NPC never makes an illegal move; NPC beats a random-move bot in at least ~80% of 200 simulated games.
+
+## PHASE 7: AI commentary *(AI application)*
+- [ ] 7.1 [AGENT] `CommentaryService` calling Gemini from the **server only**. Input: the structured battle round (attacker, defender, dice, losses, soldiers left, outcome). Output: 1 to 2 lively sentences in a sports/war-correspondent voice.
+- [ ] 7.2 [AGENT] Speed and cost: generate commentary per battle round (or per short batch), save it onto the event so it's never regenerated, and use a **template fallback** if Gemini is slow or fails so the game never blocks.
+- [ ] 7.3 [AGENT] Small prompt-injection safety: only send structured data (no user free text) to the model.
+- [ ] 7.4 [AGENT] Optional extra with big visible value: an end-of-game AI summary ("how the world was conquered").
+
+## PHASE 8: User interface *(User Interface, Navigation, Functionality)*
+Design first, then build. Use shadcn blocks and 21st.dev for structure, React Bits for a few high-impact moments.
+- [ ] 8.1 [AGENT] Propose 2 visual directions (palette, fonts, mood board description) and wait for the human to choose. Set up design tokens (colors, fonts) in Tailwind.
+- [ ] 8.2 [AGENT] App shell and navigation: landing page, log in / sign up, "My games", "New game", game page. Clear nav, responsive.
+- [ ] 8.3 [AGENT] **New game screen:** searchable country picker (hundreds of countries, filter by name/continent), shows population and soldier value, "Start game" button.
+- [ ] 8.4 [AGENT] **My games** list with search, status filter and sort (the "lists, searching, filtering, viewing" criterion).
+- [ ] 8.5 [AGENT] **Game board:** all 10 countries and their soldier counts always visible, owner colour-coded, current player highlighted, round counter, an "attackable targets" list/cards. Proximity doesn't matter, so a card grid, a stylised world map, or a war-room table all work.
+- [ ] 8.6 [AGENT] **Turn controls (owner only):** reinforce allocation, transfer, choose attacker + target, Roll, Stop attack, Skip turn. Disable illegal actions and explain why (e.g. "needs at least 2 soldiers").
+- [ ] 8.7 [AGENT] **Battle arena:** animated dice for each pair, losses, outcome, and the AI commentary appearing as the battle unfolds.
+- [ ] 8.8 [AGENT] **Event feed:** plays events in order. NPC decisions show their one-line reason.
+- [ ] 8.9 [AGENT] **Fast-forward button:** speeds up the playback of NPC moves until the human's next turn; everything still renders, including reasons and dice.
+- [ ] 8.10 [AGENT] **Public spectator mode:** a shared link shows the game read-only with no controls and a "Log in to play" prompt for visitors. Live updates through Firestore `onSnapshot`.
+- [ ] 8.11 [AGENT] Victory, defeat and eliminated-player screens. Loading, empty and error states everywhere. Accessibility basics (labels, contrast, keyboard use).
+
+## PHASE 9: Bonus feature (one) *(Sophistication, Effort)*
+- [ ] 9.1 [AGENT] **Replay:** a "Replay" button on finished (and in-progress) games that plays the stored event log from the start, with speed control and pause. Include a battle-by-battle jump list.
+- [ ] 9.2 (only if time remains) [AGENT] Simple stats page: games played, win rate, countries conquered.
+
+## PHASE 10: Hardening and deployment *(Security, Functionality)*
+- [ ] 10.1 [AGENT] Review: no secrets in client bundles or git history; all API inputs validated; rules file tested; rate-limit the commentary and game-creation endpoints.
+- [ ] 10.2 [AGENT] Manual test checklist run end to end: sign up, create game, play several rounds, fast-forward, win a game, lose a game, close the tab mid-attack and reopen, open the link logged-out, try to play from a second account.
+- [ ] 10.3 [AGENT] Deploy to Vercel. [ME] Add the environment variables in the Vercel dashboard. Add the Vercel domain to Firebase Auth "Authorized domains".
+- [ ] 10.4 [ME] Test the live link on your phone and in a private browser window.
+
+## PHASE 11: Submission pack *(all criteria + Effort)*
+- [ ] 11.1 [AGENT] `README.md`: what the game is, stack, architecture diagram, how to run locally (step by step), environment variables, how to seed, how to run tests, deployed URL, test account, assumptions, and the bonus feature.
+- [ ] 11.2 [AGENT] Create a **test account** for the markers and a clean seeded game they can open.
+- [ ] 11.3 [AGENT] Self-mark against the marksheet in `docs/self-assessment.md`, one line of evidence per criterion (file/folder names).
+- [ ] 11.4 [ME] Zip the source **without** `node_modules`, `.next` and `.env.local`. Collect: zip, deployed URL, app login, database access confirmation (the three markers were added in 0.6), README. Submit on the INF4001 Amathuba assignment folder.
