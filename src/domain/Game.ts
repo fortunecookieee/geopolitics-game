@@ -39,6 +39,12 @@ export interface PlayerView {
   readonly countryCount: number;
 }
 
+/** The attack being fought right now: which country is attacking which. */
+export interface AttackPair {
+  attackerCode: string;
+  defenderCode: string;
+}
+
 export interface ConquestResult {
   /** Soldiers placed in the conquered country automatically. */
   bonusSoldiers: number;
@@ -61,6 +67,8 @@ export interface GameSnapshot {
   /** Reinforcements the current player still has to place. */
   pendingReinforcements: number;
   hasAttackedThisTurn: boolean;
+  /** The attack in progress, if any. Cleared when it ends by conquest, failure or a stop. */
+  activeAttack: AttackPair | null;
   status: GameStatus;
   winnerId: string | null;
 }
@@ -92,6 +100,7 @@ export class Game {
   private roundNumber: number;
   private allowance: number;
   private attackedThisTurn: boolean;
+  private activeAttackPair: AttackPair | null;
   private outcome: GameStatus;
   private winner: string | null;
 
@@ -103,6 +112,7 @@ export class Game {
     this.roundNumber = data.round;
     this.allowance = data.pendingReinforcements;
     this.attackedThisTurn = data.hasAttackedThisTurn;
+    this.activeAttackPair = data.activeAttack ? { ...data.activeAttack } : null;
     this.outcome = data.status;
     this.winner = data.winnerId;
   }
@@ -137,6 +147,7 @@ export class Game {
       round: 1,
       pendingReinforcements: ReinforcementCalculator.reinforcements(1, 1),
       hasAttackedThisTurn: false,
+      activeAttack: null,
       status: "in_progress",
       winnerId: null,
     };
@@ -156,6 +167,7 @@ export class Game {
       round: this.roundNumber,
       pendingReinforcements: this.allowance,
       hasAttackedThisTurn: this.attackedThisTurn,
+      activeAttack: this.activeAttackPair ? { ...this.activeAttackPair } : null,
       status: this.outcome,
       winnerId: this.winner,
     };
@@ -202,6 +214,18 @@ export class Game {
     return this.attackedThisTurn;
   }
 
+  /** The attack in progress (including one whose defender is on 0 and awaits conquest), or null. */
+  get activeAttack(): AttackPair | null {
+    return this.activeAttackPair ? { ...this.activeAttackPair } : null;
+  }
+
+  /** The attack whose defender has been beaten down to 0 and now needs `resolveConquest`, or null. */
+  get pendingConquest(): AttackPair | null {
+    const attack = this.activeAttackPair;
+    if (!attack || this.requireCountry(attack.defenderCode).soldiers !== 0) return null;
+    return { ...attack };
+  }
+
   players(): PlayerView[] {
     return this.seats.map((p) => this.playerView(p));
   }
@@ -241,6 +265,9 @@ export class Game {
   transferSoldiers(fromCode: string, toCode: string, count: number): void {
     this.requireInProgress();
     requirePositiveInt(count, "Transfer count");
+    if (this.activeAttackPair) {
+      throw new GameRuleError("Cannot transfer soldiers while an attack is in progress");
+    }
     if (fromCode === toCode) throw new GameRuleError("Cannot transfer soldiers to the same country");
     const from = this.requireOwnedByCurrent(fromCode);
     const to = this.requireOwnedByCurrent(toCode);
@@ -260,6 +287,7 @@ export class Game {
     }
     if (defender.soldiers < 1) throw new GameRuleError(`${defender.name} has no soldiers left to attack`);
     this.attackedThisTurn = true;
+    this.activeAttackPair = { attackerCode, defenderCode };
   }
 
   /**
@@ -273,7 +301,7 @@ export class Game {
     defenderLosses: number,
   ): void {
     this.requireInProgress();
-    if (!this.attackedThisTurn) throw new GameRuleError("No attack has been started this turn");
+    this.requireActiveAttack(attackerCode, defenderCode);
     requireNonNegativeInt(attackerLosses, "Attacker losses");
     requireNonNegativeInt(defenderLosses, "Defender losses");
     const attacker = this.requireOwnedByCurrent(attackerCode);
@@ -288,6 +316,19 @@ export class Game {
     }
     attacker.soldiers -= attackerLosses;
     defender.soldiers -= defenderLosses;
+    // Attacker down to 1 while the defender still stands: the attack has failed and is over.
+    if (attacker.soldiers === 1 && defender.soldiers > 0) this.activeAttackPair = null;
+  }
+
+  /**
+   * Ends the attack in progress without conquering. Stopping an attack ends the turn
+   * (brief), so the caller then calls `endTurn`. Not allowed while a conquest is pending.
+   */
+  stopAttack(): void {
+    this.requireInProgress();
+    if (!this.activeAttackPair) throw new GameRuleError("No attack is in progress");
+    if (this.pendingConquest) throw new GameRuleError("The defeated country must be conquered first");
+    this.activeAttackPair = null;
   }
 
   /**
@@ -302,7 +343,7 @@ export class Game {
    */
   resolveConquest(attackerCode: string, defenderCode: string, extraSoldiers = 0): ConquestResult {
     this.requireInProgress();
-    if (!this.attackedThisTurn) throw new GameRuleError("No attack has been started this turn");
+    this.requireActiveAttack(attackerCode, defenderCode);
     requireNonNegativeInt(extraSoldiers, "Extra soldiers");
     const attacker = this.requireOwnedByCurrent(attackerCode);
     const conquered = this.requireEnemy(defenderCode);
@@ -322,6 +363,7 @@ export class Game {
     conquered.soldiers = bonusSoldiers;
     if (extraSoldiers > 0) this.moveSoldiers(attacker, conquered, extraSoldiers);
 
+    this.activeAttackPair = null;
     const eliminated = this.countOwnedBy(previousOwnerId) === 0;
     this.refreshOutcome();
     return {
@@ -352,6 +394,7 @@ export class Game {
     } while (this.countOwnedBy(this.seats[this.currentSeat].id) === 0);
 
     this.attackedThisTurn = false;
+    this.activeAttackPair = null;
     this.allowance = ReinforcementCalculator.reinforcements(
       this.roundNumber,
       this.countOwnedBy(this.currentPlayerId),
@@ -391,6 +434,14 @@ export class Game {
       throw new GameRuleError(`${country.name} already belongs to the current player`);
     }
     return country;
+  }
+
+  private requireActiveAttack(attackerCode: string, defenderCode: string): void {
+    const attack = this.activeAttackPair;
+    if (!attack) throw new GameRuleError("No attack is in progress");
+    if (attack.attackerCode !== attackerCode || attack.defenderCode !== defenderCode) {
+      throw new GameRuleError("That is not the attack in progress");
+    }
   }
 
   private requireInProgress(): void {
@@ -520,11 +571,21 @@ function parseSnapshot(raw: unknown): GameSnapshot {
   if (raw.status !== expected.status) bad(`status "${raw.status}" does not match the countries (expected "${expected.status}")`);
   if (winnerId !== expected.winnerId) bad("winnerId does not match the countries");
 
+  const activeAttack = parseActiveAttack(
+    raw.activeAttack,
+    countries,
+    players[currentSeat].id,
+    raw.hasAttackedThisTurn,
+    raw.status,
+  );
+
   const defeated = countries.filter((c) => c.soldiers === 0);
   if (defeated.length > 1) bad("only one country can be awaiting conquest at a time");
   if (defeated.length === 1) {
     if (raw.status !== "in_progress") bad("a finished game cannot have a country awaiting conquest");
-    if (!raw.hasAttackedThisTurn) bad(`${defeated[0].name} has 0 soldiers but no attack was made`);
+    if (!activeAttack || activeAttack.defenderCode !== defeated[0].code) {
+      bad(`${defeated[0].name} has 0 soldiers but no attack is in progress on it`);
+    }
     if (defeated[0].ownerId === players[currentSeat].id) bad("the current player cannot own the defeated country");
   }
   if (raw.status === "in_progress" && !countries.some((c) => c.ownerId === players[currentSeat].id)) {
@@ -540,7 +601,29 @@ function parseSnapshot(raw: unknown): GameSnapshot {
     round,
     pendingReinforcements,
     hasAttackedThisTurn: raw.hasAttackedThisTurn,
+    activeAttack,
     status: raw.status,
     winnerId,
   };
+}
+
+function parseActiveAttack(
+  value: unknown,
+  countries: CountryRecord[],
+  currentPlayerId: string,
+  hasAttackedThisTurn: boolean,
+  status: GameStatus,
+): AttackPair | null {
+  if (value === null) return null;
+  if (!isRecord(value)) bad("activeAttack must be null or an attack");
+  const attackerCode = readString(value.attackerCode, "activeAttack.attackerCode");
+  const defenderCode = readString(value.defenderCode, "activeAttack.defenderCode");
+  const attacker = countries.find((c) => c.code === attackerCode);
+  const defender = countries.find((c) => c.code === defenderCode);
+  if (!attacker || !defender) bad("activeAttack names an unknown country");
+  if (status !== "in_progress") bad("a finished game cannot have an attack in progress");
+  if (!hasAttackedThisTurn) bad("an attack is in progress but none was started this turn");
+  if (attacker.ownerId !== currentPlayerId) bad("the attacking country does not belong to the current player");
+  if (defender.ownerId === currentPlayerId) bad("the defending country belongs to the current player");
+  return { attackerCode, defenderCode };
 }

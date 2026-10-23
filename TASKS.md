@@ -8,8 +8,8 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 
 ## Assumptions to confirm (agent: add new ones here; ask the human)
 - [x] A1. (agreed for now; user will confirm with tutor) "Conquered country's soldier value" = its **population-based starting value** (India = 9 -> bonus 4), not its current soldiers.
-- [x] A2. Based on the **brief's wording** (mention this in the README; user may still confirm with tutor): when a country is conquered, the bonus soldiers `max(2, floor(starting soldier value / 2))` are placed in the conquered country **automatically** (no split for the player to choose). The player may then optionally transfer extra soldiers from the attacking country into the conquered country; the attacking country must keep at least 1 soldier, and the conquered country always ends with at least the bonus. The conquered country cannot attack until the player's next turn (one attack per turn).
-- [x] A3. If the human player is eliminated, the game ends as a loss (NPCs do not play on).
+- [x] A2. **My interpretation, because the brief is ambiguous** (declare this in the README): the brief says the conqueror "gains" `max(2, floor(starting soldier value / 2))` soldiers and can "select how many soldiers they want to transfer to this conquered country", but does not say where the gained soldiers go. I place the bonus in the conquered country automatically, then the player may optionally transfer extra soldiers from the attacking country (which keeps at least 1) into it; the conquered country always ends with at least the bonus and cannot attack until the player's next turn. **Alternative reading:** the gained soldiers are a pool the player places freely. The rule lives in one method (`Game.resolveConquest`) so it can be switched.
+- [x] A3. If the human player is eliminated, the game ends as a loss (NPCs do not play on). The brief does not say this; it is my assumption, kept by decision. `Game` still records the winning player (human or NPC) whenever one player owns all 10 countries.
 - [x] A4. Population figures come from a static dataset seeded into Firestore (sourced from the Worldometers list in the brief); note the source and date in the README.
 - [x] A5. Bonus feature chosen: **battle and game replay** (cheap because of the event log). Confirm.
 - [x] A6. Missing environment variables: the **production** server refuses to start; the **development** server prints a loud warning but keeps running (so pages work before Firebase is configured). `npm run check-env` always fails hard. Confirm.
@@ -38,7 +38,7 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 - [x] 2.4 [AGENT] `BattleEngine.runAttackStep` outcome detection: conquered (defender 0), failed (attacker 1), or can continue. Tests for each.
 - [x] 2.5 [AGENT] `ReinforcementCalculator`: 0 in round 1, then 2 per owned country. `conquestBonus(soldierValue)` = `max(2, floor(value/2))` (India 9 -> 4, Vatican 1 -> 2).
 - [x] 2.6 [AGENT] `Game` aggregate class: players, countries, owners, soldier counts, round counter, turn order (random first player), elimination, skipping eliminated players, win detection. All mutation through methods (encapsulation).
-- [ ] 2.7 [AGENT] `RulesService` validators with clear error messages: legal attack (owns attacker, doesn't own target, >=2 soldiers, one attack per turn), legal transfer (own both, keeps >=1, not mid-attack), legal reinforcement placement (total equals allowance).
+- [x] 2.7 [AGENT] `RulesService` validators with clear error messages: legal attack (owns attacker, doesn't own target, >=2 soldiers, one attack per turn), legal transfer (own both, keeps >=1, not mid-attack), legal reinforcement placement (total equals allowance).
 - [ ] 2.8 [AGENT] Write a short **simulation test**: 1,000 NPC-vs-NPC games always terminate, never break an invariant (no country below 1 soldier, no owner-less country, soldier totals consistent).
 
 ## PHASE 3: Database layer *(Database layer, Connection, Design)*
@@ -97,7 +97,7 @@ Design first, then build. Use shadcn blocks and 21st.dev for structure, React Bi
 
 ## PHASE 9: Bonus feature (one) *(Sophistication, Effort)*
 - [ ] 9.1 [AGENT] **Replay:** a "Replay" button on finished (and in-progress) games that plays the stored event log from the start, with speed control and pause. Include a battle-by-battle jump list.
-- [ ] 9.2 (only if time remains) [AGENT] Simple stats page: games played, win rate, countries conquered.
+- [ ] 9.2 **OPTIONAL, only if time is left after everything else.** [AGENT] Simple stats page: games played, win rate, countries conquered.
 
 ## PHASE 10: Hardening and deployment *(Security, Functionality)*
 - [ ] 10.1 [AGENT] Review: no secrets in client bundles or git history; all API inputs validated; rules file tested; rate-limit the commentary and game-creation endpoints.
@@ -106,7 +106,7 @@ Design first, then build. Use shadcn blocks and 21st.dev for structure, React Bi
 - [ ] 10.4 [ME] Test the live link on your phone and in a private browser window.
 
 ## PHASE 11: Submission pack *(all criteria + Effort)*
-- [ ] 11.1 [AGENT] `README.md`: what the game is, stack, architecture diagram, how to run locally (step by step), environment variables, how to seed, how to run tests, deployed URL, test account, assumptions (including A2, the conquest-bonus wording taken from the brief), and the bonus feature.
+- [ ] 11.1 [AGENT] `README.md`: what the game is, stack, architecture diagram, how to run locally (step by step), environment variables, how to seed, how to run tests, deployed URL, test account, assumptions (including A2, the conquest-bonus wording taken from the brief), and the bonus feature. **Reminder for the README:** list **Replay** as the one declared bonus feature (the brief allows one), and describe live viewing, anti-cheat (closed-tab attack resumes) and animations as part of the core build, not as extra bonuses.
 - [ ] 11.2 [AGENT] Create a **test account** for the markers and a clean seeded game they can open.
 - [ ] 11.3 [AGENT] Self-mark against the marksheet in `docs/self-assessment.md`, one line of evidence per criterion (file/folder names).
 - [ ] 11.4 [ME] Zip the source **without** `node_modules`, `.next` and `.env.local`. Collect: zip, deployed URL, app login, database access confirmation (the three markers were added in 0.6), README. Submit on the INF4001 Amathuba assignment folder.

@@ -1,71 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { BattleEngine } from "@/domain/BattleEngine";
 import { DiceRoller } from "@/domain/DiceRoller";
-import { Game, PLAYER_COUNT, type GameSnapshot, type PlayerSetup } from "@/domain/Game";
+import { Game, type GameSnapshot } from "@/domain/Game";
 import { GameRuleError, InvalidGameDataError } from "@/domain/errors";
-import { SeededRandomSource, type RandomSource } from "@/domain/random";
+import { SeededRandomSource } from "@/domain/random";
 
-// ------------------------------------------------------------- helpers
-// Players p0..p9 own countries c0..c9. The human is p3. Soldier values are
-// 1,2,...,9,1 so c8 is "India" (value 9, conquest bonus 4) and c0/c9 are
-// "Vatican"-like (value 1, bonus 2).
-
-function setups(): PlayerSetup[] {
-  return Array.from({ length: PLAYER_COUNT }, (_, i) => ({
-    id: `p${i}`,
-    name: `Player ${i}`,
-    isHuman: i === 3,
-    country: { code: `c${i}`, name: `Country ${i}`, soldierValue: (i % 9) + 1 },
-  }));
-}
-
-/** A random source that always picks the given seat as first player. */
-function firstPlayerIs(seat: number): RandomSource {
-  return { next: () => (seat + 0.5) / PLAYER_COUNT };
-}
-
-function newGame(firstSeat = 0): Game {
-  return Game.create(setups(), firstPlayerIs(firstSeat));
-}
-
-/** Builds a game in a chosen position by editing a snapshot (which is then fully validated). */
-function tweak(game: Game, edit: (s: GameSnapshot) => void): Game {
-  const snap = game.snapshot();
-  edit(snap);
-  return Game.fromSnapshot(snap);
-}
-
-function setSoldiers(s: GameSnapshot, code: string, soldiers: number): void {
-  s.countries.find((c) => c.code === code)!.soldiers = soldiers;
-}
-
-function setOwner(s: GameSnapshot, code: string, ownerId: string): void {
-  s.countries.find((c) => c.code === code)!.ownerId = ownerId;
-}
-
-/** Plays a full lap of skipped turns and returns the order of players seen. */
-function turnOrder(game: Game, turns: number): string[] {
-  const seen = [game.currentPlayerId];
-  for (let i = 1; i < turns; i++) {
-    game.endTurn();
-    seen.push(game.currentPlayerId);
-  }
-  return seen;
-}
-
-/** Ends turns until play has gone once round the table and is back with the player who started. */
-function lap(game: Game): void {
-  const start = game.currentPlayerId;
-  do game.endTurn();
-  while (game.currentPlayerId !== start);
-}
-
-/** Attacker (current player) beats the defender's last soldier and settles the conquest. */
-function conquer(game: Game, attacker: string, defender: string, extra = 0) {
-  game.beginAttack(attacker, defender);
-  game.applyBattleRound(attacker, defender, 0, game.getCountry(defender).soldiers);
-  return game.resolveConquest(attacker, defender, extra);
-}
+import {
+  conquer,
+  lap,
+  newGame,
+  setOwner,
+  setSoldiers,
+  setups,
+  tweak,
+  turnOrder,
+} from "./helpers/games";
 
 // --------------------------------------------------------------- tests
 
@@ -266,7 +215,7 @@ describe("Game attack tracking", () => {
 
   it("refuses battle rounds before an attack has begun", () => {
     const game = tweak(newGame(0), (s) => setSoldiers(s, "c0", 4));
-    expect(() => game.applyBattleRound("c0", "c1", 0, 1)).toThrow(/No attack has been started/);
+    expect(() => game.applyBattleRound("c0", "c1", 0, 1)).toThrow(/No attack is in progress/);
   });
 
   it("cannot end the turn while a defeated country awaits conquest", () => {
@@ -344,7 +293,7 @@ describe("Game conquest (assumption A2: automatic bonus, optional extra transfer
 
   it("refuses to conquer a country that still has soldiers, or before any attack", () => {
     const game = tweak(newGame(0), (s) => setSoldiers(s, "c0", 6));
-    expect(() => game.resolveConquest("c0", "c1")).toThrow(/No attack has been started/);
+    expect(() => game.resolveConquest("c0", "c1")).toThrow(/No attack is in progress/);
     game.beginAttack("c0", "c1");
     expect(() => game.resolveConquest("c0", "c1")).toThrow(/not conquered/);
   });
@@ -523,7 +472,7 @@ describe("Game save and load", () => {
       ["seat out of range", (s) => (s.currentSeat = 10), /currentSeat/],
       ["fractional soldiers", (s) => (s.countries[0].soldiers = 1.5), /soldiers must be a whole number/],
       ["negative soldiers", (s) => (s.countries[0].soldiers = -1), /soldiers must be a whole number/],
-      ["0 soldiers with no attack", (s) => (s.countries[1].soldiers = 0), /no attack was made/],
+      ["0 soldiers with no attack", (s) => (s.countries[1].soldiers = 0), /no attack is in progress/],
       ["status that does not match", (s) => (s.status = "won"), /does not match the countries/],
       ["bad status word", (s) => ((s as { status: string }).status = "paused"), /status is not recognised/],
       ["winner that does not match", (s) => (s.winnerId = "p0"), /winnerId does not match/],
@@ -540,6 +489,168 @@ describe("Game save and load", () => {
     for (const junk of [null, undefined, 42, "game", [], {}]) {
       expect(() => Game.fromSnapshot(junk)).toThrow(InvalidGameDataError);
     }
+  });
+});
+
+describe("Game attack in progress", () => {
+  function ready(): Game {
+    return tweak(newGame(0), (s) => setSoldiers(s, "c0", 6));
+  }
+
+  it("knows which attack is in progress, and returns a copy", () => {
+    const game = ready();
+    expect(game.activeAttack).toBeNull();
+    game.beginAttack("c0", "c1");
+    expect(game.activeAttack).toEqual({ attackerCode: "c0", defenderCode: "c1" });
+    const copy = game.activeAttack!;
+    copy.defenderCode = "c9";
+    expect(game.activeAttack).toEqual({ attackerCode: "c0", defenderCode: "c1" });
+  });
+
+  it("refuses battle rounds for a different pair than the attack in progress", () => {
+    const game = ready();
+    game.beginAttack("c0", "c1");
+    expect(() => game.applyBattleRound("c0", "c2", 0, 1)).toThrow(/not the attack in progress/);
+  });
+
+  it("clears the attack, with no conquest pending, when the attacker is left on 1 (failed)", () => {
+    const game = ready();
+    game.beginAttack("c0", "c1");
+    game.applyBattleRound("c0", "c1", 5, 0);
+    expect(game.getCountry("c0").soldiers).toBe(1);
+    expect(game.activeAttack).toBeNull();
+    expect(game.pendingConquest).toBeNull();
+    expect(game.hasAttackedThisTurn).toBe(true);
+    expect(() => game.applyBattleRound("c0", "c1", 0, 0)).toThrow(/No attack is in progress/);
+  });
+
+  it("keeps the attack going after a tie round", () => {
+    const game = ready();
+    game.beginAttack("c0", "c1");
+    game.applyBattleRound("c0", "c1", 0, 0);
+    expect(game.activeAttack).not.toBeNull();
+    expect(game.pendingConquest).toBeNull();
+  });
+
+  it("reports a pending conquest when the defender hits 0, and clears everything once settled", () => {
+    const game = ready();
+    game.beginAttack("c0", "c1");
+    game.applyBattleRound("c0", "c1", 0, 2);
+    expect(game.pendingConquest).toEqual({ attackerCode: "c0", defenderCode: "c1" });
+    game.resolveConquest("c0", "c1");
+    expect(game.pendingConquest).toBeNull();
+    expect(game.activeAttack).toBeNull();
+  });
+
+  it("can stop an attack, but not while a conquest is pending or when none is running", () => {
+    const game = ready();
+    expect(() => game.stopAttack()).toThrow(/No attack is in progress/);
+    game.beginAttack("c0", "c1");
+    game.stopAttack();
+    expect(game.activeAttack).toBeNull();
+    expect(game.hasAttackedThisTurn).toBe(true);
+
+    const pending = ready();
+    pending.beginAttack("c0", "c1");
+    pending.applyBattleRound("c0", "c1", 0, 2);
+    expect(() => pending.stopAttack()).toThrow(/must be conquered first/);
+  });
+
+  it("clears the attack when the turn ends", () => {
+    const game = ready();
+    game.beginAttack("c0", "c1");
+    game.endTurn();
+    expect(game.activeAttack).toBeNull();
+  });
+
+  it("refuses transfers while an attack is in progress, and allows them again once it ends", () => {
+    const game = tweak(newGame(0), (s) => {
+      setOwner(s, "c9", "p0");
+      setSoldiers(s, "c0", 6);
+    });
+    game.beginAttack("c0", "c1");
+    expect(() => game.transferSoldiers("c0", "c9", 1)).toThrow(/attack is in progress/);
+    game.stopAttack();
+    game.transferSoldiers("c0", "c9", 1);
+    expect(game.getCountry("c9").soldiers).toBe(2);
+  });
+
+  it("is saved and restored with the attack in progress", () => {
+    const game = ready();
+    game.beginAttack("c0", "c1");
+    game.applyBattleRound("c0", "c1", 1, 0);
+    const reloaded = Game.fromSnapshot(JSON.parse(JSON.stringify(game.snapshot())));
+    expect(reloaded.activeAttack).toEqual({ attackerCode: "c0", defenderCode: "c1" });
+    expect(reloaded.snapshot()).toEqual(game.snapshot());
+  });
+
+  it("rejects saved attacks that make no sense", () => {
+    const base = (): GameSnapshot => {
+      const g = ready();
+      g.beginAttack("c0", "c1");
+      return g.snapshot();
+    };
+    const cases: [string, (s: GameSnapshot) => void, RegExp][] = [
+      ["unknown country", (s) => (s.activeAttack!.defenderCode = "zz"), /unknown country/],
+      ["not flagged as attacked", (s) => (s.hasAttackedThisTurn = false), /none was started/],
+      ["attacker not the current player's", (s) => (s.activeAttack!.attackerCode = "c2"), /does not belong to the current player/],
+      ["defender is the current player's", (s) => (s.activeAttack!.defenderCode = "c0"), /belongs to the current player/],
+      ["junk", (s) => ((s as { activeAttack: unknown }).activeAttack = "attack"), /must be null or an attack/],
+    ];
+    for (const [label, edit, message] of cases) {
+      const snap = base();
+      edit(snap);
+      expect(() => Game.fromSnapshot(snap), label).toThrow(message);
+    }
+  });
+});
+
+describe("Game records the winner, human or NPC", () => {
+  it("records an NPC as the winner when it takes the last country, which is the human's", () => {
+    const game = tweak(newGame(0), (s) => {
+      for (let i = 1; i <= 9; i++) if (i !== 3) setOwner(s, `c${i}`, "p0"); // p0 owns all but the human's c3
+      setSoldiers(s, "c0", 5);
+      setSoldiers(s, "c3", 1);
+    });
+    const result = conquer(game, "c0", "c3");
+    expect(result.eliminatedPlayerId).toBe("p3");
+    expect(game.status).toBe("lost");
+    expect(game.winnerId).toBe("p0");
+    expect(game.getPlayer(game.winnerId!).isHuman).toBe(false);
+    expect(game.isOver).toBe(true);
+  });
+
+  it("records the human as the winner when the human takes the last country", () => {
+    const game = tweak(newGame(3), (s) => {
+      for (let i = 0; i < 9; i++) setOwner(s, `c${i}`, "p3");
+      setSoldiers(s, "c3", 5);
+      setSoldiers(s, "c9", 1);
+    });
+    conquer(game, "c3", "c9");
+    expect(game.winnerId).toBe("p3");
+    expect(game.getPlayer(game.winnerId!).isHuman).toBe(true);
+  });
+
+  it("records no winner when the human is eliminated while several NPCs remain (A3)", () => {
+    const game = tweak(newGame(0), (s) => {
+      setSoldiers(s, "c0", 5);
+      setSoldiers(s, "c3", 1);
+    });
+    conquer(game, "c0", "c3");
+    expect(game.status).toBe("lost");
+    expect(game.winnerId).toBeNull();
+  });
+
+  it("survives save and load after the game is over", () => {
+    const game = tweak(newGame(0), (s) => {
+      for (let i = 1; i <= 9; i++) if (i !== 3) setOwner(s, `c${i}`, "p0");
+      setSoldiers(s, "c0", 5);
+      setSoldiers(s, "c3", 1);
+    });
+    conquer(game, "c0", "c3");
+    const reloaded = Game.fromSnapshot(JSON.parse(JSON.stringify(game.snapshot())));
+    expect(reloaded.winnerId).toBe("p0");
+    expect(reloaded.status).toBe("lost");
   });
 });
 

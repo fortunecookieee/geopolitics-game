@@ -55,7 +55,7 @@ Use classes with private state and public methods (encapsulation). The domain la
 
 **Setup:** Player picks a country from the world list; 9 others chosen at random. Each starts with its soldier value. Random player goes first.
 
-**Turn:** a player may (a) transfer soldiers between countries they own (only when no attack is in progress; every country keeps at least 1 soldier), (b) attack one country (one attack per turn), or (c) skip. Proximity is irrelevant: any country can attack any country.
+**Turn:** a player may attack one country (one attack per turn) or skip. In addition to the attack, they may transfer soldiers between any countries they own, at any time while no attack is in progress and no conquest is pending, with no limit per turn; the source country must keep at least 1 soldier. Proximity is irrelevant: any country can attack any country.
 
 **Reinforcements:** none in round 1. From round 2, at the start of each of a player's turns, they get 2 soldiers per country they control, placed in any combination across their countries. A round is complete when every player has had one turn.
 
@@ -63,9 +63,9 @@ Use classes with private state and public methods (encapsulation). The domain la
 - Dice per side = `min(attacker soldiers - 1, defender soldiers)`.
 - Dice are paired by position (die 1 vs die 1, die 2 vs die 2). **No sorting.** Higher die wins; the loser's soldier dies; ties kill nobody.
 
-**Conquest bonus:** attacker gains `max(2, floor(conquered country's soldier value / 2))` soldiers. The bonus is placed in the conquered country automatically (no split to choose). The player may then optionally transfer extra soldiers from the attacking country into it; the attacking country keeps at least 1 and the conquered country always ends with at least the bonus. The conquered country cannot attack until the player's next turn. (Assumption A2, from the brief's wording; mention in the README.)
+**Conquest bonus:** attacker gains `max(2, floor(conquered country's soldier value / 2))` soldiers, where the value is the country's population-based starting value. The bonus is placed in the conquered country automatically. The player may then optionally transfer extra soldiers from the attacking country into it; the attacking country keeps at least 1 and the conquered country always ends with at least the bonus. The conquered country cannot attack until the player's next turn. (Assumption A2: this is my interpretation, because the brief is ambiguous about where the gained soldiers go. The alternative reading is a pool of soldiers the player places freely. Declare it in the README.)
 
-**Elimination:** a player with no countries is out; their turns are skipped. **Win:** one player controls all 10 countries.
+**Elimination:** a player with no countries is out; their turns are skipped. **Win:** one player controls all 10 countries. The game records the winning player, human or NPC. If the human is eliminated the game ends as a loss (assumption A3).
 
 **Visibility:** all countries and soldier counts visible at all times. Every battle shown with dice, losses and outcome, with AI commentary. Every NPC decision shown with a short justification, including during fast-forward. Fast-forward only speeds up the display; it never hides anything.
 
