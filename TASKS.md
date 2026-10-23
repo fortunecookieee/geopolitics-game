@@ -36,7 +36,7 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 - [x] 2.2 [AGENT] `DiceRoller` class with an injectable seeded RNG so tests are repeatable.
 - [x] 2.3 [AGENT] `BattleEngine.resolveRound(attackerSoldiers, defenderSoldiers)`: dice count = `min(attacker-1, defender)`, positional pairing, higher wins, ties kill nobody. Return the dice, each pairing's result, and the losses. Tests must include the three worked examples from the brief and the 10-vs-2 example (attacker 1 and 4 vs defender 2 and 3 -> each loses 1).
 - [x] 2.4 [AGENT] `BattleEngine.runAttackStep` outcome detection: conquered (defender 0), failed (attacker 1), or can continue. Tests for each.
-- [ ] 2.5 [AGENT] `ReinforcementCalculator`: 0 in round 1, then 2 per owned country. `conquestBonus(soldierValue)` = `max(2, floor(value/2))` (India 9 -> 4, Vatican 1 -> 2).
+- [x] 2.5 [AGENT] `ReinforcementCalculator`: 0 in round 1, then 2 per owned country. `conquestBonus(soldierValue)` = `max(2, floor(value/2))` (India 9 -> 4, Vatican 1 -> 2).
 - [ ] 2.6 [AGENT] `Game` aggregate class: players, countries, owners, soldier counts, round counter, turn order (random first player), elimination, skipping eliminated players, win detection. All mutation through methods (encapsulation).
 - [ ] 2.7 [AGENT] `RulesService` validators with clear error messages: legal attack (owns attacker, doesn't own target, >=2 soldiers, one attack per turn), legal transfer (own both, keeps >=1, not mid-attack), legal reinforcement placement (total equals allowance).
 - [ ] 2.8 [AGENT] Write a short **simulation test**: 1,000 NPC-vs-NPC games always terminate, never break an invariant (no country below 1 soldier, no owner-less country, soldier totals consistent).
