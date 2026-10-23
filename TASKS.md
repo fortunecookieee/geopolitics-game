@@ -26,7 +26,7 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 
 ## PHASE 1: Scaffold and structure *(Coding structure)*
 - [x] 1.1 [AGENT] Create the Next.js + TypeScript + Tailwind app in this folder. Add shadcn/ui, zod, Vitest, firebase, firebase-admin.
-- [ ] 1.2 [AGENT] Create the folder layout from `CLAUDE.md` (domain, data, services, app/api, components, lib, tests) with a short `README.md` inside `src/` explaining each layer.
+- [x] 1.2 [AGENT] Create the folder layout from `CLAUDE.md` (domain, data, services, app/api, components, lib, tests) with a short `README.md` inside `src/` explaining each layer.
 - [ ] 1.3 [AGENT] Add `.env.example` listing every variable needed (no real values), a `.gitignore` that excludes `.env.local`, and a startup check that fails with a clear message if variables are missing.
 - [ ] 1.4 [AGENT] Add a placeholder home page; confirm `npm run dev` works. Commit and push to GitHub.
 
