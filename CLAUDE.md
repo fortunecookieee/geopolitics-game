@@ -1,5 +1,8 @@
 # CLAUDE.md: Geopolitics Game (UCT INF4001 Entrance Exam)
 
+## Source of truth
+The assignment brief in `docs/` (`INF4001N - Entrance Exam - Geopolitics (1).pdf`) is the source of truth; the marksheet next to it (`INF4001N MarksheetEntranceExam2027.pdf`) shows how the work is marked. If this file or `TASKS.md` ever disagrees with the brief, the brief wins, and you must tell me about the difference.
+
 ## Who I'm working with
 The user has **no coding experience**. Explain what you are doing in plain English, one step at a time. Never assume I know a term; define it in one sentence the first time. When something needs me to do something by hand (create an account, paste a key, click a button), say so clearly and give exact steps.
 
