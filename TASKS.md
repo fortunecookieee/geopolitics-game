@@ -40,6 +40,7 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 - [x] 2.6 [AGENT] `Game` aggregate class: players, countries, owners, soldier counts, round counter, turn order (random first player), elimination, skipping eliminated players, win detection. All mutation through methods (encapsulation).
 - [x] 2.7 [AGENT] `RulesService` validators with clear error messages: legal attack (owns attacker, doesn't own target, >=2 soldiers, one attack per turn), legal transfer (own both, keeps >=1, not mid-attack), legal reinforcement placement (total equals allowance).
 - [x] 2.8 [AGENT] Write a short **simulation test**: 1,000 NPC-vs-NPC games always terminate, never break an invariant (no country below 1 soldier, no owner-less country, soldier totals consistent).
+- [x] 2.9 [AGENT] Refactor: split `Country` and `Player` out of `Game` into their own classes (private state, public methods, their own small rules). Pure refactor: no behaviour change, snapshot format unchanged, all existing tests pass, and the 1,000-game simulation fingerprint is identical before and after. *(OOP, Coding structure)*
 
 ## PHASE 3: Database layer *(Database layer, Connection, Design)*
 - [ ] 3.1 [AGENT] Design the Firestore model and write it up in `docs/data-model.md` (diagram or table). Suggested collections:

@@ -1,7 +1,12 @@
-import { GameRuleError, InvalidGameDataError } from "./errors";
+import { Country, type CountryData, type CountryView } from "./Country";
+import { GameRuleError } from "./errors";
+import { Player, type PlayerData, type PlayerView } from "./Player";
 import { MathRandomSource, type RandomSource } from "./random";
 import { ReinforcementCalculator } from "./ReinforcementCalculator";
-import { MAX_SOLDIER_VALUE } from "./soldierValue";
+import { bad, isRecord, readInt, readList, readString } from "./validation";
+
+export type { CountryView } from "./Country";
+export type { PlayerView } from "./Player";
 
 export const PLAYER_COUNT = 10;
 const SNAPSHOT_VERSION = 1;
@@ -19,24 +24,6 @@ export interface PlayerSetup {
   name: string;
   isHuman: boolean;
   country: CountrySetup;
-}
-
-export interface CountryView {
-  readonly code: string;
-  readonly name: string;
-  /** Population-based starting value (1 to 9). Never changes. */
-  readonly soldierValue: number;
-  readonly ownerId: string;
-  /** Soldiers there now. */
-  readonly soldiers: number;
-}
-
-export interface PlayerView {
-  readonly id: string;
-  readonly name: string;
-  readonly isHuman: boolean;
-  readonly eliminated: boolean;
-  readonly countryCount: number;
 }
 
 /** The attack being fought right now: which country is attacking which. */
@@ -59,8 +46,8 @@ export interface ConquestResult {
 export interface GameSnapshot {
   version: number;
   /** Players in table (seat) order. */
-  players: { id: string; name: string; isHuman: boolean }[];
-  countries: { code: string; name: string; soldierValue: number; ownerId: string; soldiers: number }[];
+  players: PlayerData[];
+  countries: CountryData[];
   firstSeat: number;
   currentSeat: number;
   round: number;
@@ -73,28 +60,29 @@ export interface GameSnapshot {
   winnerId: string | null;
 }
 
-interface PlayerRecord {
-  id: string;
-  name: string;
-  isHuman: boolean;
-}
-
-interface CountryRecord {
-  code: string;
-  name: string;
-  soldierValue: number;
-  ownerId: string;
-  soldiers: number;
+/** A game's state once checked and turned into `Player` and `Country` objects. */
+interface GameState {
+  players: Player[];
+  countries: Country[];
+  firstSeat: number;
+  currentSeat: number;
+  round: number;
+  pendingReinforcements: number;
+  hasAttackedThisTurn: boolean;
+  activeAttack: AttackPair | null;
+  status: GameStatus;
+  winnerId: string | null;
 }
 
 /**
- * One match of the game. All state is private and changes only through the
- * methods below, each of which refuses moves that break the rules.
- * No database, UI or network code lives here.
+ * One match of the game: the table of `Player`s, the board of `Country`s, and whose turn it is.
+ * All state is private and changes only through the methods below, each of which refuses moves
+ * that break the rules. Each `Player` and `Country` guards its own data; `Game` decides who may
+ * do what and when. No database, UI or network code lives here.
  */
 export class Game {
-  private readonly seats: PlayerRecord[];
-  private readonly countryByCode: Map<string, CountryRecord>;
+  private readonly seats: Player[];
+  private readonly countryByCode: Map<string, Country>;
   private readonly firstSeat: number;
   private currentSeat: number;
   private roundNumber: number;
@@ -104,9 +92,9 @@ export class Game {
   private outcome: GameStatus;
   private winner: string | null;
 
-  private constructor(data: GameSnapshot) {
-    this.seats = data.players.map((p) => ({ ...p }));
-    this.countryByCode = new Map(data.countries.map((c) => [c.code, { ...c }]));
+  private constructor(data: GameState) {
+    this.seats = data.players;
+    this.countryByCode = new Map(data.countries.map((c) => [c.code, c]));
     this.firstSeat = data.firstSeat;
     this.currentSeat = data.currentSeat;
     this.roundNumber = data.round;
@@ -115,6 +103,8 @@ export class Game {
     this.activeAttackPair = data.activeAttack ? { ...data.activeAttack } : null;
     this.outcome = data.status;
     this.winner = data.winnerId;
+    // Elimination follows from owning nothing, so it is not part of the saved data.
+    for (const player of this.seats) if (this.countOwnedBy(player.id) === 0) player.eliminate();
   }
 
   // ---------------------------------------------------------------- setup
@@ -160,8 +150,8 @@ export class Game {
   snapshot(): GameSnapshot {
     return {
       version: SNAPSHOT_VERSION,
-      players: this.seats.map((p) => ({ ...p })),
-      countries: [...this.countryByCode.values()].map((c) => ({ ...c })),
+      players: this.seats.map((p) => p.toData()),
+      countries: [...this.countryByCode.values()].map((c) => c.toData()),
       firstSeat: this.firstSeat,
       currentSeat: this.currentSeat,
       round: this.roundNumber,
@@ -222,7 +212,7 @@ export class Game {
   /** The attack whose defender has been beaten down to 0 and now needs `resolveConquest`, or null. */
   get pendingConquest(): AttackPair | null {
     const attack = this.activeAttackPair;
-    if (!attack || this.requireCountry(attack.defenderCode).soldiers !== 0) return null;
+    if (!attack || !this.requireCountry(attack.defenderCode).isDefeated) return null;
     return { ...attack };
   }
 
@@ -235,11 +225,11 @@ export class Game {
   }
 
   countries(): CountryView[] {
-    return [...this.countryByCode.values()].map((c) => ({ ...c }));
+    return [...this.countryByCode.values()].map((c) => c.toView());
   }
 
   getCountry(code: string): CountryView {
-    return { ...this.requireCountry(code) };
+    return this.requireCountry(code).toView();
   }
 
   countriesOwnedBy(playerId: string): CountryView[] {
@@ -255,7 +245,7 @@ export class Game {
     if (count > this.allowance) {
       throw new GameRuleError(`Only ${this.allowance} reinforcements left to place, tried ${count}`);
     }
-    this.requireOwnedByCurrent(code).soldiers += count;
+    this.requireOwnedByCurrent(code).addSoldiers(count);
     this.allowance -= count;
   }
 
@@ -271,7 +261,7 @@ export class Game {
     if (fromCode === toCode) throw new GameRuleError("Cannot transfer soldiers to the same country");
     const from = this.requireOwnedByCurrent(fromCode);
     const to = this.requireOwnedByCurrent(toCode);
-    this.moveSoldiers(from, to, count);
+    from.sendSoldiersTo(to, count);
   }
 
   // -------------------------------------------------------- turn: attack
@@ -308,14 +298,10 @@ export class Game {
     const defender = this.requireEnemy(defenderCode);
     if (attacker.soldiers < 2) throw new GameRuleError(`${attacker.name} needs at least 2 soldiers to roll`);
     if (defender.soldiers < 1) throw new GameRuleError(`${defender.name} has no soldiers left to fight`);
-    if (attackerLosses > attacker.soldiers - 1) {
-      throw new GameRuleError(`${attacker.name} cannot lose ${attackerLosses}: it must keep at least 1 soldier`);
-    }
-    if (defenderLosses > defender.soldiers) {
-      throw new GameRuleError(`${defender.name} cannot lose ${defenderLosses}: it only has ${defender.soldiers}`);
-    }
-    attacker.soldiers -= attackerLosses;
-    defender.soldiers -= defenderLosses;
+    attacker.assertCanLose(attackerLosses, "attacker");
+    defender.assertCanLose(defenderLosses, "defender");
+    attacker.lose(attackerLosses, "attacker");
+    defender.lose(defenderLosses, "defender");
     // Attacker down to 1 while the defender still stands: the attack has failed and is over.
     if (attacker.soldiers === 1 && defender.soldiers > 0) this.activeAttackPair = null;
   }
@@ -347,24 +333,22 @@ export class Game {
     requireNonNegativeInt(extraSoldiers, "Extra soldiers");
     const attacker = this.requireOwnedByCurrent(attackerCode);
     const conquered = this.requireEnemy(defenderCode);
-    if (conquered.soldiers !== 0) {
-      throw new GameRuleError(`${conquered.name} still has ${conquered.soldiers} soldiers and is not conquered`);
-    }
-    if (extraSoldiers > attacker.soldiers - 1) {
+    conquered.assertDefeated();
+    if (extraSoldiers > attacker.movableSoldiers) {
       throw new GameRuleError(
         `Cannot move ${extraSoldiers} extra soldiers out of ${attacker.name}: it must keep at least 1 ` +
-          `(at most ${attacker.soldiers - 1} can move)`,
+          `(at most ${attacker.movableSoldiers} can move)`,
       );
     }
 
     const previousOwnerId = conquered.ownerId;
     const bonusSoldiers = ReinforcementCalculator.conquestBonus(conquered.soldierValue);
-    conquered.ownerId = attacker.ownerId;
-    conquered.soldiers = bonusSoldiers;
-    if (extraSoldiers > 0) this.moveSoldiers(attacker, conquered, extraSoldiers);
+    conquered.conquer(attacker.ownerId, bonusSoldiers);
+    if (extraSoldiers > 0) attacker.sendSoldiersTo(conquered, extraSoldiers);
 
     this.activeAttackPair = null;
     const eliminated = this.countOwnedBy(previousOwnerId) === 0;
+    if (eliminated) this.requirePlayer(previousOwnerId).eliminate();
     this.refreshOutcome();
     return {
       bonusSoldiers,
@@ -391,7 +375,7 @@ export class Game {
     do {
       this.currentSeat = (this.currentSeat + 1) % this.seats.length;
       if (this.currentSeat === this.firstSeat) this.roundNumber += 1;
-    } while (this.countOwnedBy(this.seats[this.currentSeat].id) === 0);
+    } while (this.seats[this.currentSeat].isEliminated);
 
     this.attackedThisTurn = false;
     this.activeAttackPair = null;
@@ -403,24 +387,23 @@ export class Game {
 
   // -------------------------------------------------------------- helpers
 
-  private playerView(p: PlayerRecord): PlayerView {
-    const countryCount = this.countOwnedBy(p.id);
-    return { id: p.id, name: p.name, isHuman: p.isHuman, eliminated: countryCount === 0, countryCount };
+  private playerView(p: Player): PlayerView {
+    return p.toView(this.countOwnedBy(p.id));
   }
 
-  private requirePlayer(playerId: string): PlayerRecord {
+  private requirePlayer(playerId: string): Player {
     const player = this.seats.find((p) => p.id === playerId);
     if (!player) throw new GameRuleError(`Unknown player "${playerId}"`);
     return player;
   }
 
-  private requireCountry(code: string): CountryRecord {
+  private requireCountry(code: string): Country {
     const country = this.countryByCode.get(code);
     if (!country) throw new GameRuleError(`Unknown country "${code}"`);
     return country;
   }
 
-  private requireOwnedByCurrent(code: string): CountryRecord {
+  private requireOwnedByCurrent(code: string): Country {
     const country = this.requireCountry(code);
     if (country.ownerId !== this.currentPlayerId) {
       throw new GameRuleError(`${country.name} does not belong to the current player`);
@@ -428,7 +411,7 @@ export class Game {
     return country;
   }
 
-  private requireEnemy(code: string): CountryRecord {
+  private requireEnemy(code: string): Country {
     const country = this.requireCountry(code);
     if (country.ownerId === this.currentPlayerId) {
       throw new GameRuleError(`${country.name} already belongs to the current player`);
@@ -455,18 +438,8 @@ export class Game {
   }
 
   /** A defeated country (0 soldiers) whose conquest has not yet been settled. */
-  private findAwaitingConquest(): CountryRecord | undefined {
-    return [...this.countryByCode.values()].find((c) => c.soldiers === 0);
-  }
-
-  private moveSoldiers(from: CountryRecord, to: CountryRecord, count: number): void {
-    if (count > from.soldiers - 1) {
-      throw new GameRuleError(
-        `Cannot move ${count} soldiers out of ${from.name}: it must keep at least 1 (at most ${from.soldiers - 1} can move)`,
-      );
-    }
-    from.soldiers -= count;
-    to.soldiers += count;
+  private findAwaitingConquest(): Country | undefined {
+    return [...this.countryByCode.values()].find((c) => c.isDefeated);
   }
 
   private refreshOutcome(): void {
@@ -495,8 +468,8 @@ function requireNonNegativeInt(value: number, label: string): void {
  * `winnerId` is whoever owns every country, if anyone does.
  */
 function computeOutcome(
-  players: PlayerRecord[],
-  countries: CountryRecord[],
+  players: Player[],
+  countries: Country[],
 ): { status: GameStatus; winnerId: string | null } {
   const owners = new Set(countries.map((c) => c.ownerId));
   const winnerId = owners.size === 1 ? [...owners][0] : null;
@@ -507,55 +480,19 @@ function computeOutcome(
 
 // ------------------------------------------------- snapshot validation
 
-function bad(message: string): never {
-  throw new InvalidGameDataError(message);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function readInt(value: unknown, label: string, min: number, max = Number.MAX_SAFE_INTEGER): number {
-  if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
-    bad(`${label} must be a whole number from ${min}${max === Number.MAX_SAFE_INTEGER ? "" : ` to ${max}`}`);
-  }
-  return value;
-}
-
-function readString(value: unknown, label: string): string {
-  if (typeof value !== "string" || value.trim() === "") bad(`${label} must be a non-empty string`);
-  return value;
-}
-
-function readList(value: unknown, label: string, length: number): unknown[] {
-  if (!Array.isArray(value) || value.length !== length) bad(`${label} must be a list of ${length}`);
-  return value;
-}
-
-function parseSnapshot(raw: unknown): GameSnapshot {
+function parseSnapshot(raw: unknown): GameState {
   if (!isRecord(raw)) bad("expected an object");
   if (raw.version !== SNAPSHOT_VERSION) bad(`unsupported version ${String(raw.version)}`);
 
-  const players = readList(raw.players, "players", PLAYER_COUNT).map((p, i): PlayerRecord => {
-    if (!isRecord(p)) bad(`players[${i}] must be an object`);
-    if (typeof p.isHuman !== "boolean") bad(`players[${i}].isHuman must be true or false`);
-    return { id: readString(p.id, `players[${i}].id`), name: readString(p.name, `players[${i}].name`), isHuman: p.isHuman };
-  });
+  const players = readList(raw.players, "players", PLAYER_COUNT).map((p, i) => Player.fromData(p, `players[${i}]`));
   if (new Set(players.map((p) => p.id)).size !== players.length) bad("player ids must be unique");
   if (players.filter((p) => p.isHuman).length !== 1) bad("there must be exactly 1 human player");
 
   const playerIds = new Set(players.map((p) => p.id));
-  const countries = readList(raw.countries, "countries", PLAYER_COUNT).map((c, i): CountryRecord => {
-    if (!isRecord(c)) bad(`countries[${i}] must be an object`);
-    const ownerId = readString(c.ownerId, `countries[${i}].ownerId`);
-    if (!playerIds.has(ownerId)) bad(`countries[${i}] is owned by unknown player "${ownerId}"`);
-    return {
-      code: readString(c.code, `countries[${i}].code`),
-      name: readString(c.name, `countries[${i}].name`),
-      soldierValue: readInt(c.soldierValue, `countries[${i}].soldierValue`, 1, MAX_SOLDIER_VALUE),
-      ownerId,
-      soldiers: readInt(c.soldiers, `countries[${i}].soldiers`, 0),
-    };
+  const countries = readList(raw.countries, "countries", PLAYER_COUNT).map((c, i) => {
+    const country = Country.fromData(c, `countries[${i}]`);
+    if (!playerIds.has(country.ownerId)) bad(`countries[${i}] is owned by unknown player "${country.ownerId}"`);
+    return country;
   });
   if (new Set(countries.map((c) => c.code)).size !== countries.length) bad("country codes must be unique");
 
@@ -579,7 +516,7 @@ function parseSnapshot(raw: unknown): GameSnapshot {
     raw.status,
   );
 
-  const defeated = countries.filter((c) => c.soldiers === 0);
+  const defeated = countries.filter((c) => c.isDefeated);
   if (defeated.length > 1) bad("only one country can be awaiting conquest at a time");
   if (defeated.length === 1) {
     if (raw.status !== "in_progress") bad("a finished game cannot have a country awaiting conquest");
@@ -593,7 +530,6 @@ function parseSnapshot(raw: unknown): GameSnapshot {
   }
 
   return {
-    version: SNAPSHOT_VERSION,
     players,
     countries,
     firstSeat,
@@ -609,7 +545,7 @@ function parseSnapshot(raw: unknown): GameSnapshot {
 
 function parseActiveAttack(
   value: unknown,
-  countries: CountryRecord[],
+  countries: Country[],
   currentPlayerId: string,
   hasAttackedThisTurn: boolean,
   status: GameStatus,

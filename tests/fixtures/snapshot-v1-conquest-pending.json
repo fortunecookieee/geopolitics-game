@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "players": [
+    {
+      "id": "p0",
+      "name": "Player 0",
+      "isHuman": false
+    },
+    {
+      "id": "p1",
+      "name": "Player 1",
+      "isHuman": false
+    },
+    {
+      "id": "p2",
+      "name": "Player 2",
+      "isHuman": false
+    },
+    {
+      "id": "p3",
+      "name": "Player 3",
+      "isHuman": true
+    },
+    {
+      "id": "p4",
+      "name": "Player 4",
+      "isHuman": false
+    },
+    {
+      "id": "p5",
+      "name": "Player 5",
+      "isHuman": false
+    },
+    {
+      "id": "p6",
+      "name": "Player 6",
+      "isHuman": false
+    },
+    {
+      "id": "p7",
+      "name": "Player 7",
+      "isHuman": false
+    },
+    {
+      "id": "p8",
+      "name": "Player 8",
+      "isHuman": false
+    },
+    {
+      "id": "p9",
+      "name": "Player 9",
+      "isHuman": false
+    }
+  ],
+  "countries": [
+    {
+      "code": "c0",
+      "name": "Country 0",
+      "soldierValue": 1,
+      "ownerId": "p0",
+      "soldiers": 6
+    },
+    {
+      "code": "c1",
+      "name": "Country 1",
+      "soldierValue": 2,
+      "ownerId": "p1",
+      "soldiers": 0
+    },
+    {
+      "code": "c2",
+      "name": "Country 2",
+      "soldierValue": 3,
+      "ownerId": "p2",
+      "soldiers": 3
+    },
+    {
+      "code": "c3",
+      "name": "Country 3",
+      "soldierValue": 4,
+      "ownerId": "p3",
+      "soldiers": 4
+    },
+    {
+      "code": "c4",
+      "name": "Country 4",
+      "soldierValue": 5,
+      "ownerId": "p4",
+      "soldiers": 5
+    },
+    {
+      "code": "c5",
+      "name": "Country 5",
+      "soldierValue": 6,
+      "ownerId": "p5",
+      "soldiers": 6
+    },
+    {
+      "code": "c6",
+      "name": "Country 6",
+      "soldierValue": 7,
+      "ownerId": "p6",
+      "soldiers": 7
+    },
+    {
+      "code": "c7",
+      "name": "Country 7",
+      "soldierValue": 8,
+      "ownerId": "p7",
+      "soldiers": 8
+    },
+    {
+      "code": "c8",
+      "name": "Country 8",
+      "soldierValue": 9,
+      "ownerId": "p8",
+      "soldiers": 9
+    },
+    {
+      "code": "c9",
+      "name": "Country 9",
+      "soldierValue": 1,
+      "ownerId": "p9",
+      "soldiers": 1
+    }
+  ],
+  "firstSeat": 0,
+  "currentSeat": 0,
+  "round": 1,
+  "pendingReinforcements": 0,
+  "hasAttackedThisTurn": true,
+  "activeAttack": {
+    "attackerCode": "c0",
+    "defenderCode": "c1"
+  },
+  "status": "in_progress",
+  "winnerId": null
+}

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { BattleEngine } from "@/domain/BattleEngine";
 import { DiceRoller } from "@/domain/DiceRoller";
@@ -145,6 +146,10 @@ function playGame(seed: number, roundCap = ROUND_CAP): GameResult {
   });
 }
 
+function fingerprint(results: GameResult[]): string {
+  return createHash("sha256").update(JSON.stringify(results)).digest("hex").slice(0, 16);
+}
+
 describe("simulation helpers", () => {
   it("a failure message names the seed, so the game can be replayed", () => {
     expect(() =>
@@ -199,6 +204,8 @@ describe(`simulation: ${GAME_COUNT} stand-in vs stand-in games`, () => {
           `  game length in turns:  average ${average(turns).toFixed(1)}, longest ${Math.max(...turns)}`,
           `  activity: ${total("attacks")} attacks, ${total("conquests")} conquests, ${total("stoppedEarly")} stopped early,` +
             ` ${total("transfers")} transfers, ${total("refusalsChecked")} refusals checked`,
+          // A short code that changes if ANY game plays out differently: proves a refactor changed nothing.
+          `  fingerprint of all ${GAME_COUNT} games: ${fingerprint(results)}`,
           `  run time: ${seconds.toFixed(1)}s`,
           "",
         ].join("\n"),
