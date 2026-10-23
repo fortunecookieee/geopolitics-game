@@ -7,12 +7,12 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 ---
 
 ## Assumptions to confirm (agent: add new ones here; ask the human)
-- [ ] A1. "Conquered country's soldier value" = its **population-based starting value** (India = 9 -> bonus 4), not its current soldiers.
-- [ ] A2. Conquest bonus soldiers are free reinforcements that the player splits between the attacking country and the conquered country; the conquered country must end with at least 1 soldier. The player may also move extra soldiers from the attacking country (which must keep at least 1).
-- [ ] A3. If the human player is eliminated, the game ends as a loss (NPCs do not play on).
-- [ ] A4. Population figures come from a static dataset seeded into Firestore (sourced from the Worldometers list in the brief); note the source and date in the README.
-- [ ] A5. Bonus feature chosen: **battle and game replay** (cheap because of the event log). Confirm.
-- [ ] A6. Missing environment variables: the **production** server refuses to start; the **development** server prints a loud warning but keeps running (so pages work before Firebase is configured). `npm run check-env` always fails hard. Confirm.
+- [x] A1. (agreed for now; user will confirm with tutor) "Conquered country's soldier value" = its **population-based starting value** (India = 9 -> bonus 4), not its current soldiers.
+- [x] A2. (agreed for now; user will confirm with tutor) Conquest bonus soldiers are free reinforcements that the player splits between the attacking country and the conquered country; the conquered country must end with at least 1 soldier. The player may also move extra soldiers from the attacking country (which must keep at least 1).
+- [x] A3. If the human player is eliminated, the game ends as a loss (NPCs do not play on).
+- [x] A4. Population figures come from a static dataset seeded into Firestore (sourced from the Worldometers list in the brief); note the source and date in the README.
+- [x] A5. Bonus feature chosen: **battle and game replay** (cheap because of the event log). Confirm.
+- [x] A6. Missing environment variables: the **production** server refuses to start; the **development** server prints a loud warning but keeps running (so pages work before Firebase is configured). `npm run check-env` always fails hard. Confirm.
 
 ---
 
@@ -32,7 +32,7 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 - [ ] 1.4 [AGENT] Add a placeholder home page; confirm `npm run dev` works. Commit and push to GitHub.
 
 ## PHASE 2: Game rules engine (pure TypeScript, no Firebase) *(Coding structure, OOP, Sophistication)*
-- [ ] 2.1 [AGENT] `soldierValueFromPopulation(pop)` implementing the population table exactly. Tests for every boundary (5,000,000 -> 1; 5,000,001 -> 2; 150,000,001 -> 9).
+- [x] 2.1 [AGENT] `soldierValueFromPopulation(pop)` implementing the population table exactly. Tests for every boundary (5,000,000 -> 1; 5,000,001 -> 2; 150,000,001 -> 9).
 - [ ] 2.2 [AGENT] `DiceRoller` class with an injectable seeded RNG so tests are repeatable.
 - [ ] 2.3 [AGENT] `BattleEngine.resolveRound(attackerSoldiers, defenderSoldiers)`: dice count = `min(attacker-1, defender)`, positional pairing, higher wins, ties kill nobody. Return the dice, each pairing's result, and the losses. Tests must include the three worked examples from the brief and the 10-vs-2 example (attacker 1 and 4 vs defender 2 and 3 -> each loses 1).
 - [ ] 2.4 [AGENT] `BattleEngine.runAttackStep` outcome detection: conquered (defender 0), failed (attacker 1), or can continue. Tests for each.
