@@ -74,6 +74,14 @@ Use classes with private state and public methods (encapsulation). The domain la
 - **Event log.** Every action (setup, reinforcement, transfer, dice roll, loss, conquest, NPC decision, commentary) is saved as an ordered event in `games/{id}/events`. The UI plays events back. Fast-forward = faster playback. Replay (bonus) = playing old events.
 - **NPCs** are rule-based with a scoring function and a written reason for every decision. One shared strategy for all NPCs.
 
+## Privacy and public-data rules (decided with the owner; follow them in every task)
+Games and their events are readable by anyone who has the game link, so treat everything in a `games` document and its `events` as public.
+- **Never store a random seed, a future random outcome, or pre-rolled dice in a public document** (a game or an event). Dice are rolled on the server at the moment of the roll, and only the result is then recorded as an event.
+- **The display name is public.** The sign-up screen must say so. `ownerName` must never default to, or be derived from, the email address.
+- **In-game ids and event `actorId`s are never Firebase uids.** Use game-internal ids such as `p0` or `human`. The only field that holds a Firebase uid is `ownerUid` on the game (owner decision: keep it, option A).
+- **No email address, token, key or other secret in any document that a stranger can read.**
+- **Firestore rules only guard against browsers.** The server (Admin SDK) ignores them, so the server's own checks (`AuthGuard`, ownership and turn checks, the revision check) are what protect every write. A browser never writes game data.
+
 ## UI rules (avoid the "AI slop" look)
 - Pick ONE strong visual direction before building (suggestion: 1990s/2000s war-room / strategy-game feel, e.g. retro map-room or CRT-terminal mixed with clean modern layout) and apply it consistently.
 - Choose one distinctive font pairing; avoid default Inter-everywhere, purple-blue gradients, and generic glass cards.

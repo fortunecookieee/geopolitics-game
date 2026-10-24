@@ -134,20 +134,40 @@ NPC turns are saved **one NPC turn per transaction**, not all nine at once. Spec
 
 The most events one save may add is the named constant `MAX_EVENTS_PER_SAVE` (**400**, in `src/domain/ports/records.ts`). A save over the cap is refused with a clear error **before anything is written**, so one save is at most 401 writes. Firestore's exact batch limit could not be confirmed from the documentation, so the cap is deliberately well under the long-standing limit of 500; creating a game with 400 events, and saving 400 events in a later save, are both exercised against the emulator. A normal turn writes a few dozen. (One `battle_round` document is written per dice round, not one per die.)
 
-## 6. Who may read and write (rules to be written in task 3.5)
+## 6. Who may read and write (`firestore.rules`, written and tested in task 3.5)
+
+These rules guard against **browsers**. The server uses the Admin SDK, which is not limited by them (see below).
 
 | Path | Read | Write |
 |---|---|---|
-| `countries/*` | anyone (get and list) | nobody (server only) |
-| `games/{id}` | anyone who has the link (`get` of one document) | nobody (server only) |
-| `games` as a list | only your own games (a query filtered on `ownerUid` equal to your id) | nobody |
-| `games/{id}/events/*` | anyone: `get` one event **and `list`** the events of that game (needed for spectating and replay) | nobody (server only), apart from the server's later `commentary` update |
-| anything else | nobody | nobody |
-| `users/{uid}` | that user only | that user only |
+| `countries/{code}` | anyone: `get` and `list` | nobody |
+| `games/{id}` | anyone with the link: `get` of one document. Nobody can `list` games, in any form (not even the owner's own) | nobody |
+| `games/{id}/events/{seq}` | anyone: `get` one event and `list` a game's events (spectating, replay) | nobody |
+| `users/{uid}` | that signed-in user only (`get`); nobody can list | that signed-in user only: create and edit, **no delete**. Exactly two fields: `displayName` (a string of 1 to 40 characters) and `createdAt` (must equal the server's time at creation and can never change) |
+| anything else, any deeper path, any collection-group query | nobody | nobody |
 
-The server uses the Admin SDK, which is not limited by these rules, so it still writes. "My games" is served by the server (`GET /api/games`), so the browser never needs to list other people's games.
+- **No collection-group rule exists**, so one query cannot sweep every game's events (a stranger cannot enumerate games that way). A test checks this.
+- "My games" is served by the server (`GET /api/games`, Admin SDK), so the browser never needs to list games.
+- A game's random 20-character id is what makes it available only to people who have the link.
 
-*Agreed tightening of the first wording of TASKS.md 3.5 ("anyone can read games"): anyone can read a game **if they have its link** and list its events, but nobody can browse all games. Spectating and replay work the same. Because game ids are random auto-ids, a link cannot be guessed. TASKS.md 3.5 has been updated to match.*
+### What a stranger can see (anyone with a game link)
+| Field | Public | Private? |
+|---|---|---|
+| `snapshot` (players, countries, owners, soldiers, round, whose turn, attack in progress) | yes, by design (the brief says everything is visible) | no |
+| `status`, `round`, `currentPlayerId`, `winnerId`, `lastSeq`, `revision` | yes | no |
+| `humanPlayerId`, `humanCountryCode`, `humanCountryName`, `countryNames` | yes | no |
+| `createdAt`, `updatedAt` | yes | shows when someone plays (minor) |
+| `ownerName` | yes | **the display name the user chose: publicly shown, and never defaulted from the email** |
+| `ownerUid` | yes | **a stable identifier, but not a credential** (it cannot sign in or act as that user; the server checks the signed token). Owner decision: keep it (option A). The stricter alternative, a server-only `gameOwners` collection, was considered and declined |
+| every event field (type, round, `actorId`, payload, NPC `reason`, `commentary`) | yes | no. `actorId` is an in-game id, never a Firebase uid |
+
+No email, token, key or password is stored in any game or event. Dice are rolled on the server at the moment of the roll; no random seed or pre-rolled dice is stored in a public document. A public event list also means someone with a link could re-read a long game repeatedly (cost against the free read quota); paging and caching reduce this, and the Phase 10 review will revisit rate limits or App Check.
+
+### The server is not subject to these rules
+The Admin SDK is governed by IAM (account permissions), not by Security Rules. This was shown three ways: on the emulator, with deny-all rules loaded, a request with no credentials got HTTP 403 while the Admin SDK's identical request got 200; the live seed of the real project wrote and read back 234 documents while the real project still had its default deny-all rules; and every emulator test of the repositories and the seed runs through the Admin SDK with these rules loaded. Consequences: rules cannot be tested through the server code, so they have their own browser-style tests; and the rules do not protect against a bug in the server, so every game change is checked on the server too (`AuthGuard`, ownership and turn checks, the revision check).
+
+### How the rules are tested
+`tests/emulator/rules.firestore.test.ts` (run by `npm run test:emulator`) uses Firebase's rules testing tool against the local emulator, as a signed-out visitor and as signed-in users (the game's owner, another user), for every collection: what must be allowed, and what must be denied (writes, listing games, collection-group queries, another user's profile, invalid profiles). `tests/firestoreRules.test.ts` (in the fast `npm test`) pins the exact list of `allow` statements and the helper functions, so loosening a rule fails at once even without the emulator.
 
 ## 7. Searching and filtering "my games", and indexes
 

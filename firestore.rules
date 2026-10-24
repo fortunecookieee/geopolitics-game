@@ -1,7 +1,70 @@
 rules_version = '2';
 
+// Who may do what, from a BROWSER. (The server uses the Admin SDK, which is not limited by these rules; the
+// server's own checks guard every write. See docs/data-model.md, section 6.)
+//
+// In short:
+//   countries      anyone can read; nobody can write
+//   games          anyone with the link can read ONE game; nobody can list games; nobody can write
+//   games/*/events anyone can read and list the events of a game (spectating, replay); nobody can write
+//   users          a signed-in user can read, create and edit only their own small profile
+//   everything else is denied
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validName(name) {
+      return name is string && name.size() >= 1 && name.size() <= 40;
+    }
+
+    function validNewProfile() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['displayName', 'createdAt'])
+          && data.keys().hasAll(['displayName', 'createdAt'])
+          && validName(data.displayName)
+          && data.createdAt == request.time;
+    }
+
+    function validProfileUpdate() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['displayName', 'createdAt'])
+          && data.keys().hasAll(['displayName', 'createdAt'])
+          && validName(data.displayName)
+          && data.createdAt == resource.data.createdAt;
+    }
+
+    // The static country list.
+    match /countries/{code} {
+      allow get, list: if true;
+      allow write: if false;
+    }
+
+    // One game. The random id in the link is what makes a game "private to those who have the link".
+    match /games/{gameId} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if false;
+
+      // The event log of that game.
+      match /events/{seq} {
+        allow get, list: if true;
+        allow write: if false;
+      }
+    }
+
+    // A user's own profile: only their display name and when they joined.
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create: if isOwner(uid) && validNewProfile();
+      allow update: if isOwner(uid) && validProfileUpdate();
+      allow delete: if false;
+    }
+
+    // Everything else is denied. (This is also Firestore's default; it is written out so it is visible.)
     match /{document=**} {
       allow read, write: if false;
     }
