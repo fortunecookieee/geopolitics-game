@@ -127,6 +127,39 @@ describe("architecture: the country seeder stays inside the countries collection
   });
 });
 
+describe("architecture: the app contains no way to delete a game or plant an event", () => {
+  const SUPPORT = `${SRC}/../scripts/lib/smokeSupport.mts`;
+
+  it("nothing under src/ imports anything from scripts/, or mentions the smoke-test support", () => {
+    for (const file of all) {
+      const source = read(file);
+      for (const specifier of importsOf(source)) expect(specifier, `${rel(file)} imports ${specifier}`).not.toMatch(/scripts\/|smokeSupport/);
+      expect(source, rel(file)).not.toMatch(/SmokeSupport|smoke-test-do-not-use|SMOKE_OWNER/);
+    }
+  });
+
+  it("the only code in src/ that deletes anything is the country seeder's --prune (countries only)", () => {
+    const deleting = all.filter((f) => /recursiveDelete|batch\.delete\(|\.delete\(\)|deleteDoc/.test(withoutComments(read(f))));
+    expect(names(deleting)).toEqual(["data/firestore/FirestoreCountrySeeder.ts"]);
+  });
+
+  it("the smoke support refuses first: both of its writing methods begin by checking the game's owner", () => {
+    const code = withoutComments(read(SUPPORT));
+    const body = (name: string) => code.match(new RegExp(`async ${name}\\([^)]*\\)[^{]*\\{\\s*([^;]*;)`))?.[1] ?? "";
+    expect(body("plantStrayEvent")).toMatch(/await this\.requireSmokeGame\(gameId\)/);
+    expect(body("deleteGame")).toMatch(/await this\.requireSmokeGame\(gameId\)/);
+    // and that check is the strict one: a plain id, an existing game, and the smoke owner
+    expect(code).toMatch(/GAME_ID\.test\(gameId\)/);
+    expect(code).toMatch(/snap\.get\("ownerUid"\) !== SMOKE_OWNER/);
+    expect(code).toMatch(/export const SMOKE_OWNER = "smoke-test-do-not-use"/);
+    // every write or delete in the file sits inside one of those two methods, after that check
+    const writes = [...code.matchAll(/\.(create|set|update|delete)\(|batch\.delete\(/g)].length;
+    expect(writes).toBeGreaterThan(0);
+    const afterGuards = code.slice(code.indexOf("async plantStrayEvent"));
+    expect([...afterGuards.matchAll(/\.(create|set|update|delete)\(|batch\.delete\(/g)].length).toBe(writes);
+  });
+});
+
 describe("architecture: browser code can only read", () => {
   const WRITE_FUNCTIONS = ["setDoc", "addDoc", "updateDoc", "deleteDoc", "writeBatch", "runTransaction", "deleteField", "increment", "arrayUnion", "arrayRemove"];
 

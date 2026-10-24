@@ -80,6 +80,7 @@ Games and their events are readable by anyone who has the game link, so treat ev
 - **The display name is public.** The sign-up screen must say so. `ownerName` must never default to, or be derived from, the email address.
 - **In-game ids and event `actorId`s are never Firebase uids.** Use game-internal ids such as `p0` or `human`. The only field that holds a Firebase uid is `ownerUid` on the game (owner decision: keep it, option A).
 - **No email address, token, key or other secret in any document that a stranger can read.**
+- **The app contains no way to delete a game or to plant an event.** The live smoke test's clean-up and stray-event planter live in `scripts/lib/` (never in `src/`), and refuse any game whose owner is not the smoke-test owner `smoke-test-do-not-use`. Architecture tests enforce this. (The one deliberate delete path in `src/` is the country seeder's `--prune`, which can only touch the `countries` collection.)
 - **Firestore rules only guard against browsers.** The server (Admin SDK) ignores them, so the server's own checks (`AuthGuard`, ownership and turn checks, the revision check) are what protect every write. A browser never writes game data.
 
 ## UI rules (avoid the "AI slop" look)

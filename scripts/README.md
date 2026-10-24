@@ -9,6 +9,8 @@ Small command-line tools, run by hand. They are not part of the app.
 | `npm run build-country-reference` | Builds `data/country-reference.json` (codes, continents, flags). |
 | `npm run seed:countries` | **Seeds the `countries` collection** (see below). |
 | `npm run seed:emulator` | Runs the seed against a throwaway local emulator (nothing real is touched). |
+| `npm run smoke:live` | **The live smoke test** (see below). |
+| `npm run smoke:emulator` | Runs the whole smoke test against a throwaway local emulator (nothing real is touched). |
 
 Scripts that use the server's Firebase connection run with `tsx` (a development-only tool) and Node's `react-server`
 setting, which is what lets `server-only` code load outside the Next.js server. The npm scripts already include it.
@@ -41,3 +43,27 @@ npm run seed:countries -- --write --prune # as --write, then lists extra documen
   (and no one but the server can write it).
 
 The data comes from `data/` (see `data/README.md`), built into records by the same function the in-memory fake uses.
+
+## The live smoke test
+
+Proves, on the real database, the things the emulator cannot: that the two composite indexes work, that real transactions behave
+(stale revisions refused, two simultaneous saves with exactly one winner, a failed save leaving nothing half-written), and that the
+**deployed** rules look right from a stranger's side. It is a purpose-built script, not a run of the whole repository contract
+(that would cost thousands of writes and would try to re-seed the real countries).
+
+```
+npm run smoke:live                    # PREVIEW: offline, lists the steps, touches nothing
+npm run smoke:live -- --run           # run it; on a real project you must type the project ID first
+npm run smoke:live -- --cleanup-only  # delete throwaway games left by an interrupted run (also asks for the project ID)
+```
+
+- **Throwaway data:** a few games owned by the fixed fake owner `smoke-test-do-not-use` (display name "SMOKE TEST (safe to delete)"),
+  about 120 events in all, roughly 300 writes. It never touches `users` and never changes `countries` (it only reads them).
+- **Clean-up always runs**, even after a failed step, and ends by checking that no throwaway game is left.
+- **The guarded clean-up** (`scripts/lib/smokeSupport.mts`) lives in `scripts/`, not in `src/`: the app has no way to delete a game.
+  It only touches a game whose owner is the smoke owner and whose id is a plain 20-character id, so it cannot reach a real user's game.
+- **Stranger's view:** it asks the deployed database, signed out, using the public web key from your settings (never printed). If even
+  the allowed request cannot get through (a restricted key, no network) the step says INCONCLUSIVE and the final line says so,
+  rather than reporting a pass.
+- **Secrets:** it prints only the project ID.
+

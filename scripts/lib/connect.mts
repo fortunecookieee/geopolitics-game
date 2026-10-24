@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { connectToEmulator } from "./emulatorConnection.mts";
-import type { SeedTarget } from "./seedCountries.mts";
+import type { ScriptTarget } from "./targets.mts";
 
 /**
  * Checks that the project in .env.local is the project this folder is set up for, and returns its id.
@@ -21,7 +21,7 @@ export function realProjectId(env: Record<string, string | undefined>, firebaser
  * Picks where to connect. If the Firestore emulator's address is set (`firebase emulators:exec` sets it), it
  * connects to the emulator ONLY, never reads .env.local credentials. Otherwise it is the real project.
  */
-export async function connectToTarget(env: Record<string, string | undefined>): Promise<SeedTarget> {
+export async function connectToTarget(env: Record<string, string | undefined>): Promise<ScriptTarget> {
   if (env.FIRESTORE_EMULATOR_HOST) {
     const emulator = await connectToEmulator();
     return {
@@ -30,10 +30,21 @@ export async function connectToTarget(env: Record<string, string | undefined>): 
       projectId: emulator.projectId,
       db: emulator.db,
       close: emulator.close,
+      publicApi: { baseUrl: `http://${emulator.host}/v1/projects/${emulator.projectId}/databases/(default)/documents` },
     };
   }
   const projectId = realProjectId(env);
   const { getAdminFirestore } = await import("@/lib/firebase.admin"); // loaded only when it is needed
   const db = getAdminFirestore();
-  return { kind: "real", label: `REAL PROJECT ${projectId}`, projectId, db, close: () => db.terminate() };
+  return {
+    kind: "real",
+    label: `REAL PROJECT ${projectId}`,
+    projectId,
+    db,
+    close: () => db.terminate(),
+    publicApi: {
+      baseUrl: `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`,
+      apiKey: env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() || undefined,
+    },
+  };
 }

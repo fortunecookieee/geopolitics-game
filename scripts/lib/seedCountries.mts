@@ -1,31 +1,17 @@
 import { readFileSync } from "node:fs";
-import type { Firestore } from "firebase-admin/firestore";
 import { loadCountryRecords } from "@/data/countryDataFiles";
 import { SEED_BATCH_SIZE, batchesOf, planCountrySeed } from "@/data/countrySeed";
 import type { CountryRecord } from "@/domain/ports";
 import { redact } from "@/lib/redact";
 import { SEED_USAGE, SeedUsageError, parseSeedArgs } from "./seedCli.mts";
 import type { SeedMode } from "./seedCli.mts";
+import { confirmProjectId, type ScriptIo, type ScriptTarget } from "./targets.mts";
 
 // The seed script's main flow. Everything it needs from the outside (printing, asking, connecting) is handed in,
 // so tests can run the whole thing against the emulator with scripted answers.
 
-export interface SeedIo {
-  log(line?: string): void;
-  /** Asks the person a question and returns what they typed. */
-  ask(question: string): Promise<string>;
-  /** False when there is no person at a keyboard (a pipe, a script, a test). */
-  interactive: boolean;
-}
-
-export interface SeedTarget {
-  kind: "emulator" | "real";
-  /** The first line shown to the person, e.g. "REAL PROJECT frtdan017-geopolitics-game". */
-  label: string;
-  projectId: string;
-  db: Firestore;
-  close(): Promise<void>;
-}
+export type SeedIo = ScriptIo;
+export type SeedTarget = ScriptTarget;
 
 export interface SeedDeps {
   argv: readonly string[];
@@ -152,7 +138,7 @@ async function compareOrWrite(records: readonly CountryRecord[], options: { mode
     io.log("");
     io.log("Nothing to write: every document is already exactly right.");
   } else {
-    if (real && !(await confirm(io, target, `write ${plural(changes, "document")} to the "countries" collection`))) return 1;
+    if (real && !(await confirmProjectId(io, target, `write ${plural(changes, "document")} to the "countries" collection`))) return 1;
     io.log("");
     const result = await seeder.write([...plan.create, ...plan.update], (p) => io.log(`  batch ${p.batch} of ${p.batches}: ${plural(p.size, "document")} written`));
     io.log(`Wrote ${plural(result.written, "document")} in ${plural(result.batches, "batch", "batches")}.`);
@@ -168,7 +154,7 @@ async function compareOrWrite(records: readonly CountryRecord[], options: { mode
     else {
       io.log(`--prune: this would DELETE exactly ${these(plan.extra.length, "document")}, and nothing else (only in the countries collection):`);
       plan.extra.forEach((id) => io.log(`  countries/${id}`));
-      if (real && !(await confirm(io, target, `DELETE ${these(plan.extra.length, "document")} from the "countries" collection`))) return 1;
+      if (real && !(await confirmProjectId(io, target, `DELETE ${these(plan.extra.length, "document")} from the "countries" collection`))) return 1;
       const result = await seeder.prune(plan.extra, (p) => io.log(`  batch ${p.batch} of ${p.batches}: ${plural(p.size, "document")} deleted`));
       io.log(`Deleted ${plural(result.deleted, "document")}.`);
     }
@@ -190,20 +176,4 @@ async function compareOrWrite(records: readonly CountryRecord[], options: { mode
   io.log("VERIFICATION FAILED:");
   report.problems.forEach((p) => io.log(`  - ${p}`));
   return 1;
-}
-
-/** Makes the person type the project ID. Anything else cancels. Refuses when nobody is at the keyboard. */
-async function confirm(io: SeedIo, target: SeedTarget, what: string): Promise<boolean> {
-  io.log("");
-  if (!io.interactive) {
-    io.log(`This would ${what} in the REAL project ${target.projectId}, and needs you to type a confirmation, so it must be run in an interactive terminal. Nothing was changed.`);
-    return false;
-  }
-  io.log(`You are about to ${what} in the REAL project ${target.projectId}.`);
-  const typed = (await io.ask(`Type the project ID (${target.projectId}) to confirm, or just press Enter to cancel: `)).trim();
-  if (typed !== target.projectId) {
-    io.log("Cancelled. Nothing was changed.");
-    return false;
-  }
-  return true;
 }
