@@ -1,61 +1,13 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { redact } from "@/lib/redact";
+import { SRC, closure, importsOf, names, read, sourceFiles } from "./helpers/importGraph";
+import { join } from "node:path";
 
 // Task 3.2: the Firebase connection files. Nothing here talks to Firebase: the Firebase libraries are
 // replaced by fakes, and the live connection test is task 3.6.
 
-const SRC = resolve(__dirname, "../src");
-const read = (file: string) => readFileSync(file, "utf8");
-
-// ------------------------------------------------------------ import-graph helpers
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return sourceFiles(path);
-    return /\.(ts|tsx)$/.test(name) ? [path] : [];
-  });
-}
-
-function importsOf(source: string): string[] {
-  const found = new Set<string>();
-  for (const m of source.matchAll(/(?:import|export)\s[^;]*?from\s+["']([^"']+)["']|import\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
-    found.add(m[1] ?? m[2] ?? m[3]);
-  }
-  return [...found];
-}
-
-function resolveLocal(from: string, specifier: string): string | null {
-  const base = specifier.startsWith("@/") ? join(SRC, specifier.slice(2)) : specifier.startsWith(".") ? resolve(dirname(from), specifier) : null;
-  if (!base) return null;
-  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")]) {
-    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
-  }
-  return null;
-}
-
-/** Every project file reachable from `entry`, and every outside package it (indirectly) imports. */
-function closure(entry: string): { files: string[]; packages: string[] } {
-  const files = new Set<string>();
-  const packages = new Set<string>();
-  const visit = (file: string) => {
-    if (files.has(file)) return;
-    files.add(file);
-    for (const specifier of importsOf(read(file))) {
-      const local = resolveLocal(file, specifier);
-      if (local) visit(local);
-      else if (!specifier.startsWith(".") && !specifier.startsWith("@/")) packages.add(specifier);
-    }
-  };
-  visit(entry);
-  return { files: [...files], packages: [...packages] };
-}
-
 const ADMIN = join(SRC, "lib/firebase.admin.ts");
 const CLIENT = join(SRC, "lib/firebase.client.ts");
-const names = (files: string[]) => files.map((f) => f.slice(SRC.length + 1));
 
 // ------------------------------------------------------------ static guards
 
@@ -97,9 +49,9 @@ describe("guards you can see in the code", () => {
     }
   });
 
-  it("only the admin file imports firebase-admin", () => {
+  it("only the admin file and the Firestore repositories import firebase-admin", () => {
     const importers = sourceFiles(SRC).filter((f) => importsOf(read(f)).some((s) => s.startsWith("firebase-admin")));
-    expect(names(importers)).toEqual(["lib/firebase.admin.ts"]);
+    expect(names(importers).filter((f) => !f.startsWith("data/firestore/"))).toEqual(["lib/firebase.admin.ts"]);
   });
 
   it("neither connection file contains a write to Firebase", () => {

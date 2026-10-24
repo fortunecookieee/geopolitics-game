@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "check-env": "node --env-file-if-exists=.env.local scripts/check-env.mts",
     "fetch-population": "node scripts/fetch-population.mts",
-    "build-country-reference": "node scripts/build-country-reference.mts"
+    "build-country-reference": "node scripts/build-country-reference.mts",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-geopolitics-test \"vitest run --config vitest.emulator.config.ts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

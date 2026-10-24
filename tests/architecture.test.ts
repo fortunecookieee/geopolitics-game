@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { SRC, closure, importsOf, localImportsOf, names, read, rel, resolveLocal, sourceFiles, withoutComments } from "./helpers/importGraph";
+
+// The layering rules from src/README.md, as tests. They read the real import statements, so a wrong
+// import fails the build of the tests instead of being noticed in review.
+
+type Layer = "domain" | "data" | "services" | "lib" | "components" | "app" | "api" | "root";
+
+function layerOf(file: string): Layer {
+  const path = rel(file);
+  if (path.startsWith("app/api/")) return "api";
+  const first = path.split("/")[0];
+  return (["domain", "data", "services", "lib", "components", "app"] as const).find((l) => l === first) ?? "root";
+}
+
+/** Which layers each layer may import from (itself is always fine). */
+const MAY_IMPORT: Record<Layer, readonly Layer[]> = {
+  domain: ["domain"], //                                   pure rules: knows nothing else
+  data: ["domain", "data"], //                             databases: get the Firestore object handed in
+  services: ["domain", "services", "lib"], //              use the ports (interfaces), never a database class
+  lib: ["lib"], //                                          shared setup
+  components: ["components", "lib"],
+  app: ["app", "components", "lib"], //                    pages
+  api: ["api", "app", "services", "domain", "lib", "data"], // controllers: the only place the database classes are plugged in
+  root: ["domain", "data", "services", "lib", "components", "app", "api", "root"],
+};
+
+const all = sourceFiles();
+const inSrc = (files: string[]) => files.filter((f) => f.startsWith(SRC));
+
+describe("architecture: who may import whom", () => {
+  it("finds the layers it is meant to check", () => {
+    const layers = new Set(all.map(layerOf));
+    for (const layer of ["domain", "data", "lib", "components"] as const) expect(layers.has(layer), layer).toBe(true);
+  });
+
+  it("every file imports only from the layers it is allowed to", () => {
+    const problems: string[] = [];
+    for (const file of all) {
+      const from = layerOf(file);
+      for (const target of inSrc(localImportsOf(file))) {
+        const to = layerOf(target);
+        if (to !== from && !MAY_IMPORT[from].includes(to)) problems.push(`${rel(file)} (${from}) imports ${rel(target)} (${to})`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("the domain imports no outside package at all", () => {
+    const problems: string[] = [];
+    for (const file of all.filter((f) => layerOf(f) === "domain")) {
+      for (const specifier of importsOf(read(file))) {
+        if (!resolveLocal(file, specifier)) problems.push(`${rel(file)} imports "${specifier}"`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("the interfaces (domain/ports) name no database in their code (comments may explain why)", () => {
+    const files = all.filter((f) => rel(f).startsWith("domain/ports/"));
+    expect(files.length).toBeGreaterThan(5);
+    for (const file of files) expect(withoutComments(read(file)), rel(file)).not.toMatch(/firebase|firestore/i);
+  });
+
+  it("the in-memory fakes use no Firebase and no server-only code", () => {
+    const fakes = all.filter((f) => rel(f).startsWith("data/memory/"));
+    expect(fakes.length).toBeGreaterThan(0);
+    for (const file of fakes) {
+      const { packages } = closure(file);
+      expect(packages.filter((p) => p.startsWith("firebase") || p === "server-only"), rel(file)).toEqual([]);
+    }
+  });
+
+  it("services reach no database class and no Firebase package", () => {
+    for (const file of all.filter((f) => layerOf(f) === "services")) {
+      const { files, packages } = closure(file);
+      expect(names(files).filter((f) => f.startsWith("data/")), rel(file)).toEqual([]);
+      expect(packages.filter((p) => p.startsWith("firebase")), rel(file)).toEqual([]);
+    }
+  });
+
+  it("pages and components reach no database class, no Firebase admin code and no server settings", () => {
+    for (const file of all.filter((f) => ["app", "components"].includes(layerOf(f)))) {
+      const { files, packages } = closure(file);
+      expect(names(files).filter((f) => f.startsWith("data/") || f === "lib/firebase.admin.ts" || f === "lib/env.server.ts"), rel(file)).toEqual([]);
+      expect(packages.filter((p) => p.startsWith("firebase-admin")), rel(file)).toEqual([]);
+    }
+  });
+});
+
+describe("architecture: only the data layer touches Firestore", () => {
+  it("firebase-admin is imported only by lib/firebase.admin.ts and data/firestore", () => {
+    const importers = all.filter((f) => importsOf(read(f)).some((s) => s.startsWith("firebase-admin")));
+    expect(names(importers).filter((f) => !f.startsWith("data/firestore/"))).toEqual(["lib/firebase.admin.ts"]);
+  });
+
+  it("every file in data/firestore that imports firebase-admin carries the server-only guard", () => {
+    const files = all.filter((f) => rel(f).startsWith("data/firestore/"));
+    const usingFirebase = files.filter((f) => importsOf(read(f)).some((s) => s.startsWith("firebase-admin")));
+    expect(usingFirebase.length).toBeGreaterThanOrEqual(4);
+    for (const file of usingFirebase) expect(read(file), rel(file)).toMatch(/^import "server-only";/m);
+  });
+
+  it("the repositories take the Firestore object as an argument; none of them opens a connection", () => {
+    for (const file of all.filter((f) => rel(f).startsWith("data/firestore/"))) {
+      const code = withoutComments(read(file));
+      expect(code, rel(file)).not.toMatch(/getFirestore\(|initializeApp\(|firebase\.admin|getAdminFirestore/);
+    }
+  });
+});
+
+describe("architecture: browser code can only read", () => {
+  const WRITE_FUNCTIONS = ["setDoc", "addDoc", "updateDoc", "deleteDoc", "writeBatch", "runTransaction", "deleteField", "increment", "arrayUnion", "arrayRemove"];
+
+  it("no file imports a Firestore write function from the browser SDK", () => {
+    const problems: string[] = [];
+    for (const file of all) {
+      for (const m of read(file).matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["']firebase\/firestore(?:\/lite)?["']/g)) {
+        const imported = m[1].split(",").map((s) => s.trim().split(/\s+as\s+/)[0].replace(/^type\s+/, ""));
+        for (const name of imported.filter((n) => WRITE_FUNCTIONS.includes(n))) problems.push(`${rel(file)} imports ${name}`);
+      }
+      if (/import\s+\*\s+as\s+\w+\s+from\s+["']firebase\/firestore/.test(read(file))) problems.push(`${rel(file)} imports all of firebase/firestore`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("no 'use client' file can reach any database class or the server connection", () => {
+    const clientFiles = all.filter((f) => /^\s*["']use client["']/.test(read(f)));
+    for (const file of clientFiles) {
+      const reachable = names(closure(file).files);
+      expect(reachable.filter((f) => f.startsWith("data/") || f === "lib/firebase.admin.ts"), rel(file)).toEqual([]);
+    }
+  });
+});

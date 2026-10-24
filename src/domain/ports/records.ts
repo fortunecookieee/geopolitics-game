@@ -1,0 +1,116 @@
+import type { GameSnapshot, GameStatus } from "../Game";
+
+// ---------------------------------------------------------------- limits (named so they can be found and changed)
+
+/** The most events one save (or the creation of a game) may add. Keeps every save far below Firestore's write limits. */
+export const MAX_EVENTS_PER_SAVE = 400;
+/** The most bytes of JSON one event's payload may hold. */
+export const MAX_EVENT_PAYLOAD_BYTES = 20_000;
+export const MAX_COMMENTARY_LENGTH = 600;
+export const MAX_REASON_LENGTH = 500;
+/** The most games one "my games" list returns. */
+export const MAX_GAMES_LISTED = 100;
+export const DEFAULT_EVENT_PAGE_SIZE = 200;
+export const MAX_EVENT_PAGE_SIZE = 500;
+/** Events are stored under zero-padded numbers, e.g. "000042", so alphabetical order is numeric order. */
+export const EVENT_ID_DIGITS = 6;
+
+// ---------------------------------------------------------------- events
+
+export const EVENT_TYPES = [
+  "game_created",
+  "turn_started",
+  "reinforcements_placed",
+  "transfer",
+  "npc_decision",
+  "attack_started",
+  "battle_round",
+  "attack_stopped",
+  "conquest",
+  "player_eliminated",
+  "turn_ended",
+  "game_over",
+] as const;
+
+export type EventType = (typeof EVENT_TYPES)[number];
+
+/** An event as the service describes it. The repository numbers it and stamps the time. */
+export interface NewEvent {
+  type: EventType;
+  round: number;
+  actorId: string | null;
+  /** Plain data only (see `validateNewEvents`). */
+  payload: Record<string, unknown>;
+  /** An NPC decision's one-sentence justification. */
+  reason?: string;
+}
+
+export interface StoredEvent extends NewEvent {
+  /** 1, 2, 3, ... with no gaps. */
+  seq: number;
+  /** Added later by `EventRepository.attachCommentary`. */
+  commentary?: string;
+  createdAt: Date;
+}
+
+export interface EventPage {
+  /** In ascending `seq` order. */
+  events: StoredEvent[];
+  /** True if there are more events after this page. */
+  hasMore: boolean;
+  /** Pass this as `afterSeq` to get the next page. */
+  nextAfterSeq: number;
+}
+
+// ---------------------------------------------------------------- games
+
+/** Facts copied from the game once, when it is created. They never change afterwards. */
+export interface GameCreationFacts {
+  humanPlayerId: string;
+  /** The country the human picked. */
+  humanCountryCode: string;
+  humanCountryName: string;
+  /** All 10 country names in lower case, for the "search by country" box. */
+  countryNames: string[];
+}
+
+/** Facts copied from the snapshot on every save, so list screens do not need the whole snapshot. */
+export interface GameLiveFacts {
+  status: GameStatus;
+  round: number;
+  currentPlayerId: string;
+  winnerId: string | null;
+}
+
+/** What is stored for one game. `snapshot` is the source of truth; the other facts are derived from it. */
+export interface GameRecord extends GameCreationFacts, GameLiveFacts {
+  id: string;
+  ownerUid: string;
+  ownerName: string;
+  snapshot: GameSnapshot;
+  /** Sequence number of the newest event. */
+  lastSeq: number;
+  /** Starts at 1 and goes up by 1 on every save. Used to refuse two moves that race each other. */
+  revision: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** A row in "my games": everything except the (large) snapshot. */
+export type GameListItem = Omit<GameRecord, "snapshot">;
+
+// ---------------------------------------------------------------- countries
+
+export interface CountryRecord {
+  /** ISO 3166-1 alpha-2 code; also the document id. */
+  code: string;
+  /** Display name, e.g. "Vatican City". */
+  name: string;
+  /** The name exactly as printed on the Worldometers page, e.g. "Holy See". */
+  sourceName: string;
+  sourceRank: number;
+  population: number;
+  soldierValue: number;
+  continent: string;
+  flag: string;
+}

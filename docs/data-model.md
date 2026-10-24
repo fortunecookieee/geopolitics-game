@@ -58,10 +58,10 @@ Document ID: **Firestore's own random auto-id** (a 20-character id made by `coll
 | `status` | `in_progress` / `won` / `lost` | Copy of `snapshot.status`, so lists can filter on it. |
 | `round`, `currentPlayerId`, `winnerId` | number, string, string or null | Copies from the snapshot, for list screens. |
 | `lastSeq` | number | Sequence number of the newest event. Starts at 0. Used to number the next events and to detect clashes. |
-| `revision` | number | Goes up by 1 on every save. Used to refuse two moves that race each other. |
-| `createdAt`, `updatedAt` | timestamp | Set by the server. |
+| `revision` | number | **Starts at 1** and goes up by 1 on every save. Used to refuse two moves that race each other. |
+| `createdAt`, `updatedAt` | timestamp | Set by our server's clock (a clock that tests can replace), stored as Firestore timestamps. |
 
-The copied fields (`status`, `round`, ...) are produced by one function from the snapshot at the moment of saving, so they cannot drift apart. If they ever disagree, `snapshot` wins.
+The copied fields (`status`, `round`, ...) are produced by one set of functions (`src/domain/ports/gameFacts.ts`) from the snapshot, and both the real and the in-memory repositories use them, so they cannot drift apart. If they ever disagree, `snapshot` wins. Some facts are copied **once at creation** and never change (`humanPlayerId`, `humanCountryCode`, `humanCountryName`, `countryNames`); the rest (`status`, `round`, `currentPlayerId`, `winnerId`) are refreshed on every save.
 
 ## 4. `games/{gameId}/events/{seq}` (the event log)
 
@@ -76,7 +76,7 @@ Document ID: the sequence number written with leading zeros, e.g. `000001`, `000
 | `payload` | map | The details for that type, including the soldier counts **after** the event for every country it touched, so the screen can replay without knowing the rules. |
 | `reason` | string, optional | For NPC decisions: the one-sentence justification shown to the player. |
 | `commentary` | string, optional | The AI commentator's 1 to 2 sentences for battle events. |
-| `createdAt` | timestamp | Set by the server. |
+| `createdAt` | timestamp | Set by our server's clock, stored as a Firestore timestamp. |
 
 Event types (first draft):
 
@@ -95,7 +95,7 @@ Event types (first draft):
 | `turn_ended` | skip or end | |
 | `game_over` | win or loss | winner (if any), status |
 
-Events are never edited, with one exception: `commentary` is filled in afterwards, once, by a separate update that never blocks a save (see below).
+Events are never edited and never added except through `GameRepository.create` and `save`, with one exception to the first rule: `commentary` is filled in afterwards, once, by a separate update that never blocks a save (see below).
 
 ### Commentary is added later and never blocks a save
 
@@ -123,6 +123,7 @@ If step 2 or 3 fails, the game is unaffected: the event just has no commentary (
 
 Each move is saved with **one Firestore transaction** (a group of reads and writes that succeeds completely or not at all):
 
+0. **Creating a game** is one all-or-nothing write of the game document (revision 1) and its first events, the first being `game_created`.
 1. Read the game document and check its `revision` is still the one the move was calculated from. If not, someone else (a second tab, a double click) got in first: refuse with "The game changed, please try again".
 2. Write the new `snapshot`, the copied summary fields, `lastSeq`, `revision + 1` and `updatedAt` to the game document.
 3. Write the new event documents `lastSeq + 1`, `lastSeq + 2`, ... in the same transaction.
@@ -131,7 +132,7 @@ Because it is one transaction, a visitor can never see a game that moved on with
 
 NPC turns are saved **one NPC turn per transaction**, not all nine at once. Spectators see progress as it happens, and if the server stops half-way the game is still valid. The next request sees an NPC is up and carries on.
 
-Firestore transactions allow several hundred writes. A normal turn writes a few dozen, so this is safe. The exact batch limit could not be confirmed from the documentation, so the design keeps each save well under 500 writes (one `battle_round` document per dice round, not one per die).
+The most events one save may add is the named constant `MAX_EVENTS_PER_SAVE` (**400**, in `src/domain/ports/records.ts`). A save over the cap is refused with a clear error **before anything is written**, so one save is at most 401 writes. Firestore's exact batch limit could not be confirmed from the documentation, so the cap is deliberately well under the long-standing limit of 500; creating a game with 400 events, and saving 400 events in a later save, are both exercised against the emulator. A normal turn writes a few dozen. (One `battle_round` document is written per dice round, not one per die.)
 
 ## 6. Who may read and write (rules to be written in task 3.5)
 
@@ -167,7 +168,8 @@ Firestore needs a **composite index** (an index over several fields) for each of
 
 - Searching by country name, "oldest first" and "last played" are done in the server's code on that small list, because a person has dozens of games, not thousands, and Firestore cannot search for text in the middle of a word anyway. This keeps the indexes at two.
 - Event queries and everything else use the indexes Firestore makes by itself.
-- How they are created: the index definitions go in `firestore.indexes.json` and are deployed with `firebase deploy --only firestore:indexes` (task 3.5/3.6, steps in the plan). Firestore also prints a link in the error message if an index is ever missing; opening it pre-fills the same index. A new index takes a few minutes to build.
+- The two indexes are already written in `firestore.indexes.json` (not deployed yet). A test builds every query `listForOwner` can run from the same plan the Firestore code uses, works out the index each needs, and checks it is in the file, with no unused extras. The Firebase tool's own validator accepts the file. Note that the Firestore **emulator does not enforce indexes**, so a missing index would first show up in the live test (3.6), which is why the match is checked in code.
+- How they are created: deployed with `firebase deploy --only firestore:indexes` (task 3.5/3.6, on the owner's go). Firestore also prints a link in the error message if an index is ever missing; opening it pre-fills the same index. A new index takes a few minutes to build.
 
 ## 8. Size, limits and cost
 
