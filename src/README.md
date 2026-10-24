@@ -17,6 +17,6 @@ app/ (pages)  ->  app/api/ (controllers)  ->  services/  ->  domain/
 | `app/api/`    | Thin route handlers (controllers): verify the user's token, validate input with zod, call one service, return JSON. The server is the referee: the browser sends intentions, never results. | `services/`, `lib/` |
 | `app/`        | Pages (views) rendered by Next.js. | `components/`, `lib/` |
 | `components/` | Reusable UI components (`ui/` holds shadcn/ui base components). | `lib/` |
-| `lib/`        | Shared setup: Firebase client config, Firebase admin config (server only), environment-variable checks, small utilities. | — |
+| `lib/`        | Shared setup. `firebase.client.ts` is the browser's connection (public `NEXT_PUBLIC_*` settings only). `firebase.admin.ts` is the server's connection with the secret key: server only, guarded by the `server-only` package plus a browser check, made lazily on first use and reused, and it logs nothing and scrubs the key from errors. Both only make connection objects; neither writes anything. `env.client.ts`, `env.server.ts` and `env.ts` hold the environment-variable checks (public, secret and both), and `redact.ts` hides secrets in text. | — |
 
 Unit tests for `domain/` and `services/` live in `/tests` at the project root.
