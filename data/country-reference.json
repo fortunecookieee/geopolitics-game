@@ -1,0 +1,1884 @@
+{
+  "_meta": {
+    "purpose": "Maps each Worldometers row to an ISO code, display name, continent and flag.",
+    "populationFile": "data/worldometers-population-2026.json",
+    "populationRetrievedOn": "2026-10-24",
+    "referenceData": "world-countries 5.1.0 by mledoze, https://github.com/mledoze/countries",
+    "licence": "Open Database License (ODbL), https://opendatacommons.org/licenses/odbl/1-0/ . This file is a derived database and is shared under the same licence.",
+    "continent": "Africa, Asia, Europe, Oceania and Antarctic follow the dataset's region. 'Americas' is split into North America (North, Central, Caribbean) and South America by the dataset's subregion."
+  },
+  "countries": [
+    {
+      "sourceRank": 1,
+      "sourceName": "India",
+      "code": "IN",
+      "name": "India",
+      "continent": "Asia",
+      "flag": "🇮🇳"
+    },
+    {
+      "sourceRank": 2,
+      "sourceName": "China",
+      "code": "CN",
+      "name": "China",
+      "continent": "Asia",
+      "flag": "🇨🇳"
+    },
+    {
+      "sourceRank": 3,
+      "sourceName": "United States",
+      "code": "US",
+      "name": "United States",
+      "continent": "North America",
+      "flag": "🇺🇸"
+    },
+    {
+      "sourceRank": 4,
+      "sourceName": "Indonesia",
+      "code": "ID",
+      "name": "Indonesia",
+      "continent": "Asia",
+      "flag": "🇮🇩"
+    },
+    {
+      "sourceRank": 5,
+      "sourceName": "Pakistan",
+      "code": "PK",
+      "name": "Pakistan",
+      "continent": "Asia",
+      "flag": "🇵🇰"
+    },
+    {
+      "sourceRank": 6,
+      "sourceName": "Nigeria",
+      "code": "NG",
+      "name": "Nigeria",
+      "continent": "Africa",
+      "flag": "🇳🇬"
+    },
+    {
+      "sourceRank": 7,
+      "sourceName": "Brazil",
+      "code": "BR",
+      "name": "Brazil",
+      "continent": "South America",
+      "flag": "🇧🇷"
+    },
+    {
+      "sourceRank": 8,
+      "sourceName": "Bangladesh",
+      "code": "BD",
+      "name": "Bangladesh",
+      "continent": "Asia",
+      "flag": "🇧🇩"
+    },
+    {
+      "sourceRank": 9,
+      "sourceName": "Russia",
+      "code": "RU",
+      "name": "Russia",
+      "continent": "Europe",
+      "flag": "🇷🇺"
+    },
+    {
+      "sourceRank": 10,
+      "sourceName": "Ethiopia",
+      "code": "ET",
+      "name": "Ethiopia",
+      "continent": "Africa",
+      "flag": "🇪🇹"
+    },
+    {
+      "sourceRank": 11,
+      "sourceName": "Mexico",
+      "code": "MX",
+      "name": "Mexico",
+      "continent": "North America",
+      "flag": "🇲🇽"
+    },
+    {
+      "sourceRank": 12,
+      "sourceName": "Japan",
+      "code": "JP",
+      "name": "Japan",
+      "continent": "Asia",
+      "flag": "🇯🇵"
+    },
+    {
+      "sourceRank": 13,
+      "sourceName": "Egypt",
+      "code": "EG",
+      "name": "Egypt",
+      "continent": "Africa",
+      "flag": "🇪🇬"
+    },
+    {
+      "sourceRank": 14,
+      "sourceName": "Philippines",
+      "code": "PH",
+      "name": "Philippines",
+      "continent": "Asia",
+      "flag": "🇵🇭"
+    },
+    {
+      "sourceRank": 15,
+      "sourceName": "DR Congo",
+      "code": "CD",
+      "name": "DR Congo",
+      "continent": "Africa",
+      "flag": "🇨🇩"
+    },
+    {
+      "sourceRank": 16,
+      "sourceName": "Vietnam",
+      "code": "VN",
+      "name": "Vietnam",
+      "continent": "Asia",
+      "flag": "🇻🇳"
+    },
+    {
+      "sourceRank": 17,
+      "sourceName": "Iran",
+      "code": "IR",
+      "name": "Iran",
+      "continent": "Asia",
+      "flag": "🇮🇷"
+    },
+    {
+      "sourceRank": 18,
+      "sourceName": "Turkey",
+      "code": "TR",
+      "name": "Turkey",
+      "continent": "Asia",
+      "flag": "🇹🇷"
+    },
+    {
+      "sourceRank": 19,
+      "sourceName": "Germany",
+      "code": "DE",
+      "name": "Germany",
+      "continent": "Europe",
+      "flag": "🇩🇪"
+    },
+    {
+      "sourceRank": 20,
+      "sourceName": "Tanzania",
+      "code": "TZ",
+      "name": "Tanzania",
+      "continent": "Africa",
+      "flag": "🇹🇿"
+    },
+    {
+      "sourceRank": 21,
+      "sourceName": "Thailand",
+      "code": "TH",
+      "name": "Thailand",
+      "continent": "Asia",
+      "flag": "🇹🇭"
+    },
+    {
+      "sourceRank": 22,
+      "sourceName": "United Kingdom",
+      "code": "GB",
+      "name": "United Kingdom",
+      "continent": "Europe",
+      "flag": "🇬🇧"
+    },
+    {
+      "sourceRank": 23,
+      "sourceName": "France",
+      "code": "FR",
+      "name": "France",
+      "continent": "Europe",
+      "flag": "🇫🇷"
+    },
+    {
+      "sourceRank": 24,
+      "sourceName": "South Africa",
+      "code": "ZA",
+      "name": "South Africa",
+      "continent": "Africa",
+      "flag": "🇿🇦"
+    },
+    {
+      "sourceRank": 25,
+      "sourceName": "Italy",
+      "code": "IT",
+      "name": "Italy",
+      "continent": "Europe",
+      "flag": "🇮🇹"
+    },
+    {
+      "sourceRank": 26,
+      "sourceName": "Kenya",
+      "code": "KE",
+      "name": "Kenya",
+      "continent": "Africa",
+      "flag": "🇰🇪"
+    },
+    {
+      "sourceRank": 27,
+      "sourceName": "Myanmar",
+      "code": "MM",
+      "name": "Myanmar",
+      "continent": "Asia",
+      "flag": "🇲🇲"
+    },
+    {
+      "sourceRank": 28,
+      "sourceName": "Colombia",
+      "code": "CO",
+      "name": "Colombia",
+      "continent": "South America",
+      "flag": "🇨🇴"
+    },
+    {
+      "sourceRank": 29,
+      "sourceName": "Sudan",
+      "code": "SD",
+      "name": "Sudan",
+      "continent": "Africa",
+      "flag": "🇸🇩"
+    },
+    {
+      "sourceRank": 30,
+      "sourceName": "Uganda",
+      "code": "UG",
+      "name": "Uganda",
+      "continent": "Africa",
+      "flag": "🇺🇬"
+    },
+    {
+      "sourceRank": 31,
+      "sourceName": "South Korea",
+      "code": "KR",
+      "name": "South Korea",
+      "continent": "Asia",
+      "flag": "🇰🇷"
+    },
+    {
+      "sourceRank": 32,
+      "sourceName": "Algeria",
+      "code": "DZ",
+      "name": "Algeria",
+      "continent": "Africa",
+      "flag": "🇩🇿"
+    },
+    {
+      "sourceRank": 33,
+      "sourceName": "Iraq",
+      "code": "IQ",
+      "name": "Iraq",
+      "continent": "Asia",
+      "flag": "🇮🇶"
+    },
+    {
+      "sourceRank": 34,
+      "sourceName": "Spain",
+      "code": "ES",
+      "name": "Spain",
+      "continent": "Europe",
+      "flag": "🇪🇸"
+    },
+    {
+      "sourceRank": 35,
+      "sourceName": "Argentina",
+      "code": "AR",
+      "name": "Argentina",
+      "continent": "South America",
+      "flag": "🇦🇷"
+    },
+    {
+      "sourceRank": 36,
+      "sourceName": "Afghanistan",
+      "code": "AF",
+      "name": "Afghanistan",
+      "continent": "Asia",
+      "flag": "🇦🇫"
+    },
+    {
+      "sourceRank": 37,
+      "sourceName": "Yemen",
+      "code": "YE",
+      "name": "Yemen",
+      "continent": "Asia",
+      "flag": "🇾🇪"
+    },
+    {
+      "sourceRank": 38,
+      "sourceName": "Canada",
+      "code": "CA",
+      "name": "Canada",
+      "continent": "North America",
+      "flag": "🇨🇦"
+    },
+    {
+      "sourceRank": 39,
+      "sourceName": "Angola",
+      "code": "AO",
+      "name": "Angola",
+      "continent": "Africa",
+      "flag": "🇦🇴"
+    },
+    {
+      "sourceRank": 40,
+      "sourceName": "Ukraine",
+      "code": "UA",
+      "name": "Ukraine",
+      "continent": "Europe",
+      "flag": "🇺🇦"
+    },
+    {
+      "sourceRank": 41,
+      "sourceName": "Morocco",
+      "code": "MA",
+      "name": "Morocco",
+      "continent": "Africa",
+      "flag": "🇲🇦"
+    },
+    {
+      "sourceRank": 42,
+      "sourceName": "Poland",
+      "code": "PL",
+      "name": "Poland",
+      "continent": "Europe",
+      "flag": "🇵🇱"
+    },
+    {
+      "sourceRank": 43,
+      "sourceName": "Uzbekistan",
+      "code": "UZ",
+      "name": "Uzbekistan",
+      "continent": "Asia",
+      "flag": "🇺🇿"
+    },
+    {
+      "sourceRank": 44,
+      "sourceName": "Mozambique",
+      "code": "MZ",
+      "name": "Mozambique",
+      "continent": "Africa",
+      "flag": "🇲🇿"
+    },
+    {
+      "sourceRank": 45,
+      "sourceName": "Malaysia",
+      "code": "MY",
+      "name": "Malaysia",
+      "continent": "Asia",
+      "flag": "🇲🇾"
+    },
+    {
+      "sourceRank": 46,
+      "sourceName": "Ghana",
+      "code": "GH",
+      "name": "Ghana",
+      "continent": "Africa",
+      "flag": "🇬🇭"
+    },
+    {
+      "sourceRank": 47,
+      "sourceName": "Saudi Arabia",
+      "code": "SA",
+      "name": "Saudi Arabia",
+      "continent": "Asia",
+      "flag": "🇸🇦"
+    },
+    {
+      "sourceRank": 48,
+      "sourceName": "Peru",
+      "code": "PE",
+      "name": "Peru",
+      "continent": "South America",
+      "flag": "🇵🇪"
+    },
+    {
+      "sourceRank": 49,
+      "sourceName": "Madagascar",
+      "code": "MG",
+      "name": "Madagascar",
+      "continent": "Africa",
+      "flag": "🇲🇬"
+    },
+    {
+      "sourceRank": 50,
+      "sourceName": "Côte d'Ivoire",
+      "code": "CI",
+      "name": "Côte d'Ivoire",
+      "continent": "Africa",
+      "flag": "🇨🇮"
+    },
+    {
+      "sourceRank": 51,
+      "sourceName": "Cameroon",
+      "code": "CM",
+      "name": "Cameroon",
+      "continent": "Africa",
+      "flag": "🇨🇲"
+    },
+    {
+      "sourceRank": 52,
+      "sourceName": "Nepal",
+      "code": "NP",
+      "name": "Nepal",
+      "continent": "Asia",
+      "flag": "🇳🇵"
+    },
+    {
+      "sourceRank": 53,
+      "sourceName": "Niger",
+      "code": "NE",
+      "name": "Niger",
+      "continent": "Africa",
+      "flag": "🇳🇪"
+    },
+    {
+      "sourceRank": 54,
+      "sourceName": "Venezuela",
+      "code": "VE",
+      "name": "Venezuela",
+      "continent": "South America",
+      "flag": "🇻🇪"
+    },
+    {
+      "sourceRank": 55,
+      "sourceName": "Australia",
+      "code": "AU",
+      "name": "Australia",
+      "continent": "Oceania",
+      "flag": "🇦🇺"
+    },
+    {
+      "sourceRank": 56,
+      "sourceName": "North Korea",
+      "code": "KP",
+      "name": "North Korea",
+      "continent": "Asia",
+      "flag": "🇰🇵"
+    },
+    {
+      "sourceRank": 57,
+      "sourceName": "Syria",
+      "code": "SY",
+      "name": "Syria",
+      "continent": "Asia",
+      "flag": "🇸🇾"
+    },
+    {
+      "sourceRank": 58,
+      "sourceName": "Mali",
+      "code": "ML",
+      "name": "Mali",
+      "continent": "Africa",
+      "flag": "🇲🇱"
+    },
+    {
+      "sourceRank": 59,
+      "sourceName": "Burkina Faso",
+      "code": "BF",
+      "name": "Burkina Faso",
+      "continent": "Africa",
+      "flag": "🇧🇫"
+    },
+    {
+      "sourceRank": 60,
+      "sourceName": "Sri Lanka",
+      "code": "LK",
+      "name": "Sri Lanka",
+      "continent": "Asia",
+      "flag": "🇱🇰"
+    },
+    {
+      "sourceRank": 61,
+      "sourceName": "Taiwan",
+      "code": "TW",
+      "name": "Taiwan",
+      "continent": "Asia",
+      "flag": "🇹🇼"
+    },
+    {
+      "sourceRank": 62,
+      "sourceName": "Malawi",
+      "code": "MW",
+      "name": "Malawi",
+      "continent": "Africa",
+      "flag": "🇲🇼"
+    },
+    {
+      "sourceRank": 63,
+      "sourceName": "Zambia",
+      "code": "ZM",
+      "name": "Zambia",
+      "continent": "Africa",
+      "flag": "🇿🇲"
+    },
+    {
+      "sourceRank": 64,
+      "sourceName": "Chad",
+      "code": "TD",
+      "name": "Chad",
+      "continent": "Africa",
+      "flag": "🇹🇩"
+    },
+    {
+      "sourceRank": 65,
+      "sourceName": "Kazakhstan",
+      "code": "KZ",
+      "name": "Kazakhstan",
+      "continent": "Asia",
+      "flag": "🇰🇿"
+    },
+    {
+      "sourceRank": 66,
+      "sourceName": "Somalia",
+      "code": "SO",
+      "name": "Somalia",
+      "continent": "Africa",
+      "flag": "🇸🇴"
+    },
+    {
+      "sourceRank": 67,
+      "sourceName": "Chile",
+      "code": "CL",
+      "name": "Chile",
+      "continent": "South America",
+      "flag": "🇨🇱"
+    },
+    {
+      "sourceRank": 68,
+      "sourceName": "Senegal",
+      "code": "SN",
+      "name": "Senegal",
+      "continent": "Africa",
+      "flag": "🇸🇳"
+    },
+    {
+      "sourceRank": 69,
+      "sourceName": "Guatemala",
+      "code": "GT",
+      "name": "Guatemala",
+      "continent": "North America",
+      "flag": "🇬🇹"
+    },
+    {
+      "sourceRank": 70,
+      "sourceName": "Romania",
+      "code": "RO",
+      "name": "Romania",
+      "continent": "Europe",
+      "flag": "🇷🇴"
+    },
+    {
+      "sourceRank": 71,
+      "sourceName": "Netherlands",
+      "code": "NL",
+      "name": "Netherlands",
+      "continent": "Europe",
+      "flag": "🇳🇱"
+    },
+    {
+      "sourceRank": 72,
+      "sourceName": "Ecuador",
+      "code": "EC",
+      "name": "Ecuador",
+      "continent": "South America",
+      "flag": "🇪🇨"
+    },
+    {
+      "sourceRank": 73,
+      "sourceName": "Cambodia",
+      "code": "KH",
+      "name": "Cambodia",
+      "continent": "Asia",
+      "flag": "🇰🇭"
+    },
+    {
+      "sourceRank": 74,
+      "sourceName": "Zimbabwe",
+      "code": "ZW",
+      "name": "Zimbabwe",
+      "continent": "Africa",
+      "flag": "🇿🇼"
+    },
+    {
+      "sourceRank": 75,
+      "sourceName": "Guinea",
+      "code": "GN",
+      "name": "Guinea",
+      "continent": "Africa",
+      "flag": "🇬🇳"
+    },
+    {
+      "sourceRank": 76,
+      "sourceName": "Benin",
+      "code": "BJ",
+      "name": "Benin",
+      "continent": "Africa",
+      "flag": "🇧🇯"
+    },
+    {
+      "sourceRank": 77,
+      "sourceName": "Rwanda",
+      "code": "RW",
+      "name": "Rwanda",
+      "continent": "Africa",
+      "flag": "🇷🇼"
+    },
+    {
+      "sourceRank": 78,
+      "sourceName": "Burundi",
+      "code": "BI",
+      "name": "Burundi",
+      "continent": "Africa",
+      "flag": "🇧🇮"
+    },
+    {
+      "sourceRank": 79,
+      "sourceName": "Bolivia",
+      "code": "BO",
+      "name": "Bolivia",
+      "continent": "South America",
+      "flag": "🇧🇴"
+    },
+    {
+      "sourceRank": 80,
+      "sourceName": "South Sudan",
+      "code": "SS",
+      "name": "South Sudan",
+      "continent": "Africa",
+      "flag": "🇸🇸"
+    },
+    {
+      "sourceRank": 81,
+      "sourceName": "Tunisia",
+      "code": "TN",
+      "name": "Tunisia",
+      "continent": "Africa",
+      "flag": "🇹🇳"
+    },
+    {
+      "sourceRank": 82,
+      "sourceName": "Haiti",
+      "code": "HT",
+      "name": "Haiti",
+      "continent": "North America",
+      "flag": "🇭🇹"
+    },
+    {
+      "sourceRank": 83,
+      "sourceName": "Belgium",
+      "code": "BE",
+      "name": "Belgium",
+      "continent": "Europe",
+      "flag": "🇧🇪"
+    },
+    {
+      "sourceRank": 84,
+      "sourceName": "Dominican Republic",
+      "code": "DO",
+      "name": "Dominican Republic",
+      "continent": "North America",
+      "flag": "🇩🇴"
+    },
+    {
+      "sourceRank": 85,
+      "sourceName": "Jordan",
+      "code": "JO",
+      "name": "Jordan",
+      "continent": "Asia",
+      "flag": "🇯🇴"
+    },
+    {
+      "sourceRank": 86,
+      "sourceName": "United Arab Emirates",
+      "code": "AE",
+      "name": "United Arab Emirates",
+      "continent": "Asia",
+      "flag": "🇦🇪"
+    },
+    {
+      "sourceRank": 87,
+      "sourceName": "Honduras",
+      "code": "HN",
+      "name": "Honduras",
+      "continent": "North America",
+      "flag": "🇭🇳"
+    },
+    {
+      "sourceRank": 88,
+      "sourceName": "Tajikistan",
+      "code": "TJ",
+      "name": "Tajikistan",
+      "continent": "Asia",
+      "flag": "🇹🇯"
+    },
+    {
+      "sourceRank": 89,
+      "sourceName": "Papua New Guinea",
+      "code": "PG",
+      "name": "Papua New Guinea",
+      "continent": "Oceania",
+      "flag": "🇵🇬"
+    },
+    {
+      "sourceRank": 90,
+      "sourceName": "Cuba",
+      "code": "CU",
+      "name": "Cuba",
+      "continent": "North America",
+      "flag": "🇨🇺"
+    },
+    {
+      "sourceRank": 91,
+      "sourceName": "Sweden",
+      "code": "SE",
+      "name": "Sweden",
+      "continent": "Europe",
+      "flag": "🇸🇪"
+    },
+    {
+      "sourceRank": 92,
+      "sourceName": "Czech Republic (Czechia)",
+      "code": "CZ",
+      "name": "Czech Republic (Czechia)",
+      "continent": "Europe",
+      "flag": "🇨🇿"
+    },
+    {
+      "sourceRank": 93,
+      "sourceName": "Azerbaijan",
+      "code": "AZ",
+      "name": "Azerbaijan",
+      "continent": "Asia",
+      "flag": "🇦🇿"
+    },
+    {
+      "sourceRank": 94,
+      "sourceName": "Portugal",
+      "code": "PT",
+      "name": "Portugal",
+      "continent": "Europe",
+      "flag": "🇵🇹"
+    },
+    {
+      "sourceRank": 95,
+      "sourceName": "Togo",
+      "code": "TG",
+      "name": "Togo",
+      "continent": "Africa",
+      "flag": "🇹🇬"
+    },
+    {
+      "sourceRank": 96,
+      "sourceName": "Greece",
+      "code": "GR",
+      "name": "Greece",
+      "continent": "Europe",
+      "flag": "🇬🇷"
+    },
+    {
+      "sourceRank": 97,
+      "sourceName": "Israel",
+      "code": "IL",
+      "name": "Israel",
+      "continent": "Asia",
+      "flag": "🇮🇱"
+    },
+    {
+      "sourceRank": 98,
+      "sourceName": "Hungary",
+      "code": "HU",
+      "name": "Hungary",
+      "continent": "Europe",
+      "flag": "🇭🇺"
+    },
+    {
+      "sourceRank": 99,
+      "sourceName": "Austria",
+      "code": "AT",
+      "name": "Austria",
+      "continent": "Europe",
+      "flag": "🇦🇹"
+    },
+    {
+      "sourceRank": 100,
+      "sourceName": "Switzerland",
+      "code": "CH",
+      "name": "Switzerland",
+      "continent": "Europe",
+      "flag": "🇨🇭"
+    },
+    {
+      "sourceRank": 101,
+      "sourceName": "Sierra Leone",
+      "code": "SL",
+      "name": "Sierra Leone",
+      "continent": "Africa",
+      "flag": "🇸🇱"
+    },
+    {
+      "sourceRank": 102,
+      "sourceName": "Belarus",
+      "code": "BY",
+      "name": "Belarus",
+      "continent": "Europe",
+      "flag": "🇧🇾"
+    },
+    {
+      "sourceRank": 103,
+      "sourceName": "Laos",
+      "code": "LA",
+      "name": "Laos",
+      "continent": "Asia",
+      "flag": "🇱🇦"
+    },
+    {
+      "sourceRank": 104,
+      "sourceName": "Turkmenistan",
+      "code": "TM",
+      "name": "Turkmenistan",
+      "continent": "Asia",
+      "flag": "🇹🇲"
+    },
+    {
+      "sourceRank": 105,
+      "sourceName": "Libya",
+      "code": "LY",
+      "name": "Libya",
+      "continent": "Africa",
+      "flag": "🇱🇾"
+    },
+    {
+      "sourceRank": 106,
+      "sourceName": "Kyrgyzstan",
+      "code": "KG",
+      "name": "Kyrgyzstan",
+      "continent": "Asia",
+      "flag": "🇰🇬"
+    },
+    {
+      "sourceRank": 107,
+      "sourceName": "Hong Kong",
+      "code": "HK",
+      "name": "Hong Kong",
+      "continent": "Asia",
+      "flag": "🇭🇰"
+    },
+    {
+      "sourceRank": 108,
+      "sourceName": "Nicaragua",
+      "code": "NI",
+      "name": "Nicaragua",
+      "continent": "North America",
+      "flag": "🇳🇮"
+    },
+    {
+      "sourceRank": 109,
+      "sourceName": "Paraguay",
+      "code": "PY",
+      "name": "Paraguay",
+      "continent": "South America",
+      "flag": "🇵🇾"
+    },
+    {
+      "sourceRank": 110,
+      "sourceName": "Bulgaria",
+      "code": "BG",
+      "name": "Bulgaria",
+      "continent": "Europe",
+      "flag": "🇧🇬"
+    },
+    {
+      "sourceRank": 111,
+      "sourceName": "Serbia",
+      "code": "RS",
+      "name": "Serbia",
+      "continent": "Europe",
+      "flag": "🇷🇸"
+    },
+    {
+      "sourceRank": 112,
+      "sourceName": "Congo",
+      "code": "CG",
+      "name": "Congo",
+      "continent": "Africa",
+      "flag": "🇨🇬"
+    },
+    {
+      "sourceRank": 113,
+      "sourceName": "El Salvador",
+      "code": "SV",
+      "name": "El Salvador",
+      "continent": "North America",
+      "flag": "🇸🇻"
+    },
+    {
+      "sourceRank": 114,
+      "sourceName": "Denmark",
+      "code": "DK",
+      "name": "Denmark",
+      "continent": "Europe",
+      "flag": "🇩🇰"
+    },
+    {
+      "sourceRank": 115,
+      "sourceName": "Singapore",
+      "code": "SG",
+      "name": "Singapore",
+      "continent": "Asia",
+      "flag": "🇸🇬"
+    },
+    {
+      "sourceRank": 116,
+      "sourceName": "Lebanon",
+      "code": "LB",
+      "name": "Lebanon",
+      "continent": "Asia",
+      "flag": "🇱🇧"
+    },
+    {
+      "sourceRank": 117,
+      "sourceName": "Liberia",
+      "code": "LR",
+      "name": "Liberia",
+      "continent": "Africa",
+      "flag": "🇱🇷"
+    },
+    {
+      "sourceRank": 118,
+      "sourceName": "Central African Republic",
+      "code": "CF",
+      "name": "Central African Republic",
+      "continent": "Africa",
+      "flag": "🇨🇫"
+    },
+    {
+      "sourceRank": 119,
+      "sourceName": "State of Palestine",
+      "code": "PS",
+      "name": "State of Palestine",
+      "continent": "Asia",
+      "flag": "🇵🇸"
+    },
+    {
+      "sourceRank": 120,
+      "sourceName": "Oman",
+      "code": "OM",
+      "name": "Oman",
+      "continent": "Asia",
+      "flag": "🇴🇲"
+    },
+    {
+      "sourceRank": 121,
+      "sourceName": "Norway",
+      "code": "NO",
+      "name": "Norway",
+      "continent": "Europe",
+      "flag": "🇳🇴"
+    },
+    {
+      "sourceRank": 122,
+      "sourceName": "Finland",
+      "code": "FI",
+      "name": "Finland",
+      "continent": "Europe",
+      "flag": "🇫🇮"
+    },
+    {
+      "sourceRank": 123,
+      "sourceName": "Mauritania",
+      "code": "MR",
+      "name": "Mauritania",
+      "continent": "Africa",
+      "flag": "🇲🇷"
+    },
+    {
+      "sourceRank": 124,
+      "sourceName": "Slovakia",
+      "code": "SK",
+      "name": "Slovakia",
+      "continent": "Europe",
+      "flag": "🇸🇰"
+    },
+    {
+      "sourceRank": 125,
+      "sourceName": "Ireland",
+      "code": "IE",
+      "name": "Ireland",
+      "continent": "Europe",
+      "flag": "🇮🇪"
+    },
+    {
+      "sourceRank": 126,
+      "sourceName": "New Zealand",
+      "code": "NZ",
+      "name": "New Zealand",
+      "continent": "Oceania",
+      "flag": "🇳🇿"
+    },
+    {
+      "sourceRank": 127,
+      "sourceName": "Costa Rica",
+      "code": "CR",
+      "name": "Costa Rica",
+      "continent": "North America",
+      "flag": "🇨🇷"
+    },
+    {
+      "sourceRank": 128,
+      "sourceName": "Kuwait",
+      "code": "KW",
+      "name": "Kuwait",
+      "continent": "Asia",
+      "flag": "🇰🇼"
+    },
+    {
+      "sourceRank": 129,
+      "sourceName": "Panama",
+      "code": "PA",
+      "name": "Panama",
+      "continent": "North America",
+      "flag": "🇵🇦"
+    },
+    {
+      "sourceRank": 130,
+      "sourceName": "Croatia",
+      "code": "HR",
+      "name": "Croatia",
+      "continent": "Europe",
+      "flag": "🇭🇷"
+    },
+    {
+      "sourceRank": 131,
+      "sourceName": "Georgia",
+      "code": "GE",
+      "name": "Georgia",
+      "continent": "Asia",
+      "flag": "🇬🇪"
+    },
+    {
+      "sourceRank": 132,
+      "sourceName": "Eritrea",
+      "code": "ER",
+      "name": "Eritrea",
+      "continent": "Africa",
+      "flag": "🇪🇷"
+    },
+    {
+      "sourceRank": 133,
+      "sourceName": "Mongolia",
+      "code": "MN",
+      "name": "Mongolia",
+      "continent": "Asia",
+      "flag": "🇲🇳"
+    },
+    {
+      "sourceRank": 134,
+      "sourceName": "Uruguay",
+      "code": "UY",
+      "name": "Uruguay",
+      "continent": "South America",
+      "flag": "🇺🇾"
+    },
+    {
+      "sourceRank": 135,
+      "sourceName": "Puerto Rico",
+      "code": "PR",
+      "name": "Puerto Rico",
+      "continent": "North America",
+      "flag": "🇵🇷"
+    },
+    {
+      "sourceRank": 136,
+      "sourceName": "Qatar",
+      "code": "QA",
+      "name": "Qatar",
+      "continent": "Asia",
+      "flag": "🇶🇦"
+    },
+    {
+      "sourceRank": 137,
+      "sourceName": "Namibia",
+      "code": "NA",
+      "name": "Namibia",
+      "continent": "Africa",
+      "flag": "🇳🇦"
+    },
+    {
+      "sourceRank": 138,
+      "sourceName": "Bosnia and Herzegovina",
+      "code": "BA",
+      "name": "Bosnia and Herzegovina",
+      "continent": "Europe",
+      "flag": "🇧🇦"
+    },
+    {
+      "sourceRank": 139,
+      "sourceName": "Moldova",
+      "code": "MD",
+      "name": "Moldova",
+      "continent": "Europe",
+      "flag": "🇲🇩"
+    },
+    {
+      "sourceRank": 140,
+      "sourceName": "Armenia",
+      "code": "AM",
+      "name": "Armenia",
+      "continent": "Asia",
+      "flag": "🇦🇲"
+    },
+    {
+      "sourceRank": 141,
+      "sourceName": "Gambia",
+      "code": "GM",
+      "name": "Gambia",
+      "continent": "Africa",
+      "flag": "🇬🇲"
+    },
+    {
+      "sourceRank": 142,
+      "sourceName": "Jamaica",
+      "code": "JM",
+      "name": "Jamaica",
+      "continent": "North America",
+      "flag": "🇯🇲"
+    },
+    {
+      "sourceRank": 143,
+      "sourceName": "Lithuania",
+      "code": "LT",
+      "name": "Lithuania",
+      "continent": "Europe",
+      "flag": "🇱🇹"
+    },
+    {
+      "sourceRank": 144,
+      "sourceName": "Albania",
+      "code": "AL",
+      "name": "Albania",
+      "continent": "Europe",
+      "flag": "🇦🇱"
+    },
+    {
+      "sourceRank": 145,
+      "sourceName": "Gabon",
+      "code": "GA",
+      "name": "Gabon",
+      "continent": "Africa",
+      "flag": "🇬🇦"
+    },
+    {
+      "sourceRank": 146,
+      "sourceName": "Botswana",
+      "code": "BW",
+      "name": "Botswana",
+      "continent": "Africa",
+      "flag": "🇧🇼"
+    },
+    {
+      "sourceRank": 147,
+      "sourceName": "Lesotho",
+      "code": "LS",
+      "name": "Lesotho",
+      "continent": "Africa",
+      "flag": "🇱🇸"
+    },
+    {
+      "sourceRank": 148,
+      "sourceName": "Guinea-Bissau",
+      "code": "GW",
+      "name": "Guinea-Bissau",
+      "continent": "Africa",
+      "flag": "🇬🇼"
+    },
+    {
+      "sourceRank": 149,
+      "sourceName": "Slovenia",
+      "code": "SI",
+      "name": "Slovenia",
+      "continent": "Europe",
+      "flag": "🇸🇮"
+    },
+    {
+      "sourceRank": 150,
+      "sourceName": "Equatorial Guinea",
+      "code": "GQ",
+      "name": "Equatorial Guinea",
+      "continent": "Africa",
+      "flag": "🇬🇶"
+    },
+    {
+      "sourceRank": 151,
+      "sourceName": "Latvia",
+      "code": "LV",
+      "name": "Latvia",
+      "continent": "Europe",
+      "flag": "🇱🇻"
+    },
+    {
+      "sourceRank": 152,
+      "sourceName": "North Macedonia",
+      "code": "MK",
+      "name": "North Macedonia",
+      "continent": "Europe",
+      "flag": "🇲🇰"
+    },
+    {
+      "sourceRank": 153,
+      "sourceName": "Bahrain",
+      "code": "BH",
+      "name": "Bahrain",
+      "continent": "Asia",
+      "flag": "🇧🇭"
+    },
+    {
+      "sourceRank": 154,
+      "sourceName": "Trinidad and Tobago",
+      "code": "TT",
+      "name": "Trinidad and Tobago",
+      "continent": "North America",
+      "flag": "🇹🇹"
+    },
+    {
+      "sourceRank": 155,
+      "sourceName": "Timor-Leste",
+      "code": "TL",
+      "name": "Timor-Leste",
+      "continent": "Asia",
+      "flag": "🇹🇱"
+    },
+    {
+      "sourceRank": 156,
+      "sourceName": "Cyprus",
+      "code": "CY",
+      "name": "Cyprus",
+      "continent": "Europe",
+      "flag": "🇨🇾"
+    },
+    {
+      "sourceRank": 157,
+      "sourceName": "Estonia",
+      "code": "EE",
+      "name": "Estonia",
+      "continent": "Europe",
+      "flag": "🇪🇪"
+    },
+    {
+      "sourceRank": 158,
+      "sourceName": "Eswatini",
+      "code": "SZ",
+      "name": "Eswatini",
+      "continent": "Africa",
+      "flag": "🇸🇿"
+    },
+    {
+      "sourceRank": 159,
+      "sourceName": "Mauritius",
+      "code": "MU",
+      "name": "Mauritius",
+      "continent": "Africa",
+      "flag": "🇲🇺"
+    },
+    {
+      "sourceRank": 160,
+      "sourceName": "Djibouti",
+      "code": "DJ",
+      "name": "Djibouti",
+      "continent": "Africa",
+      "flag": "🇩🇯"
+    },
+    {
+      "sourceRank": 161,
+      "sourceName": "Fiji",
+      "code": "FJ",
+      "name": "Fiji",
+      "continent": "Oceania",
+      "flag": "🇫🇯"
+    },
+    {
+      "sourceRank": 162,
+      "sourceName": "Comoros",
+      "code": "KM",
+      "name": "Comoros",
+      "continent": "Africa",
+      "flag": "🇰🇲"
+    },
+    {
+      "sourceRank": 163,
+      "sourceName": "Réunion",
+      "code": "RE",
+      "name": "Réunion",
+      "continent": "Africa",
+      "flag": "🇷🇪"
+    },
+    {
+      "sourceRank": 164,
+      "sourceName": "Solomon Islands",
+      "code": "SB",
+      "name": "Solomon Islands",
+      "continent": "Oceania",
+      "flag": "🇸🇧"
+    },
+    {
+      "sourceRank": 165,
+      "sourceName": "Guyana",
+      "code": "GY",
+      "name": "Guyana",
+      "continent": "South America",
+      "flag": "🇬🇾"
+    },
+    {
+      "sourceRank": 166,
+      "sourceName": "Bhutan",
+      "code": "BT",
+      "name": "Bhutan",
+      "continent": "Asia",
+      "flag": "🇧🇹"
+    },
+    {
+      "sourceRank": 167,
+      "sourceName": "Macao",
+      "code": "MO",
+      "name": "Macao",
+      "continent": "Asia",
+      "flag": "🇲🇴"
+    },
+    {
+      "sourceRank": 168,
+      "sourceName": "Luxembourg",
+      "code": "LU",
+      "name": "Luxembourg",
+      "continent": "Europe",
+      "flag": "🇱🇺"
+    },
+    {
+      "sourceRank": 169,
+      "sourceName": "Suriname",
+      "code": "SR",
+      "name": "Suriname",
+      "continent": "South America",
+      "flag": "🇸🇷"
+    },
+    {
+      "sourceRank": 170,
+      "sourceName": "Montenegro",
+      "code": "ME",
+      "name": "Montenegro",
+      "continent": "Europe",
+      "flag": "🇲🇪"
+    },
+    {
+      "sourceRank": 171,
+      "sourceName": "Western Sahara",
+      "code": "EH",
+      "name": "Western Sahara",
+      "continent": "Africa",
+      "flag": "🇪🇭"
+    },
+    {
+      "sourceRank": 172,
+      "sourceName": "Malta",
+      "code": "MT",
+      "name": "Malta",
+      "continent": "Europe",
+      "flag": "🇲🇹"
+    },
+    {
+      "sourceRank": 173,
+      "sourceName": "Maldives",
+      "code": "MV",
+      "name": "Maldives",
+      "continent": "Asia",
+      "flag": "🇲🇻"
+    },
+    {
+      "sourceRank": 174,
+      "sourceName": "Cabo Verde",
+      "code": "CV",
+      "name": "Cabo Verde",
+      "continent": "Africa",
+      "flag": "🇨🇻"
+    },
+    {
+      "sourceRank": 175,
+      "sourceName": "Brunei",
+      "code": "BN",
+      "name": "Brunei",
+      "continent": "Asia",
+      "flag": "🇧🇳"
+    },
+    {
+      "sourceRank": 176,
+      "sourceName": "Belize",
+      "code": "BZ",
+      "name": "Belize",
+      "continent": "North America",
+      "flag": "🇧🇿"
+    },
+    {
+      "sourceRank": 177,
+      "sourceName": "Bahamas",
+      "code": "BS",
+      "name": "Bahamas",
+      "continent": "North America",
+      "flag": "🇧🇸"
+    },
+    {
+      "sourceRank": 178,
+      "sourceName": "Iceland",
+      "code": "IS",
+      "name": "Iceland",
+      "continent": "Europe",
+      "flag": "🇮🇸"
+    },
+    {
+      "sourceRank": 179,
+      "sourceName": "Guadeloupe",
+      "code": "GP",
+      "name": "Guadeloupe",
+      "continent": "North America",
+      "flag": "🇬🇵"
+    },
+    {
+      "sourceRank": 180,
+      "sourceName": "Mayotte",
+      "code": "YT",
+      "name": "Mayotte",
+      "continent": "Africa",
+      "flag": "🇾🇹"
+    },
+    {
+      "sourceRank": 181,
+      "sourceName": "Vanuatu",
+      "code": "VU",
+      "name": "Vanuatu",
+      "continent": "Oceania",
+      "flag": "🇻🇺"
+    },
+    {
+      "sourceRank": 182,
+      "sourceName": "Martinique",
+      "code": "MQ",
+      "name": "Martinique",
+      "continent": "North America",
+      "flag": "🇲🇶"
+    },
+    {
+      "sourceRank": 183,
+      "sourceName": "French Guiana",
+      "code": "GF",
+      "name": "French Guiana",
+      "continent": "South America",
+      "flag": "🇬🇫"
+    },
+    {
+      "sourceRank": 184,
+      "sourceName": "New Caledonia",
+      "code": "NC",
+      "name": "New Caledonia",
+      "continent": "Oceania",
+      "flag": "🇳🇨"
+    },
+    {
+      "sourceRank": 185,
+      "sourceName": "French Polynesia",
+      "code": "PF",
+      "name": "French Polynesia",
+      "continent": "Oceania",
+      "flag": "🇵🇫"
+    },
+    {
+      "sourceRank": 186,
+      "sourceName": "Barbados",
+      "code": "BB",
+      "name": "Barbados",
+      "continent": "North America",
+      "flag": "🇧🇧"
+    },
+    {
+      "sourceRank": 187,
+      "sourceName": "Sao Tome & Principe",
+      "code": "ST",
+      "name": "Sao Tome & Principe",
+      "continent": "Africa",
+      "flag": "🇸🇹"
+    },
+    {
+      "sourceRank": 188,
+      "sourceName": "Samoa",
+      "code": "WS",
+      "name": "Samoa",
+      "continent": "Oceania",
+      "flag": "🇼🇸"
+    },
+    {
+      "sourceRank": 189,
+      "sourceName": "Curaçao",
+      "code": "CW",
+      "name": "Curaçao",
+      "continent": "North America",
+      "flag": "🇨🇼"
+    },
+    {
+      "sourceRank": 190,
+      "sourceName": "Saint Lucia",
+      "code": "LC",
+      "name": "Saint Lucia",
+      "continent": "North America",
+      "flag": "🇱🇨"
+    },
+    {
+      "sourceRank": 191,
+      "sourceName": "Guam",
+      "code": "GU",
+      "name": "Guam",
+      "continent": "Oceania",
+      "flag": "🇬🇺"
+    },
+    {
+      "sourceRank": 192,
+      "sourceName": "Kiribati",
+      "code": "KI",
+      "name": "Kiribati",
+      "continent": "Oceania",
+      "flag": "🇰🇮"
+    },
+    {
+      "sourceRank": 193,
+      "sourceName": "Seychelles",
+      "code": "SC",
+      "name": "Seychelles",
+      "continent": "Africa",
+      "flag": "🇸🇨"
+    },
+    {
+      "sourceRank": 194,
+      "sourceName": "Grenada",
+      "code": "GD",
+      "name": "Grenada",
+      "continent": "North America",
+      "flag": "🇬🇩"
+    },
+    {
+      "sourceRank": 195,
+      "sourceName": "Micronesia",
+      "code": "FM",
+      "name": "Micronesia",
+      "continent": "Oceania",
+      "flag": "🇫🇲"
+    },
+    {
+      "sourceRank": 196,
+      "sourceName": "Aruba",
+      "code": "AW",
+      "name": "Aruba",
+      "continent": "North America",
+      "flag": "🇦🇼"
+    },
+    {
+      "sourceRank": 197,
+      "sourceName": "Tonga",
+      "code": "TO",
+      "name": "Tonga",
+      "continent": "Oceania",
+      "flag": "🇹🇴"
+    },
+    {
+      "sourceRank": 198,
+      "sourceName": "St. Vincent & Grenadines",
+      "code": "VC",
+      "name": "St. Vincent & Grenadines",
+      "continent": "North America",
+      "flag": "🇻🇨"
+    },
+    {
+      "sourceRank": 199,
+      "sourceName": "Antigua and Barbuda",
+      "code": "AG",
+      "name": "Antigua and Barbuda",
+      "continent": "North America",
+      "flag": "🇦🇬"
+    },
+    {
+      "sourceRank": 200,
+      "sourceName": "Isle of Man",
+      "code": "IM",
+      "name": "Isle of Man",
+      "continent": "Europe",
+      "flag": "🇮🇲"
+    },
+    {
+      "sourceRank": 201,
+      "sourceName": "Andorra",
+      "code": "AD",
+      "name": "Andorra",
+      "continent": "Europe",
+      "flag": "🇦🇩"
+    },
+    {
+      "sourceRank": 202,
+      "sourceName": "U.S. Virgin Islands",
+      "code": "VI",
+      "name": "U.S. Virgin Islands",
+      "continent": "North America",
+      "flag": "🇻🇮"
+    },
+    {
+      "sourceRank": 203,
+      "sourceName": "Cayman Islands",
+      "code": "KY",
+      "name": "Cayman Islands",
+      "continent": "North America",
+      "flag": "🇰🇾"
+    },
+    {
+      "sourceRank": 204,
+      "sourceName": "Dominica",
+      "code": "DM",
+      "name": "Dominica",
+      "continent": "North America",
+      "flag": "🇩🇲"
+    },
+    {
+      "sourceRank": 205,
+      "sourceName": "Bermuda",
+      "code": "BM",
+      "name": "Bermuda",
+      "continent": "North America",
+      "flag": "🇧🇲"
+    },
+    {
+      "sourceRank": 206,
+      "sourceName": "Faeroe Islands",
+      "code": "FO",
+      "name": "Faeroe Islands",
+      "continent": "Europe",
+      "flag": "🇫🇴"
+    },
+    {
+      "sourceRank": 207,
+      "sourceName": "Greenland",
+      "code": "GL",
+      "name": "Greenland",
+      "continent": "North America",
+      "flag": "🇬🇱"
+    },
+    {
+      "sourceRank": 208,
+      "sourceName": "Turks and Caicos",
+      "code": "TC",
+      "name": "Turks and Caicos",
+      "continent": "North America",
+      "flag": "🇹🇨"
+    },
+    {
+      "sourceRank": 209,
+      "sourceName": "Saint Kitts & Nevis",
+      "code": "KN",
+      "name": "Saint Kitts & Nevis",
+      "continent": "North America",
+      "flag": "🇰🇳"
+    },
+    {
+      "sourceRank": 210,
+      "sourceName": "American Samoa",
+      "code": "AS",
+      "name": "American Samoa",
+      "continent": "Oceania",
+      "flag": "🇦🇸"
+    },
+    {
+      "sourceRank": 211,
+      "sourceName": "Sint Maarten",
+      "code": "SX",
+      "name": "Sint Maarten",
+      "continent": "North America",
+      "flag": "🇸🇽"
+    },
+    {
+      "sourceRank": 212,
+      "sourceName": "Northern Mariana Islands",
+      "code": "MP",
+      "name": "Northern Mariana Islands",
+      "continent": "Oceania",
+      "flag": "🇲🇵"
+    },
+    {
+      "sourceRank": 213,
+      "sourceName": "Gibraltar",
+      "code": "GI",
+      "name": "Gibraltar",
+      "continent": "Europe",
+      "flag": "🇬🇮"
+    },
+    {
+      "sourceRank": 214,
+      "sourceName": "Liechtenstein",
+      "code": "LI",
+      "name": "Liechtenstein",
+      "continent": "Europe",
+      "flag": "🇱🇮"
+    },
+    {
+      "sourceRank": 215,
+      "sourceName": "British Virgin Islands",
+      "code": "VG",
+      "name": "British Virgin Islands",
+      "continent": "North America",
+      "flag": "🇻🇬"
+    },
+    {
+      "sourceRank": 216,
+      "sourceName": "Monaco",
+      "code": "MC",
+      "name": "Monaco",
+      "continent": "Europe",
+      "flag": "🇲🇨"
+    },
+    {
+      "sourceRank": 217,
+      "sourceName": "Marshall Islands",
+      "code": "MH",
+      "name": "Marshall Islands",
+      "continent": "Oceania",
+      "flag": "🇲🇭"
+    },
+    {
+      "sourceRank": 218,
+      "sourceName": "San Marino",
+      "code": "SM",
+      "name": "San Marino",
+      "continent": "Europe",
+      "flag": "🇸🇲"
+    },
+    {
+      "sourceRank": 219,
+      "sourceName": "Caribbean Netherlands",
+      "code": "BQ",
+      "name": "Caribbean Netherlands",
+      "continent": "North America",
+      "flag": "🇧🇶"
+    },
+    {
+      "sourceRank": 220,
+      "sourceName": "Saint Martin",
+      "code": "MF",
+      "name": "Saint Martin",
+      "continent": "North America",
+      "flag": "🇲🇫"
+    },
+    {
+      "sourceRank": 221,
+      "sourceName": "Palau",
+      "code": "PW",
+      "name": "Palau",
+      "continent": "Oceania",
+      "flag": "🇵🇼"
+    },
+    {
+      "sourceRank": 222,
+      "sourceName": "Anguilla",
+      "code": "AI",
+      "name": "Anguilla",
+      "continent": "North America",
+      "flag": "🇦🇮"
+    },
+    {
+      "sourceRank": 223,
+      "sourceName": "Cook Islands",
+      "code": "CK",
+      "name": "Cook Islands",
+      "continent": "Oceania",
+      "flag": "🇨🇰"
+    },
+    {
+      "sourceRank": 224,
+      "sourceName": "Nauru",
+      "code": "NR",
+      "name": "Nauru",
+      "continent": "Oceania",
+      "flag": "🇳🇷"
+    },
+    {
+      "sourceRank": 225,
+      "sourceName": "Saint Barthelemy",
+      "code": "BL",
+      "name": "Saint Barthelemy",
+      "continent": "North America",
+      "flag": "🇧🇱"
+    },
+    {
+      "sourceRank": 226,
+      "sourceName": "Wallis & Futuna",
+      "code": "WF",
+      "name": "Wallis & Futuna",
+      "continent": "Oceania",
+      "flag": "🇼🇫"
+    },
+    {
+      "sourceRank": 227,
+      "sourceName": "Tuvalu",
+      "code": "TV",
+      "name": "Tuvalu",
+      "continent": "Oceania",
+      "flag": "🇹🇻"
+    },
+    {
+      "sourceRank": 228,
+      "sourceName": "Saint Pierre & Miquelon",
+      "code": "PM",
+      "name": "Saint Pierre & Miquelon",
+      "continent": "North America",
+      "flag": "🇵🇲"
+    },
+    {
+      "sourceRank": 229,
+      "sourceName": "Saint Helena",
+      "code": "SH",
+      "name": "Saint Helena",
+      "continent": "Africa",
+      "flag": "🇸🇭"
+    },
+    {
+      "sourceRank": 230,
+      "sourceName": "Montserrat",
+      "code": "MS",
+      "name": "Montserrat",
+      "continent": "North America",
+      "flag": "🇲🇸"
+    },
+    {
+      "sourceRank": 231,
+      "sourceName": "Falkland Islands",
+      "code": "FK",
+      "name": "Falkland Islands",
+      "continent": "South America",
+      "flag": "🇫🇰"
+    },
+    {
+      "sourceRank": 232,
+      "sourceName": "Tokelau",
+      "code": "TK",
+      "name": "Tokelau",
+      "continent": "Oceania",
+      "flag": "🇹🇰"
+    },
+    {
+      "sourceRank": 233,
+      "sourceName": "Niue",
+      "code": "NU",
+      "name": "Niue",
+      "continent": "Oceania",
+      "flag": "🇳🇺"
+    },
+    {
+      "sourceRank": 234,
+      "sourceName": "Holy See",
+      "code": "VA",
+      "name": "Vatican City",
+      "continent": "Europe",
+      "flag": "🇻🇦"
+    }
+  ]
+}

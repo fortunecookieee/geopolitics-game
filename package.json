@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "check-env": "node --env-file-if-exists=.env.local scripts/check-env.mts"
+    "check-env": "node --env-file-if-exists=.env.local scripts/check-env.mts",
+    "fetch-population": "node scripts/fetch-population.mts",
+    "build-country-reference": "node scripts/build-country-reference.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -38,6 +40,7 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "world-countries": "^5.1.0"
   }
 }

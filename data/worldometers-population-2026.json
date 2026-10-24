@@ -1,0 +1,1181 @@
+{
+  "_meta": {
+    "source": "Worldometers, Population by Country (2026)",
+    "url": "https://www.worldometers.info/world-population/population-by-country/",
+    "retrievedOn": "2026-10-24",
+    "note": "The page shows no 'as of' date of its own. Worldometers credits the United Nations Department of Economic and Social Affairs, Population Division, World Population Prospects 2024 revision (medium-fertility variant). Names are exactly as printed on the page.",
+    "rowCount": 234
+  },
+  "rows": [
+    {
+      "rank": 1,
+      "name": "India",
+      "population": 1476625576
+    },
+    {
+      "rank": 2,
+      "name": "China",
+      "population": 1412914089
+    },
+    {
+      "rank": 3,
+      "name": "United States",
+      "population": 349035494
+    },
+    {
+      "rank": 4,
+      "name": "Indonesia",
+      "population": 287886782
+    },
+    {
+      "rank": 5,
+      "name": "Pakistan",
+      "population": 259299791
+    },
+    {
+      "rank": 6,
+      "name": "Nigeria",
+      "population": 242431832
+    },
+    {
+      "rank": 7,
+      "name": "Brazil",
+      "population": 213562666
+    },
+    {
+      "rank": 8,
+      "name": "Bangladesh",
+      "population": 177818044
+    },
+    {
+      "rank": 9,
+      "name": "Russia",
+      "population": 143394458
+    },
+    {
+      "rank": 10,
+      "name": "Ethiopia",
+      "population": 138902185
+    },
+    {
+      "rank": 11,
+      "name": "Mexico",
+      "population": 132997658
+    },
+    {
+      "rank": 12,
+      "name": "Japan",
+      "population": 122427731
+    },
+    {
+      "rank": 13,
+      "name": "Egypt",
+      "population": 120101175
+    },
+    {
+      "rank": 14,
+      "name": "Philippines",
+      "population": 117724471
+    },
+    {
+      "rank": 15,
+      "name": "DR Congo",
+      "population": 116452162
+    },
+    {
+      "rank": 16,
+      "name": "Vietnam",
+      "population": 102177431
+    },
+    {
+      "rank": 17,
+      "name": "Iran",
+      "population": 93168497
+    },
+    {
+      "rank": 18,
+      "name": "Turkey",
+      "population": 87926082
+    },
+    {
+      "rank": 19,
+      "name": "Germany",
+      "population": 83644258
+    },
+    {
+      "rank": 20,
+      "name": "Tanzania",
+      "population": 72563780
+    },
+    {
+      "rank": 21,
+      "name": "Thailand",
+      "population": 71559614
+    },
+    {
+      "rank": 22,
+      "name": "United Kingdom",
+      "population": 69931528
+    },
+    {
+      "rank": 23,
+      "name": "France",
+      "population": 66746401
+    },
+    {
+      "rank": 24,
+      "name": "South Africa",
+      "population": 65453084
+    },
+    {
+      "rank": 25,
+      "name": "Italy",
+      "population": 58926166
+    },
+    {
+      "rank": 26,
+      "name": "Kenya",
+      "population": 58636412
+    },
+    {
+      "rank": 27,
+      "name": "Myanmar",
+      "population": 55184819
+    },
+    {
+      "rank": 28,
+      "name": "Colombia",
+      "population": 53936226
+    },
+    {
+      "rank": 29,
+      "name": "Sudan",
+      "population": 53282719
+    },
+    {
+      "rank": 30,
+      "name": "Uganda",
+      "population": 52761469
+    },
+    {
+      "rank": 31,
+      "name": "South Korea",
+      "population": 51600388
+    },
+    {
+      "rank": 32,
+      "name": "Algeria",
+      "population": 48028334
+    },
+    {
+      "rank": 33,
+      "name": "Iraq",
+      "population": 48007437
+    },
+    {
+      "rank": 34,
+      "name": "Spain",
+      "population": 47850793
+    },
+    {
+      "rank": 35,
+      "name": "Argentina",
+      "population": 46003734
+    },
+    {
+      "rank": 36,
+      "name": "Afghanistan",
+      "population": 45047069
+    },
+    {
+      "rank": 37,
+      "name": "Yemen",
+      "population": 42961653
+    },
+    {
+      "rank": 38,
+      "name": "Canada",
+      "population": 40467728
+    },
+    {
+      "rank": 39,
+      "name": "Angola",
+      "population": 40215179
+    },
+    {
+      "rank": 40,
+      "name": "Ukraine",
+      "population": 39535849
+    },
+    {
+      "rank": 41,
+      "name": "Morocco",
+      "population": 38762441
+    },
+    {
+      "rank": 42,
+      "name": "Poland",
+      "population": 37843188
+    },
+    {
+      "rank": 43,
+      "name": "Uzbekistan",
+      "population": 37724223
+    },
+    {
+      "rank": 44,
+      "name": "Mozambique",
+      "population": 36639851
+    },
+    {
+      "rank": 45,
+      "name": "Malaysia",
+      "population": 36385115
+    },
+    {
+      "rank": 46,
+      "name": "Ghana",
+      "population": 35697557
+    },
+    {
+      "rank": 47,
+      "name": "Saudi Arabia",
+      "population": 35165787
+    },
+    {
+      "rank": 48,
+      "name": "Peru",
+      "population": 34922148
+    },
+    {
+      "rank": 49,
+      "name": "Madagascar",
+      "population": 33522052
+    },
+    {
+      "rank": 50,
+      "name": "Côte d'Ivoire",
+      "population": 33494346
+    },
+    {
+      "rank": 51,
+      "name": "Cameroon",
+      "population": 30640817
+    },
+    {
+      "rank": 52,
+      "name": "Nepal",
+      "population": 29629410
+    },
+    {
+      "rank": 53,
+      "name": "Niger",
+      "population": 28814878
+    },
+    {
+      "rank": 54,
+      "name": "Venezuela",
+      "population": 28633711
+    },
+    {
+      "rank": 55,
+      "name": "Australia",
+      "population": 27227096
+    },
+    {
+      "rank": 56,
+      "name": "North Korea",
+      "population": 26633691
+    },
+    {
+      "rank": 57,
+      "name": "Syria",
+      "population": 26472497
+    },
+    {
+      "rank": 58,
+      "name": "Mali",
+      "population": 25932275
+    },
+    {
+      "rank": 59,
+      "name": "Burkina Faso",
+      "population": 24601700
+    },
+    {
+      "rank": 60,
+      "name": "Sri Lanka",
+      "population": 23348315
+    },
+    {
+      "rank": 61,
+      "name": "Taiwan",
+      "population": 23011292
+    },
+    {
+      "rank": 62,
+      "name": "Malawi",
+      "population": 22785535
+    },
+    {
+      "rank": 63,
+      "name": "Zambia",
+      "population": 22521915
+    },
+    {
+      "rank": 64,
+      "name": "Chad",
+      "population": 21560380
+    },
+    {
+      "rank": 65,
+      "name": "Kazakhstan",
+      "population": 21083626
+    },
+    {
+      "rank": 66,
+      "name": "Somalia",
+      "population": 20305907
+    },
+    {
+      "rank": 67,
+      "name": "Chile",
+      "population": 19945850
+    },
+    {
+      "rank": 68,
+      "name": "Senegal",
+      "population": 19366548
+    },
+    {
+      "rank": 69,
+      "name": "Guatemala",
+      "population": 18967978
+    },
+    {
+      "rank": 70,
+      "name": "Romania",
+      "population": 18800605
+    },
+    {
+      "rank": 71,
+      "name": "Netherlands",
+      "population": 18448775
+    },
+    {
+      "rank": 72,
+      "name": "Ecuador",
+      "population": 18444506
+    },
+    {
+      "rank": 73,
+      "name": "Cambodia",
+      "population": 18051219
+    },
+    {
+      "rank": 74,
+      "name": "Zimbabwe",
+      "population": 17273580
+    },
+    {
+      "rank": 75,
+      "name": "Guinea",
+      "population": 15441993
+    },
+    {
+      "rank": 76,
+      "name": "Benin",
+      "population": 15170419
+    },
+    {
+      "rank": 77,
+      "name": "Rwanda",
+      "population": 14889693
+    },
+    {
+      "rank": 78,
+      "name": "Burundi",
+      "population": 14729157
+    },
+    {
+      "rank": 79,
+      "name": "Bolivia",
+      "population": 12749291
+    },
+    {
+      "rank": 80,
+      "name": "South Sudan",
+      "population": 12436037
+    },
+    {
+      "rank": 81,
+      "name": "Tunisia",
+      "population": 12415138
+    },
+    {
+      "rank": 82,
+      "name": "Haiti",
+      "population": 12037506
+    },
+    {
+      "rank": 83,
+      "name": "Belgium",
+      "population": 11774642
+    },
+    {
+      "rank": 84,
+      "name": "Dominican Republic",
+      "population": 11609500
+    },
+    {
+      "rank": 85,
+      "name": "Jordan",
+      "population": 11589532
+    },
+    {
+      "rank": 86,
+      "name": "United Arab Emirates",
+      "population": 11574682
+    },
+    {
+      "rank": 87,
+      "name": "Honduras",
+      "population": 11184760
+    },
+    {
+      "rank": 88,
+      "name": "Tajikistan",
+      "population": 10978599
+    },
+    {
+      "rank": 89,
+      "name": "Papua New Guinea",
+      "population": 10947848
+    },
+    {
+      "rank": 90,
+      "name": "Cuba",
+      "population": 10892659
+    },
+    {
+      "rank": 91,
+      "name": "Sweden",
+      "population": 10701047
+    },
+    {
+      "rank": 92,
+      "name": "Czech Republic (Czechia)",
+      "population": 10527781
+    },
+    {
+      "rank": 93,
+      "name": "Azerbaijan",
+      "population": 10454855
+    },
+    {
+      "rank": 94,
+      "name": "Portugal",
+      "population": 10395362
+    },
+    {
+      "rank": 95,
+      "name": "Togo",
+      "population": 9930918
+    },
+    {
+      "rank": 96,
+      "name": "Greece",
+      "population": 9897115
+    },
+    {
+      "rank": 97,
+      "name": "Israel",
+      "population": 9647689
+    },
+    {
+      "rank": 98,
+      "name": "Hungary",
+      "population": 9585818
+    },
+    {
+      "rank": 99,
+      "name": "Austria",
+      "population": 9107266
+    },
+    {
+      "rank": 100,
+      "name": "Switzerland",
+      "population": 9007798
+    },
+    {
+      "rank": 101,
+      "name": "Sierra Leone",
+      "population": 8996745
+    },
+    {
+      "rank": 102,
+      "name": "Belarus",
+      "population": 8937018
+    },
+    {
+      "rank": 103,
+      "name": "Laos",
+      "population": 7974017
+    },
+    {
+      "rank": 104,
+      "name": "Turkmenistan",
+      "population": 7736632
+    },
+    {
+      "rank": 105,
+      "name": "Libya",
+      "population": 7539851
+    },
+    {
+      "rank": 106,
+      "name": "Kyrgyzstan",
+      "population": 7400465
+    },
+    {
+      "rank": 107,
+      "name": "Hong Kong",
+      "population": 7378602
+    },
+    {
+      "rank": 108,
+      "name": "Nicaragua",
+      "population": 7097329
+    },
+    {
+      "rank": 109,
+      "name": "Paraguay",
+      "population": 7095279
+    },
+    {
+      "rank": 110,
+      "name": "Bulgaria",
+      "population": 6667659
+    },
+    {
+      "rank": 111,
+      "name": "Serbia",
+      "population": 6641964
+    },
+    {
+      "rank": 112,
+      "name": "Congo",
+      "population": 6637785
+    },
+    {
+      "rank": 113,
+      "name": "El Salvador",
+      "population": 6391253
+    },
+    {
+      "rank": 114,
+      "name": "Denmark",
+      "population": 6023520
+    },
+    {
+      "rank": 115,
+      "name": "Singapore",
+      "population": 5905748
+    },
+    {
+      "rank": 116,
+      "name": "Lebanon",
+      "population": 5897467
+    },
+    {
+      "rank": 117,
+      "name": "Liberia",
+      "population": 5853949
+    },
+    {
+      "rank": 118,
+      "name": "Central African Republic",
+      "population": 5698984
+    },
+    {
+      "rank": 119,
+      "name": "State of Palestine",
+      "population": 5692790
+    },
+    {
+      "rank": 120,
+      "name": "Oman",
+      "population": 5671458
+    },
+    {
+      "rank": 121,
+      "name": "Norway",
+      "population": 5652989
+    },
+    {
+      "rank": 122,
+      "name": "Finland",
+      "population": 5621739
+    },
+    {
+      "rank": 123,
+      "name": "Mauritania",
+      "population": 5461319
+    },
+    {
+      "rank": 124,
+      "name": "Slovakia",
+      "population": 5451342
+    },
+    {
+      "rank": 125,
+      "name": "Ireland",
+      "population": 5356950
+    },
+    {
+      "rank": 126,
+      "name": "New Zealand",
+      "population": 5287479
+    },
+    {
+      "rank": 127,
+      "name": "Costa Rica",
+      "population": 5174789
+    },
+    {
+      "rank": 128,
+      "name": "Kuwait",
+      "population": 5102773
+    },
+    {
+      "rank": 129,
+      "name": "Panama",
+      "population": 4625718
+    },
+    {
+      "rank": 130,
+      "name": "Croatia",
+      "population": 3822345
+    },
+    {
+      "rank": 131,
+      "name": "Georgia",
+      "population": 3804642
+    },
+    {
+      "rank": 132,
+      "name": "Eritrea",
+      "population": 3682669
+    },
+    {
+      "rank": 133,
+      "name": "Mongolia",
+      "population": 3556798
+    },
+    {
+      "rank": 134,
+      "name": "Uruguay",
+      "population": 3382537
+    },
+    {
+      "rank": 135,
+      "name": "Puerto Rico",
+      "population": 3222688
+    },
+    {
+      "rank": 136,
+      "name": "Qatar",
+      "population": 3173559
+    },
+    {
+      "rank": 137,
+      "name": "Namibia",
+      "population": 3153246
+    },
+    {
+      "rank": 138,
+      "name": "Bosnia and Herzegovina",
+      "population": 3114242
+    },
+    {
+      "rank": 139,
+      "name": "Moldova",
+      "population": 2961253
+    },
+    {
+      "rank": 140,
+      "name": "Armenia",
+      "population": 2930915
+    },
+    {
+      "rank": 141,
+      "name": "Gambia",
+      "population": 2884079
+    },
+    {
+      "rank": 142,
+      "name": "Jamaica",
+      "population": 2833403
+    },
+    {
+      "rank": 143,
+      "name": "Lithuania",
+      "population": 2797338
+    },
+    {
+      "rank": 144,
+      "name": "Albania",
+      "population": 2751025
+    },
+    {
+      "rank": 145,
+      "name": "Gabon",
+      "population": 2647399
+    },
+    {
+      "rank": 146,
+      "name": "Botswana",
+      "population": 2603388
+    },
+    {
+      "rank": 147,
+      "name": "Lesotho",
+      "population": 2389336
+    },
+    {
+      "rank": 148,
+      "name": "Guinea-Bissau",
+      "population": 2297808
+    },
+    {
+      "rank": 149,
+      "name": "Slovenia",
+      "population": 2114573
+    },
+    {
+      "rank": 150,
+      "name": "Equatorial Guinea",
+      "population": 1984468
+    },
+    {
+      "rank": 151,
+      "name": "Latvia",
+      "population": 1835935
+    },
+    {
+      "rank": 152,
+      "name": "North Macedonia",
+      "population": 1804063
+    },
+    {
+      "rank": 153,
+      "name": "Bahrain",
+      "population": 1675572
+    },
+    {
+      "rank": 154,
+      "name": "Trinidad and Tobago",
+      "population": 1513268
+    },
+    {
+      "rank": 155,
+      "name": "Timor-Leste",
+      "population": 1436923
+    },
+    {
+      "rank": 156,
+      "name": "Cyprus",
+      "population": 1382334
+    },
+    {
+      "rank": 157,
+      "name": "Estonia",
+      "population": 1331062
+    },
+    {
+      "rank": 158,
+      "name": "Eswatini",
+      "population": 1269859
+    },
+    {
+      "rank": 159,
+      "name": "Mauritius",
+      "population": 1265059
+    },
+    {
+      "rank": 160,
+      "name": "Djibouti",
+      "population": 1199459
+    },
+    {
+      "rank": 161,
+      "name": "Fiji",
+      "population": 937282
+    },
+    {
+      "rank": 162,
+      "name": "Comoros",
+      "population": 899010
+    },
+    {
+      "rank": 163,
+      "name": "Réunion",
+      "population": 886298
+    },
+    {
+      "rank": 164,
+      "name": "Solomon Islands",
+      "population": 858288
+    },
+    {
+      "rank": 165,
+      "name": "Guyana",
+      "population": 840890
+    },
+    {
+      "rank": 166,
+      "name": "Bhutan",
+      "population": 802214
+    },
+    {
+      "rank": 167,
+      "name": "Macao",
+      "population": 723188
+    },
+    {
+      "rank": 168,
+      "name": "Luxembourg",
+      "population": 687448
+    },
+    {
+      "rank": 169,
+      "name": "Suriname",
+      "population": 645256
+    },
+    {
+      "rank": 170,
+      "name": "Montenegro",
+      "population": 626233
+    },
+    {
+      "rank": 171,
+      "name": "Western Sahara",
+      "population": 610813
+    },
+    {
+      "rank": 172,
+      "name": "Malta",
+      "population": 549011
+    },
+    {
+      "rank": 173,
+      "name": "Maldives",
+      "population": 531517
+    },
+    {
+      "rank": 174,
+      "name": "Cabo Verde",
+      "population": 529630
+    },
+    {
+      "rank": 175,
+      "name": "Brunei",
+      "population": 469775
+    },
+    {
+      "rank": 176,
+      "name": "Belize",
+      "population": 428644
+    },
+    {
+      "rank": 177,
+      "name": "Bahamas",
+      "population": 404628
+    },
+    {
+      "rank": 178,
+      "name": "Iceland",
+      "population": 402329
+    },
+    {
+      "rank": 179,
+      "name": "Guadeloupe",
+      "population": 372453
+    },
+    {
+      "rank": 180,
+      "name": "Mayotte",
+      "population": 347536
+    },
+    {
+      "rank": 181,
+      "name": "Vanuatu",
+      "population": 342564
+    },
+    {
+      "rank": 182,
+      "name": "Martinique",
+      "population": 337711
+    },
+    {
+      "rank": 183,
+      "name": "French Guiana",
+      "population": 318872
+    },
+    {
+      "rank": 184,
+      "name": "New Caledonia",
+      "population": 297892
+    },
+    {
+      "rank": 185,
+      "name": "French Polynesia",
+      "population": 283076
+    },
+    {
+      "rank": 186,
+      "name": "Barbados",
+      "population": 282724
+    },
+    {
+      "rank": 187,
+      "name": "Sao Tome & Principe",
+      "population": 244994
+    },
+    {
+      "rank": 188,
+      "name": "Samoa",
+      "population": 220528
+    },
+    {
+      "rank": 189,
+      "name": "Curaçao",
+      "population": 185440
+    },
+    {
+      "rank": 190,
+      "name": "Saint Lucia",
+      "population": 180488
+    },
+    {
+      "rank": 191,
+      "name": "Guam",
+      "population": 170185
+    },
+    {
+      "rank": 192,
+      "name": "Kiribati",
+      "population": 138445
+    },
+    {
+      "rank": 193,
+      "name": "Seychelles",
+      "population": 134959
+    },
+    {
+      "rank": 194,
+      "name": "Grenada",
+      "population": 117362
+    },
+    {
+      "rank": 195,
+      "name": "Micronesia",
+      "population": 114183
+    },
+    {
+      "rank": 196,
+      "name": "Aruba",
+      "population": 108164
+    },
+    {
+      "rank": 197,
+      "name": "Tonga",
+      "population": 103291
+    },
+    {
+      "rank": 198,
+      "name": "St. Vincent & Grenadines",
+      "population": 99245
+    },
+    {
+      "rank": 199,
+      "name": "Antigua and Barbuda",
+      "population": 94626
+    },
+    {
+      "rank": 200,
+      "name": "Isle of Man",
+      "population": 84055
+    },
+    {
+      "rank": 201,
+      "name": "Andorra",
+      "population": 83753
+    },
+    {
+      "rank": 202,
+      "name": "U.S. Virgin Islands",
+      "population": 83400
+    },
+    {
+      "rank": 203,
+      "name": "Cayman Islands",
+      "population": 77196
+    },
+    {
+      "rank": 204,
+      "name": "Dominica",
+      "population": 65511
+    },
+    {
+      "rank": 205,
+      "name": "Bermuda",
+      "population": 64459
+    },
+    {
+      "rank": 206,
+      "name": "Faeroe Islands",
+      "population": 56526
+    },
+    {
+      "rank": 207,
+      "name": "Greenland",
+      "population": 55629
+    },
+    {
+      "rank": 208,
+      "name": "Turks and Caicos",
+      "population": 47148
+    },
+    {
+      "rank": 209,
+      "name": "Saint Kitts & Nevis",
+      "population": 46992
+    },
+    {
+      "rank": 210,
+      "name": "American Samoa",
+      "population": 45319
+    },
+    {
+      "rank": 211,
+      "name": "Sint Maarten",
+      "population": 44447
+    },
+    {
+      "rank": 212,
+      "name": "Northern Mariana Islands",
+      "population": 42914
+    },
+    {
+      "rank": 213,
+      "name": "Gibraltar",
+      "population": 40867
+    },
+    {
+      "rank": 214,
+      "name": "Liechtenstein",
+      "population": 40368
+    },
+    {
+      "rank": 215,
+      "name": "British Virgin Islands",
+      "population": 39936
+    },
+    {
+      "rank": 216,
+      "name": "Monaco",
+      "population": 38087
+    },
+    {
+      "rank": 217,
+      "name": "Marshall Islands",
+      "population": 35075
+    },
+    {
+      "rank": 218,
+      "name": "San Marino",
+      "population": 33605
+    },
+    {
+      "rank": 219,
+      "name": "Caribbean Netherlands",
+      "population": 31913
+    },
+    {
+      "rank": 220,
+      "name": "Saint Martin",
+      "population": 23898
+    },
+    {
+      "rank": 221,
+      "name": "Palau",
+      "population": 17614
+    },
+    {
+      "rank": 222,
+      "name": "Anguilla",
+      "population": 14817
+    },
+    {
+      "rank": 223,
+      "name": "Cook Islands",
+      "population": 12826
+    },
+    {
+      "rank": 224,
+      "name": "Nauru",
+      "population": 12101
+    },
+    {
+      "rank": 225,
+      "name": "Saint Barthelemy",
+      "population": 11550
+    },
+    {
+      "rank": 226,
+      "name": "Wallis & Futuna",
+      "population": 11113
+    },
+    {
+      "rank": 227,
+      "name": "Tuvalu",
+      "population": 9362
+    },
+    {
+      "rank": 228,
+      "name": "Saint Pierre & Miquelon",
+      "population": 5513
+    },
+    {
+      "rank": 229,
+      "name": "Saint Helena",
+      "population": 5147
+    },
+    {
+      "rank": 230,
+      "name": "Montserrat",
+      "population": 4328
+    },
+    {
+      "rank": 231,
+      "name": "Falkland Islands",
+      "population": 3465
+    },
+    {
+      "rank": 232,
+      "name": "Tokelau",
+      "population": 2691
+    },
+    {
+      "rank": 233,
+      "name": "Niue",
+      "population": 1822
+    },
+    {
+      "rank": 234,
+      "name": "Holy See",
+      "population": 506
+    }
+  ]
+}

@@ -1,36 +1,18 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Geopolitics
 
-## Getting Started
+A single-player, Risk-style web game of world conquest, built for the UCT INF4001 entrance exam.
+You pick a country, nine others are chosen at random, and you play against NPC opponents.
 
-First, run the development server:
+> **Work in progress.** The full README (how to run, environment variables, architecture, test account,
+> assumptions, the bonus feature) is written in task 11.1. This page currently records the data credits.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Data sources and credits
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Population figures:** [Worldometers, "Population by Country (2026)"](https://www.worldometers.info/world-population/population-by-country/),
+  the page the assignment brief points to. Worldometers credits the United Nations Department of Economic and Social Affairs,
+  Population Division, *World Population Prospects 2024 revision*. Retrieved **2026-10-24** (the page shows no "as of" date of its own).
+  Saved as plain data in [`data/worldometers-population-2026.json`](data/worldometers-population-2026.json).
+- **Country codes, continents and flags:** matched using the [`world-countries`](https://github.com/mledoze/countries) dataset by
+  Mohammed Le Doze (version 5.1.0), used under the **Open Database License (ODbL)**. The derived file
+  [`data/country-reference.json`](data/country-reference.json) is shared under the same licence.
+  See [`data/README.md`](data/README.md).

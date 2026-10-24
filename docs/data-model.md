@@ -1,0 +1,209 @@
+# Data model (task 3.1)
+
+> **Status: design agreed on 2026-10-24.** This is the design only: nothing described here exists in Firebase yet. It becomes real in tasks 3.2 to 3.6, and nothing is seeded or deployed until the owner says "go".
+
+The game is stored in Cloud Firestore, a NoSQL database. Firestore keeps **documents** (small bundles of named fields, like a JSON object) inside **collections** (named folders of documents). A document can have its own sub-collections.
+
+```
+countries/{code}                      static list of countries (seeded once)
+users/{uid}                           one small profile per signed-up user
+games/{gameId}                        one document per game: the saved Game plus summary fields
+  └─ events/{seq}                     one document per thing that happened, in order
+```
+
+Only the **server** (using the Firebase Admin SDK) ever writes `countries`, `games` and `events`. The browser can read them, and can only write its own `users` document. This is enforced twice: by the code (the server is the referee) and by `firestore.rules`.
+
+---
+
+## 1. `countries/{code}` (static, about 234 documents)
+
+Document ID: the ISO 3166-1 alpha-2 code, e.g. `ZA`, `IN`, `VA`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `code` | string | Same as the document ID. |
+| `name` | string | Display name, e.g. `Vatican City`. |
+| `sourceName` | string | Exactly as written on Worldometers, e.g. `Holy See`. Kept for traceability. |
+| `population` | number | Population from the source list. |
+| `soldierValue` | number 1 to 9 | Worked out from the population with the brief's table. Stored, never recalculated. |
+| `continent` | string | For the "filter by continent" box on the New Game screen. |
+| `flag` | string | Flag emoji built from the code. |
+| `sourceRank` | number | Row number on the source page. |
+
+Where the data comes from: see section 9.
+
+## 2. `users/{uid}` (profile)
+
+Document ID: the Firebase Authentication user id.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `displayName` | string | Shown next to games the user owns. |
+| `createdAt` | timestamp | When they signed up. |
+
+No password and no email are stored here (Firebase Authentication holds those). A user can read and write only their own document.
+
+## 3. `games/{gameId}` (one per game)
+
+Document ID: **Firestore's own random auto-id** (a 20-character id made by `collection.doc()`), never a counter or anything chosen by a user. It is the shareable link, e.g. `/games/Xk3...`, and it is hard to guess.
+
+| Field | Type | Meaning |
+|---|---|---|
+| **`snapshot`** | map | **The saved `Game`**: exactly what `Game.snapshot()` returns (players, countries, owners, soldiers, round, whose turn, attack in progress, status, winner, `version: 1`). This is the source of truth. About 3 to 5 KB. |
+| `ownerUid` | string | The only user allowed to play the human's turns. |
+| `ownerName` | string | Display name, so spectators see who is playing. |
+| `humanPlayerId` | string | Which of the 10 players is the human. |
+| `humanCountryCode`, `humanCountryName` | string | The country the owner picked. |
+| `countryNames` | list of strings | All 10 country names, lower case, used by the "search by country" box. |
+| `status` | `in_progress` / `won` / `lost` | Copy of `snapshot.status`, so lists can filter on it. |
+| `round`, `currentPlayerId`, `winnerId` | number, string, string or null | Copies from the snapshot, for list screens. |
+| `lastSeq` | number | Sequence number of the newest event. Starts at 0. Used to number the next events and to detect clashes. |
+| `revision` | number | Goes up by 1 on every save. Used to refuse two moves that race each other. |
+| `createdAt`, `updatedAt` | timestamp | Set by the server. |
+
+The copied fields (`status`, `round`, ...) are produced by one function from the snapshot at the moment of saving, so they cannot drift apart. If they ever disagree, `snapshot` wins.
+
+## 4. `games/{gameId}/events/{seq}` (the event log)
+
+Document ID: the sequence number written with leading zeros, e.g. `000001`, `000002`, ... `000137`. Zero-padding makes alphabetical order equal numeric order.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `seq` | number | 1, 2, 3, ... with no gaps. |
+| `type` | string | What happened (table below). |
+| `round` | number | The round it happened in. |
+| `actorId` | string or null | The player who acted. |
+| `payload` | map | The details for that type, including the soldier counts **after** the event for every country it touched, so the screen can replay without knowing the rules. |
+| `reason` | string, optional | For NPC decisions: the one-sentence justification shown to the player. |
+| `commentary` | string, optional | The AI commentator's 1 to 2 sentences for battle events. |
+| `createdAt` | timestamp | Set by the server. |
+
+Event types (first draft):
+
+| `type` | When | Notable payload |
+|---|---|---|
+| `game_created` | once, `seq` 1 | full starting position, first player |
+| `turn_started` | start of each turn | player, round, reinforcement allowance |
+| `reinforcements_placed` | after placing | countries and amounts |
+| `transfer` | after a transfer | from, to, amount, new counts |
+| `npc_decision` | before an NPC action | what it chose, **`reason`** |
+| `attack_started` | an attack begins | attacker, defender |
+| `battle_round` | each dice round | both dice lists, how each pair went, losses, soldiers left, **`commentary`** |
+| `attack_stopped` | a player stops | |
+| `conquest` | a country is taken | bonus, extra moved, new counts, **`commentary`** |
+| `player_eliminated` | last country lost | who |
+| `turn_ended` | skip or end | |
+| `game_over` | win or loss | winner (if any), status |
+
+Events are never edited, with one exception: `commentary` is filled in afterwards, once, by a separate update that never blocks a save (see below).
+
+### Commentary is added later and never blocks a save
+
+The AI commentary (Phase 7) takes a second or more to write, so it is **not** part of the save described in section 5.
+
+1. The move is saved first, in its transaction, with the new events but **no** `commentary` field. The game and its players never wait for the AI.
+2. After the response has been sent, the server asks the commentator for each new battle event (Gemini, with a time limit). If the AI is slow or fails, a template sentence is used instead. (The mechanism for running work after the response, for example Next.js `after()`, is confirmed in Phase 7.)
+3. The result is written onto that one event with a small update to **only** its `commentary` field. Each event is updated once; an event that already has commentary is never regenerated.
+4. Screens that are open receive the change through the same live listener as new events, so the text appears a moment after the dice. A screen that finds an event without commentary simply shows the dice and result and fills the text in when it arrives (replay of an old game finds it already there).
+
+If step 2 or 3 fails, the game is unaffected: the event just has no commentary (or a template line).
+
+### How ordering is guaranteed
+- The server numbers events itself, from `lastSeq + 1`, inside the same save that updates `lastSeq` (section 5). The browser never chooses a number.
+- The sequence number is also the document ID, so two events can never share a number: a second write to the same ID fails.
+- Reading is `orderBy("seq")`. Firestore builds the index for that automatically.
+
+### How the screens read events
+- **Normal play and fast-forward:** the browser loads events in ascending `seq` in pages (about 200 at a time) and puts them in a queue. A timer plays the queue one event at a time: dice animation, losses, commentary, NPC reason. **Fast-forward only shortens the timer.** Nothing is skipped, so every NPC reason and every dice roll still appears.
+- **Live viewing (spectators and the player's own screen):** a Firestore listener on "events with `seq` greater than the last one I have seen" pushes new events as the server writes them.
+- **Replay (bonus):** the same player, started from `seq` 1, with speed and pause controls and a jump list built from the `battle_round` and `conquest` events.
+- The board shown on screen is built from the events played so far, not from the game document, so it always matches what is being animated.
+
+## 5. Keeping the game and its events consistent
+
+Each move is saved with **one Firestore transaction** (a group of reads and writes that succeeds completely or not at all):
+
+1. Read the game document and check its `revision` is still the one the move was calculated from. If not, someone else (a second tab, a double click) got in first: refuse with "The game changed, please try again".
+2. Write the new `snapshot`, the copied summary fields, `lastSeq`, `revision + 1` and `updatedAt` to the game document.
+3. Write the new event documents `lastSeq + 1`, `lastSeq + 2`, ... in the same transaction.
+
+Because it is one transaction, a visitor can never see a game that moved on without its events, or events for a move that was not saved.
+
+NPC turns are saved **one NPC turn per transaction**, not all nine at once. Spectators see progress as it happens, and if the server stops half-way the game is still valid. The next request sees an NPC is up and carries on.
+
+Firestore transactions allow several hundred writes. A normal turn writes a few dozen, so this is safe. The exact batch limit could not be confirmed from the documentation, so the design keeps each save well under 500 writes (one `battle_round` document per dice round, not one per die).
+
+## 6. Who may read and write (rules to be written in task 3.5)
+
+| Path | Read | Write |
+|---|---|---|
+| `countries/*` | anyone (get and list) | nobody (server only) |
+| `games/{id}` | anyone who has the link (`get` of one document) | nobody (server only) |
+| `games` as a list | only your own games (a query filtered on `ownerUid` equal to your id) | nobody |
+| `games/{id}/events/*` | anyone: `get` one event **and `list`** the events of that game (needed for spectating and replay) | nobody (server only), apart from the server's later `commentary` update |
+| anything else | nobody | nobody |
+| `users/{uid}` | that user only | that user only |
+
+The server uses the Admin SDK, which is not limited by these rules, so it still writes. "My games" is served by the server (`GET /api/games`), so the browser never needs to list other people's games.
+
+*Agreed tightening of the first wording of TASKS.md 3.5 ("anyone can read games"): anyone can read a game **if they have its link** and list its events, but nobody can browse all games. Spectating and replay work the same. Because game ids are random auto-ids, a link cannot be guessed. TASKS.md 3.5 has been updated to match.*
+
+## 7. Searching and filtering "my games", and indexes
+
+The query the server runs for the My Games screen:
+
+```
+games where ownerUid == <me>
+      [and status == in_progress | won | lost]     (optional filter)
+      order by createdAt, newest first
+```
+
+Firestore needs a **composite index** (an index over several fields) for each of these. Two are needed:
+
+| Index | Serves |
+|---|---|
+| `games`: `ownerUid` ascending, `createdAt` descending | all my games, newest first |
+| `games`: `ownerUid` ascending, `status` ascending, `createdAt` descending | my games filtered by status |
+
+- Searching by country name, "oldest first" and "last played" are done in the server's code on that small list, because a person has dozens of games, not thousands, and Firestore cannot search for text in the middle of a word anyway. This keeps the indexes at two.
+- Event queries and everything else use the indexes Firestore makes by itself.
+- How they are created: the index definitions go in `firestore.indexes.json` and are deployed with `firebase deploy --only firestore:indexes` (task 3.5/3.6, steps in the plan). Firestore also prints a link in the error message if an index is ever missing; opening it pre-fills the same index. A new index takes a few minutes to build.
+
+## 8. Size, limits and cost
+
+| Thing | Limit (from Google's documentation) | Our use |
+|---|---|---|
+| Document size | 1 MiB | game document about 5 KB; event about 0.5 KB |
+| Free reads per day | 50,000 | a 400-event game costs about 400 reads each time it is fully loaded |
+| Free writes per day | 20,000 | a typical game writes about 400 to 500 documents, so roughly 40 full games per day |
+| Free storage | 1 GiB | a long game is a few MB at most |
+| Index entries | 200 composite indexes without billing | we use 2 |
+
+- Events live in a sub-collection, never inside the game document, so a long game cannot make the game document grow past 1 MiB.
+- How big do games get? In the 1,000-game simulation the average game was 44 turns and the longest 293 turns. That is roughly 300 to 400 events on average and under 3,000 in the worst case.
+- To limit reads: events are loaded in pages, live listeners only ask for events newer than the last one seen, and the game list reads only game documents (never events).
+- Writing a steadily rising number (like `createdAt`) into an indexed field is limited to about 500 writes per second per collection. We write a few per turn, so this does not matter.
+- The free quota is enough for marking. If it ran out, writes would fail until it resets (around midnight Pacific time). Enabling billing is optional.
+
+## 9. Country data source (assumption A4)
+
+- **Source:** Worldometers, "Population by Country (2026)": https://www.worldometers.info/world-population/population-by-country/ (the page the brief links to). The page credits the United Nations Population Division, World Population Prospects 2024 revision.
+- **Retrieved:** 2026-10-24. The page shows no "as of" date of its own, so the retrieval date is what is recorded (in the data file, in `data/README.md` and in the README).
+- **Content:** all **234** rows (countries and dependent territories), kept as printed, from India (1,476,625,576) down to Holy See (506). Two independent parsers (a TypeScript script and a Python one) produced identical rows, and the script refuses to save a list that is not numbered, sorted and free of duplicate names.
+- **Saved as plain files in `data/`**, so the seed script (task 3.4) does not depend on the website:
+  - `worldometers-population-2026.json`: the rows plus the source, URL and retrieval date.
+  - `country-reference.json`: for each row, the ISO code (used as the document ID), display name, continent and flag emoji.
+- **Where the codes, continents and flags come from:** the `world-countries` dataset (version 5.1.0, development-only package), under the **Open Database License (ODbL)**. The file derived from it is shared under the same licence and credited in the README and `data/README.md`.
+- **How rows were matched, without guessing:** 222 of 234 matched a dataset name exactly. The other 12 use different names on Worldometers and were matched by explicit, reviewed aliases (Turkey, Côte d'Ivoire, Czech Republic (Czechia), Congo, Macao, Cabo Verde, St. Vincent & Grenadines, U.S. Virgin Islands, Faeroe Islands, Turks and Caicos, Saint Helena, Holy See). The script saves nothing unless every row matches exactly one country and no two rows share a code.
+- **Names:** only one display name differs from the source: **Holy See is shown as Vatican City** (the name the brief uses), and the original stays in `sourceName`.
+- **Continents:** Africa, Asia, Europe and Oceania follow the dataset; the Americas are split into North America (North, Central and Caribbean) and South America. Some placements are the dataset's choice (for example Cyprus is Europe, Armenia and Georgia are Asia).
+- **Flags** are emoji built from the code. Some systems (notably Windows) show two letters instead of a flag; if that matters, Phase 8 can switch to flag images.
+- **Soldier values** are computed with `soldierValueFromPopulation` when seeding and stored. Across the 234 rows: 106 countries are worth 1 soldier, 34 are worth 2, 36 worth 3, 27 worth 4, 12 worth 5, 3 worth 6, 5 worth 7, 3 worth 8 and 8 worth 9. (So random opponents will usually be small countries.)
+- A unit test (`tests/countryData.test.ts`) checks these files, so a bad edit or refresh is caught.
+
+## 10. Decisions (answered by the owner, 2026-10-24)
+
+1. **All 234 rows are included**, as in the brief's own source. Vatican City is displayed as "Vatican City" with `sourceName` "Holy See".
+2. **Anyone with the link can read a game and list its events; nobody can list all games.** Game ids are Firestore's random auto-ids. The rules in task 3.5 must allow listing events, for spectating and replay.
+3. **One NPC turn per save.** Commentary is attached to events later by an update that never blocks a save (see section 4).
+4. **`world-countries` is a development-only package** (licence ODbL, checked). The reference file was generated once and committed as plain data, and the source is credited in the README.
