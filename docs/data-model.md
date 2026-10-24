@@ -202,6 +202,7 @@ Firestore needs a **composite index** (an index over several fields) for each of
 - **Flags** are emoji built from the code. Some systems (notably Windows) show two letters instead of a flag; if that matters, Phase 8 can switch to flag images.
 - **Soldier values** are computed with `soldierValueFromPopulation` when seeding and stored. Across the 234 rows: 106 countries are worth 1 soldier, 34 are worth 2, 36 worth 3, 27 worth 4, 12 worth 5, 3 worth 6, 5 worth 7, 3 worth 8 and 8 worth 9. (So random opponents will usually be small countries.)
 - A unit test (`tests/countryData.test.ts`) checks these files, so a bad edit or refresh is caught.
+- **Seeding:** `npm run seed:countries` (see `scripts/README.md`) writes the 234 documents with the country code as the document id, in batches of 50, and reads them back to check. It is safe to re-run. It was proven on the emulator in task 3.4; the live run on the real project is task 3.4b.
 
 ## 10. Decisions (answered by the owner, 2026-10-24)
 

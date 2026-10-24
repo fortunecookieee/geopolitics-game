@@ -1,46 +1,29 @@
-import { generateKeyPairSync } from "node:crypto";
-import { cert, deleteApp, initializeApp } from "firebase-admin/app";
-import type { App } from "firebase-admin/app";
-import { Timestamp, getFirestore } from "firebase-admin/firestore";
+import { Timestamp } from "firebase-admin/firestore";
 import { afterEach, describe, expect, it } from "vitest";
 import { FirestoreCountryRepository, FirestoreEventRepository, FirestoreGameRepository } from "@/data/firestore";
 import { InvalidGameDataError } from "@/domain/errors";
 import { eventId } from "@/domain/ports";
+import { connectToEmulator, type EmulatorConnection } from "../../scripts/lib/emulatorConnection.mts";
 import { ManualClock, type RepositoryHarness } from "../contract/harness";
 import { describeRepositoryContract } from "../contract/repositoryContract";
 import { newGame } from "../helpers/games";
-import { requireEmulator } from "./emulatorGuard";
 
 // The SAME repository contract as tests/repositories.memory.test.ts, run against the real Firestore classes
 // on the Firestore emulator. Run with `npm run test:emulator`. Nothing here can reach a real project:
 // requireEmulator() refuses unless the emulator is on this computer and the project is a demo- project,
 // and the connection below uses a throwaway key made on the spot, so it cannot find or use real credentials.
 
-const openApps: App[] = [];
-
-let cachedKey: string | undefined;
-function throwawayKey(): string {
-  cachedKey ??= generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } }).privateKey;
-  return cachedKey;
-}
+const open: EmulatorConnection[] = [];
 
 afterEach(async () => {
-  while (openApps.length > 0) await deleteApp(openApps.pop()!);
+  while (open.length > 0) await open.pop()!.close();
 });
 
+/** A connection to the local emulator, starting from an empty database. (It refuses anything else.) */
 async function connect() {
-  const { host, projectId } = await requireEmulator();
-  // A throwaway key made just now, belonging to nothing: the connection cannot find or use real credentials.
-  const app = initializeApp(
-    { projectId, credential: cert({ projectId, clientEmail: `emulator@${projectId}.iam.gserviceaccount.com`, privateKey: throwawayKey() }) },
-    `emulator-contract-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-  );
-  openApps.push(app);
-  const db = getFirestore(app);
-  // Start every test from an empty database.
-  const cleared = await fetch(`http://${host}/emulator/v1/projects/${projectId}/databases/(default)/documents`, { method: "DELETE" });
-  if (!cleared.ok) throw new Error(`Could not clear the emulator (${cleared.status})`);
-  return { db };
+  const connection = await connectToEmulator({ clear: true });
+  open.push(connection);
+  return { db: connection.db };
 }
 
 describeRepositoryContract(async (): Promise<RepositoryHarness> => {

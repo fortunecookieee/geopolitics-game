@@ -14,7 +14,9 @@
     "check-env": "node --env-file-if-exists=.env.local scripts/check-env.mts",
     "fetch-population": "node scripts/fetch-population.mts",
     "build-country-reference": "node scripts/build-country-reference.mts",
-    "test:emulator": "firebase emulators:exec --only firestore --project demo-geopolitics-test \"vitest run --config vitest.emulator.config.ts\""
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-geopolitics-test \"vitest run --config vitest.emulator.config.ts\"",
+    "seed:countries": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed-countries.mts",
+    "seed:emulator": "firebase emulators:exec --only firestore --project demo-geopolitics-seed \"tsx --conditions=react-server scripts/seed-countries.mts --write\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -40,6 +42,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.0.5",

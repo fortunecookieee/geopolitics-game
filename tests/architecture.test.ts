@@ -109,6 +109,24 @@ describe("architecture: only the data layer touches Firestore", () => {
   });
 });
 
+describe("architecture: the country seeder stays inside the countries collection", () => {
+  it("names no collection except countries, and builds every reference from a plain code", () => {
+    const code = withoutComments(read(`${SRC}/data/firestore/FirestoreCountrySeeder.ts`));
+    const used = [...code.matchAll(/COLLECTIONS\.(\w+)/g)].map((m) => m[1]);
+    expect(used.length).toBeGreaterThan(0);
+    expect(new Set(used)).toEqual(new Set(["countries"]));
+    expect(code).not.toMatch(/\.collection\(\s*["'`]|\.doc\(\s*["'`]|collectionGroup|\.doc\([^)]*\+/);
+    expect(code).toMatch(/requireCountryId/);
+  });
+
+  it("uses the database object in exactly two ways: to open the countries collection, and to start a batch", () => {
+    const code = withoutComments(read(`${SRC}/data/firestore/FirestoreCountrySeeder.ts`));
+    const uses = [...code.matchAll(/this\.db\.(\w+)\(([^)]*)\)/g)].map((m) => `${m[1]}(${m[2].trim()})`);
+    expect(uses.length).toBeGreaterThan(0);
+    for (const use of uses) expect(["collection(COLLECTIONS.countries)", "batch()"], use).toContain(use);
+  });
+});
+
 describe("architecture: browser code can only read", () => {
   const WRITE_FUNCTIONS = ["setDoc", "addDoc", "updateDoc", "deleteDoc", "writeBatch", "runTransaction", "deleteField", "increment", "arrayUnion", "arrayRemove"];
 

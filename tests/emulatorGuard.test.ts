@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMULATOR_PROJECT_ID, checkEmulatorEnv, requireEmulator } from "./emulator/emulatorGuard";
+import { EMULATOR_PROJECT_ID, checkEmulatorEnv, requireEmulator } from "../scripts/lib/emulatorGuard.mts";
 
 // The emulator tests must never run against a real project. These tests (part of the normal, fast run)
 // check the guard that decides.
