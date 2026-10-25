@@ -32,16 +32,20 @@ Document ID: the ISO 3166-1 alpha-2 code, e.g. `ZA`, `IN`, `VA`.
 
 Where the data comes from: see section 9.
 
-## 2. `users/{uid}` (profile)
+## 2. `users/{uid}` (profile): not used for now
 
-Document ID: the Firebase Authentication user id.
+**Decision (task 4.1, 2026-10-26): a user's display name lives in their Firebase Authentication profile, not in this collection.** Sign-up saves the name with `updateProfile`, so it travels in the signed ID token as the `name` claim. At game creation (task 5.1) the server reads it from the verified token and runs it through `sanitizeDisplayName` (1 to 40 characters, no control characters, no `@`; anything else becomes "Player", and it is never the email). The browser never sends a name to the server and never writes to Firestore.
+
+Why: it keeps "a browser never writes game data" absolute (an architecture test forbids browser Firestore writes), and needs no extra endpoint. Anyone can set any profile name through the Firebase library, which is why the server always re-checks it.
+
+The `users/{uid}` collection and its rules (section 6) stay in place as a safe default and for a possible later use (for example the optional stats page, task 9.2). Nothing reads or writes it today. If it is used later, the shape would be:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `displayName` | string | Shown next to games the user owns. |
-| `createdAt` | timestamp | When they signed up. |
+| `displayName` | string | 1 to 40 characters. |
+| `createdAt` | timestamp | When they signed up (the server's time). |
 
-No password and no email are stored here (Firebase Authentication holds those). A user can read and write only their own document.
+No password and no email would be stored there (Firebase Authentication holds those).
 
 ## 3. `games/{gameId}` (one per game)
 

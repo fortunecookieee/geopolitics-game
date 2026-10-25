@@ -27,7 +27,7 @@ Anyone who has the link to a game can see it, with no account (that is a require
 
 They can **not** list or browse games, write anything, or read anyone's profile. A game's link is a random 20-character id, so it cannot be guessed.
 
-Two things in a game identify its owner: **`ownerName`**, the display name the owner chose (the sign-up screen says it is shown publicly, and it never defaults to the email address), and **`ownerUid`**, their Firebase user id. A uid is not a password: it cannot be used to sign in or to act as that user, and the server checks the signed-in user's token, not the uid. It is, however, a stable identifier, so someone could tell that two games share an owner.
+The display name is chosen at sign-up and saved in the owner's Firebase profile; the server re-checks it when a game is created (1 to 40 characters, no `@`, otherwise "Player"). Two things in a game identify its owner: **`ownerName`**, the display name the owner chose (the sign-up screen says it is shown publicly, and it never defaults to the email address), and **`ownerUid`**, their Firebase user id. A uid is not a password: it cannot be used to sign in or to act as that user, and the server checks the signed-in user's token, not the uid. It is, however, a stable identifier, so someone could tell that two games share an owner.
 
 No email address, password, key or token is stored in any game or event. In-game ids (such as `p0`) and event actors are never Firebase uids. Dice are rolled on the server at the moment of the roll; no random seed or pre-rolled dice is ever stored.
 

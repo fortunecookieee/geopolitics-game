@@ -1,0 +1,120 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { friendlyAuthMessage } from "@/lib/authErrors";
+import { firstErrorPerField, logInSchema } from "@/lib/authSchemas";
+import { safeNextPath } from "@/lib/safeRedirect";
+import { useAuth } from "./AuthProvider";
+import { Field } from "./FormParts";
+
+type Values = { email: string; password: string };
+
+export function LogInForm() {
+  const router = useRouter();
+  const next = safeNextPath(useSearchParams().get("next"));
+  const { getService } = useAuth();
+  const base = useId();
+  const id = (name: string) => `${base}-${name}`;
+
+  const [values, setValues] = useState<Values>({ email: "", password: "" });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const triedOnce = useRef(false);
+
+  function check(candidate: Values): Record<string, string> {
+    const parsed = logInSchema.safeParse(candidate);
+    return parsed.success ? {} : firstErrorPerField(parsed.error);
+  }
+
+  function update(name: keyof Values) {
+    return (event: ChangeEvent<HTMLInputElement>) => {
+      const candidate = { ...values, [name]: event.target.value };
+      setValues(candidate);
+      if (triedOnce.current) setErrors(check(candidate));
+    };
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    triedOnce.current = true;
+    setFormError(null);
+
+    const parsed = logInSchema.safeParse(values);
+    const found = parsed.success ? {} : firstErrorPerField(parsed.error);
+    setErrors(found);
+    const firstBad = (["email", "password"] as const).find((name) => found[name]);
+    if (!parsed.success || firstBad) {
+      if (firstBad) document.getElementById(id(firstBad))?.focus();
+      return;
+    }
+
+    setPending(true);
+    try {
+      await getService().logIn(parsed.data);
+      router.replace(next);
+    } catch (error) {
+      setFormError(friendlyAuthMessage(error));
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5" aria-busy={pending}>
+      <Field
+        id={id("email")}
+        label="Email"
+        type="email"
+        value={values.email}
+        onChange={update("email")}
+        error={errors.email}
+        autoComplete="email"
+        inputMode="email"
+        disabled={pending}
+      />
+      <Field
+        id={id("password")}
+        label="Password"
+        type={showPassword ? "text" : "password"}
+        value={values.password}
+        onChange={update("password")}
+        error={errors.password}
+        autoComplete="current-password"
+        disabled={pending}
+        action={
+          <button
+            type="button"
+            className="text-xs font-medium underline-offset-4 hover:underline"
+            aria-pressed={showPassword}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            onClick={() => setShowPassword((v) => !v)}
+          >
+            {showPassword ? "Hide" : "Show"}
+          </button>
+        }
+      />
+
+      {formError ? (
+        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {formError}
+        </p>
+      ) : null}
+
+      <Button type="submit" size="lg" disabled={pending}>
+        {pending ? "Logging in…" : "Log in"}
+      </Button>
+
+      <p className="text-sm text-muted-foreground">
+        New here?{" "}
+        <Link className="font-medium text-foreground underline underline-offset-4" href={next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}>
+          Create an account
+        </Link>
+      </p>
+    </form>
+  );
+}

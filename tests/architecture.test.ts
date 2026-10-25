@@ -168,6 +168,36 @@ describe("architecture: the app contains no way to delete anything or to plant a
   });
 });
 
+describe("architecture: Firebase Authentication stays in lib/, and the email stays out of the sign-up path", () => {
+  it("firebase/auth is imported only by lib/auth.client.ts and lib/firebase.client.ts", () => {
+    const importers = all.filter((f) => importsOf(read(f)).some((s) => s === "firebase/auth" || s.startsWith("firebase/auth/")));
+    expect(names(importers).sort()).toEqual(["lib/auth.client.ts", "lib/firebase.client.ts"]);
+  });
+
+  it("pages and components import no Firebase package at all (they go through lib/)", () => {
+    for (const file of all.filter((f) => ["app", "components"].includes(layerOf(f)))) {
+      expect(importsOf(read(file)).filter((s) => s === "firebase" || s.startsWith("firebase/") || s.startsWith("firebase-admin")), rel(file)).toEqual([]);
+    }
+  });
+
+  it("only the display name goes into the profile: never the email, and the email is never read off the user", () => {
+    const code = withoutComments(read(`${SRC}/lib/auth.client.ts`));
+    expect(code).toMatch(/updateProfile\(credential\.user, \{ displayName \}\)/);
+    expect(code).not.toMatch(/\.user\.email|currentUser\??\.email|user\.email|\.email\s*\?\?/);
+    expect(code).toMatch(/FALLBACK_DISPLAY_NAME/);
+  });
+
+  it("the account strip and the provider never mention an email address", () => {
+    for (const file of ["components/auth/AuthNav.tsx", "components/auth/AuthProvider.tsx"]) {
+      expect(withoutComments(read(`${SRC}/${file}`)), file).not.toMatch(/email/i);
+    }
+  });
+
+  it("the sign-up form shows the shared public-name notice", () => {
+    expect(read(`${SRC}/components/auth/SignUpForm.tsx`)).toMatch(/hint=\{PUBLIC_NAME_NOTICE\}/);
+  });
+});
+
 describe("architecture: browser code can only read", () => {
   const WRITE_FUNCTIONS = ["setDoc", "addDoc", "updateDoc", "deleteDoc", "writeBatch", "runTransaction", "deleteField", "increment", "arrayUnion", "arrayRemove"];
 

@@ -8,7 +8,7 @@ export default defineConfig({
   resolve,
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     exclude: ["tests/emulator/**", "node_modules/**"],
     reporters,
   },

@@ -8,7 +8,7 @@ export default defineConfig({
   resolve,
   test: {
     environment: "node",
-    include: ["tests/emulator/**/*.test.ts"],
+    include: ["tests/emulator/**/*.test.{ts,tsx}"],
     // One test file at a time: every test starts by clearing the emulator, so two files at once would wipe each other's data.
     fileParallelism: false,
     testTimeout: 60_000,
