@@ -1,7 +1,7 @@
 import type { CountryRecord } from "@/domain/ports";
 
 // Pure logic for seeding the `countries` collection: what to write, what to leave, what to delete, and how to
-// check the result. No database in here, so it is fully testable. `FirestoreCountrySeeder` carries it out.
+// check the result. No database in here, so it is fully testable. The seed script in scripts/lib (not part of the app) carries it out.
 
 /** Documents written (or deleted) per batch. Firestore allows 500; this is ten times smaller. */
 export const SEED_BATCH_SIZE = 50;

@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Firestore } from "firebase-admin/firestore";
 import { loadCountryRecords } from "@/data/countryDataFiles";
 import { planCountrySeed } from "@/data/countrySeed";
-import { FirestoreCountryRepository, FirestoreCountrySeeder } from "@/data/firestore";
+import { FirestoreCountryRepository } from "@/data/firestore";
+import { FirestoreCountrySeeder } from "../../scripts/lib/FirestoreCountrySeeder.mts";
 import { connectToEmulator, type EmulatorConnection } from "../../scripts/lib/emulatorConnection.mts";
 import { runSeed, type SeedIo, type SeedTarget } from "../../scripts/lib/seedCountries.mts";
 

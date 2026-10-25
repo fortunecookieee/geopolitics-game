@@ -103,7 +103,7 @@ function preview(records: readonly CountryRecord[], io: SeedIo): number {
 
 async function compareOrWrite(records: readonly CountryRecord[], options: { mode: SeedMode; prune: boolean }, target: SeedTarget, io: SeedIo): Promise<number> {
   // Imported only now, so a preview never loads any database code.
-  const { FirestoreCountrySeeder } = await import("@/data/firestore/FirestoreCountrySeeder");
+  const { FirestoreCountrySeeder } = await import("./FirestoreCountrySeeder.mts");
   const seeder = new FirestoreCountrySeeder(target.db);
   const real = target.kind === "real";
 

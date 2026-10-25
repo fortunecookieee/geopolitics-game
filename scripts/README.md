@@ -36,6 +36,7 @@ npm run seed:countries -- --write --prune # as --write, then lists extra documen
 - **Batches:** 50 documents at a time (Firestore allows 500).
 - **Checked afterwards:** Firestore's own count must be exactly 234, and every document is read back and compared with the
   data files (in the order the game reads them).
+- **Where the code lives:** the seeder class (`scripts/lib/FirestoreCountrySeeder.mts`) is in `scripts/`, not in `src/`: the app contains no delete path at all, and an architecture test enforces that.
 - **`--prune`:** deletes only documents in the `countries` collection that are not in the data files, lists each one first
   (`countries/XX`), and needs its own typed confirmation. It cannot be pointed at any other collection.
 - **Secrets:** it prints only the project ID, never a key or any other value from `.env.local`.

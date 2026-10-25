@@ -1,10 +1,9 @@
-import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
-import { COUNTRY_FIELDS, COUNTRY_ID_PATTERN, SEED_BATCH_SIZE, batchesOf, verifySeed } from "../countrySeed";
-import type { ExistingCountries, VerifyReport } from "../countrySeed";
+import { COUNTRY_FIELDS, COUNTRY_ID_PATTERN, SEED_BATCH_SIZE, batchesOf, verifySeed } from "@/data/countrySeed";
+import type { ExistingCountries, VerifyReport } from "@/data/countrySeed";
 import type { CountryRecord } from "@/domain/ports";
-import { COLLECTIONS } from "./paths";
-import { countryRecordFromDoc } from "./documents";
+import { COLLECTIONS } from "@/data/firestore/paths";
+import { countryRecordFromDoc } from "@/data/firestore/documents";
 
 export interface BatchProgress {
   /** 1-based number of the batch just finished. */
@@ -15,7 +14,9 @@ export interface BatchProgress {
 }
 
 /**
- * Writes the static country list. It touches ONE collection, `countries`, and nothing else: it builds every
+ * Writes the static country list (and, with --prune, deletes extra documents). It lives in scripts/, not in src/,
+ * because the app itself must never contain a way to delete anything.
+ * It touches ONE collection, `countries`, and nothing else: it builds every
  * document reference itself from a country code, and refuses anything that is not a plain code, so it cannot
  * be pointed at another collection. Give it the Firestore object; building it connects to nothing.
  * Reading is done by `FirestoreCountryRepository`; this class is the only thing that writes countries.

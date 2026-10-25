@@ -109,9 +109,11 @@ describe("architecture: only the data layer touches Firestore", () => {
   });
 });
 
-describe("architecture: the country seeder stays inside the countries collection", () => {
+describe("architecture: the country seeder (now in scripts/lib) stays inside the countries collection", () => {
+  const SEEDER = `${SRC}/../scripts/lib/FirestoreCountrySeeder.mts`;
+
   it("names no collection except countries, and builds every reference from a plain code", () => {
-    const code = withoutComments(read(`${SRC}/data/firestore/FirestoreCountrySeeder.ts`));
+    const code = withoutComments(read(SEEDER));
     const used = [...code.matchAll(/COLLECTIONS\.(\w+)/g)].map((m) => m[1]);
     expect(used.length).toBeGreaterThan(0);
     expect(new Set(used)).toEqual(new Set(["countries"]));
@@ -120,27 +122,33 @@ describe("architecture: the country seeder stays inside the countries collection
   });
 
   it("uses the database object in exactly two ways: to open the countries collection, and to start a batch", () => {
-    const code = withoutComments(read(`${SRC}/data/firestore/FirestoreCountrySeeder.ts`));
+    const code = withoutComments(read(SEEDER));
     const uses = [...code.matchAll(/this\.db\.(\w+)\(([^)]*)\)/g)].map((m) => `${m[1]}(${m[2].trim()})`);
     expect(uses.length).toBeGreaterThan(0);
     for (const use of uses) expect(["collection(COLLECTIONS.countries)", "batch()"], use).toContain(use);
   });
 });
 
-describe("architecture: the app contains no way to delete a game or plant an event", () => {
+describe("architecture: the app contains no way to delete anything or to plant an event", () => {
   const SUPPORT = `${SRC}/../scripts/lib/smokeSupport.mts`;
 
   it("nothing under src/ imports anything from scripts/, or mentions the smoke-test support", () => {
     for (const file of all) {
       const source = read(file);
-      for (const specifier of importsOf(source)) expect(specifier, `${rel(file)} imports ${specifier}`).not.toMatch(/scripts\/|smokeSupport/);
-      expect(source, rel(file)).not.toMatch(/SmokeSupport|smoke-test-do-not-use|SMOKE_OWNER/);
+      for (const specifier of importsOf(source)) expect(specifier, `${rel(file)} imports ${specifier}`).not.toMatch(/scripts\/|smokeSupport|FirestoreCountrySeeder/);
+      expect(source, rel(file)).not.toMatch(/SmokeSupport|FirestoreCountrySeeder|smoke-test-do-not-use|SMOKE_OWNER/);
     }
   });
 
-  it("the only code in src/ that deletes anything is the country seeder's --prune (countries only)", () => {
-    const deleting = all.filter((f) => /recursiveDelete|batch\.delete\(|\.delete\(\)|deleteDoc/.test(withoutComments(read(f))));
-    expect(names(deleting)).toEqual(["data/firestore/FirestoreCountrySeeder.ts"]);
+  it("NO code in src/ can delete anything: zero delete paths, not even for countries", () => {
+    const deleting = all.filter((f) => /recursiveDelete|\.delete\(|deleteDoc|deleteField|FieldValue\.delete/.test(withoutComments(read(f))));
+    expect(names(deleting)).toEqual([]);
+  });
+
+  it("the tools that do delete live in scripts/lib, each guarded to its own collection or owner", () => {
+    const seeder = withoutComments(read(`${SRC}/../scripts/lib/FirestoreCountrySeeder.mts`));
+    expect(seeder).toMatch(/batch\.delete\(this\.countries\.doc\(id\)\)/);
+    expect(withoutComments(read(SUPPORT))).toMatch(/batch\.delete\(/);
   });
 
   it("the smoke support refuses first: both of its writing methods begin by checking the game's owner", () => {

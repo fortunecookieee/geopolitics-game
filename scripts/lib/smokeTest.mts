@@ -221,7 +221,7 @@ async function run(deps: SmokeDeps, target: ScriptTarget): Promise<number> {
     let list = await repos.countries.list();
     let note = "";
     if (target.kind === "emulator" && list.length === 0) {
-      const { FirestoreCountrySeeder } = await import("@/data/firestore/FirestoreCountrySeeder");
+      const { FirestoreCountrySeeder } = await import("./FirestoreCountrySeeder.mts");
       await new FirestoreCountrySeeder(target.db).write(records);
       list = await repos.countries.list();
       note = ", emulator only: seeded them first";
