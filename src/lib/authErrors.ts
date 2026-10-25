@@ -12,6 +12,7 @@ export class AuthFlowError extends Error {
 }
 
 export const WRONG_LOGIN_MESSAGE = "Email or password is incorrect.";
+export const TOO_SLOW_MESSAGE = "This is taking too long. Check your connection and try again.";
 export const GENERIC_AUTH_MESSAGE = "Something went wrong. Please try again.";
 
 const MESSAGES: Record<string, string> = {

@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { friendlyAuthMessage } from "@/lib/authErrors";
 import { firstErrorPerField, logInSchema } from "@/lib/authSchemas";
 import { safeNextPath } from "@/lib/safeRedirect";
 import { useAuth } from "./AuthProvider";
 import { Field } from "./FormParts";
+import { useFormSession } from "./useFormSession";
 
 type Values = { email: string; password: string };
 
@@ -25,6 +25,21 @@ export function LogInForm() {
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const triedOnce = useRef(false);
+
+  const submit = useFormSession(
+    () => {
+      setValues({ email: "", password: "" });
+      setErrors({});
+      setFormError(null);
+      setPending(false);
+      setShowPassword(false);
+      triedOnce.current = false;
+    },
+    (message) => {
+      setFormError(message);
+      setPending(false);
+    },
+  );
 
   function check(candidate: Values): Record<string, string> {
     const parsed = logInSchema.safeParse(candidate);
@@ -55,13 +70,7 @@ export function LogInForm() {
     }
 
     setPending(true);
-    try {
-      await getService().logIn(parsed.data);
-      router.replace(next);
-    } catch (error) {
-      setFormError(friendlyAuthMessage(error));
-      setPending(false);
-    }
+    await submit(() => getService().logIn(parsed.data), () => router.replace(next));
   }
 
   return (

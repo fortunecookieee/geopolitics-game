@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { friendlyAuthMessage } from "@/lib/authErrors";
 import { DISPLAY_NAME_MAX, PASSWORD_MIN, PUBLIC_NAME_NOTICE, firstErrorPerField, signUpFormSchema } from "@/lib/authSchemas";
 import { safeNextPath } from "@/lib/safeRedirect";
 import { useAuth } from "./AuthProvider";
 import { Field } from "./FormParts";
+import { useFormSession } from "./useFormSession";
 
 type Values = { displayName: string; email: string; password: string; confirmPassword: string };
 const ORDER: (keyof Values)[] = ["displayName", "email", "password", "confirmPassword"];
@@ -26,6 +26,21 @@ export function SignUpForm() {
   const [pending, setPending] = useState(false);
   const [showPasswords, setShowPasswords] = useState(false);
   const triedOnce = useRef(false);
+
+  const submit = useFormSession(
+    () => {
+      setValues({ displayName: "", email: "", password: "", confirmPassword: "" });
+      setErrors({});
+      setFormError(null);
+      setPending(false);
+      setShowPasswords(false);
+      triedOnce.current = false;
+    },
+    (message) => {
+      setFormError(message);
+      setPending(false);
+    },
+  );
 
   function check(candidate: Values): Record<string, string> {
     const parsed = signUpFormSchema.safeParse(candidate);
@@ -56,14 +71,8 @@ export function SignUpForm() {
     }
 
     setPending(true);
-    try {
-      const { displayName, email, password } = parsed.data; // the checked, trimmed values
-      await getService().signUp({ displayName, email, password });
-      router.replace(next);
-    } catch (error) {
-      setFormError(friendlyAuthMessage(error));
-      setPending(false);
-    }
+    const { displayName, email, password } = parsed.data; // the checked, trimmed values
+    await submit(() => getService().signUp({ displayName, email, password }), () => router.replace(next));
   }
 
   const toggle = (
