@@ -5,6 +5,7 @@ import { SeededRandomSource } from "@/domain/random";
 import { TokenRejectedError, type TokenVerifier } from "@/lib/tokenVerifier";
 import { AuthGuard } from "@/services/AuthGuard";
 import { GameService } from "@/services/GameService";
+import { PassiveNpcStrategy } from "@/domain/NpcStrategy";
 import { NpcTurnService } from "@/services/NpcTurnService";
 import { TurnMechanics } from "@/services/TurnMechanics";
 import { BattleEngine } from "@/domain/BattleEngine";
@@ -48,6 +49,8 @@ export interface ApiOptions {
   /** Replaces the dice (to rig a battle). */
   dice?: DiceRoller;
   strategy?: NpcStrategy;
+  /** Use the real NPC brain (built from each game's saved profile). Without it, the scripted do-nothing NPC plays, so older tests stay predictable. */
+  realNpc?: boolean;
   now?: () => number;
   budgetMs?: number;
   /** Share a store with an earlier API, as if the server had restarted and the browser reopened. */
@@ -60,7 +63,7 @@ export function buildApi(options: ApiOptions = {}): Api {
   const events = new InMemoryEventRepository(store);
   const countries = new InMemoryCountryRepository(loadCountryRecords());
   const mechanics = new TurnMechanics(new BattleEngine(options.dice ?? new DiceRoller(new SeededRandomSource(99))));
-  const npc = new NpcTurnService({ games, events, mechanics, strategy: options.strategy, now: options.now, budgetMs: options.budgetMs });
+  const npc = new NpcTurnService({ games, events, mechanics, strategy: options.strategy ?? (options.realNpc ? undefined : new PassiveNpcStrategy()), now: options.now, budgetMs: options.budgetMs });
   const game = new GameService({ games, events, countries, random: new SeededRandomSource(options.seed ?? 1), mechanics, npc });
   return { store, games, events, services: { game }, guard: new AuthGuard(verifier) };
 }

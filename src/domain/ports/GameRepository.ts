@@ -1,12 +1,15 @@
 import type { Game } from "../Game";
 import type { GameListItem, GameRecord, GameResult, NewEvent, StoredEvent } from "./records";
 import type { ListGamesOptions } from "./listQuery";
+import type { NpcSetup } from "../npcSettings";
 
 export interface CreateGameInput {
   ownerUid: string;
   ownerName: string;
   /** A brand-new game: the human owns exactly one country. */
   game: Game;
+  /** Difficulty and NPC profiles. If left out, every NPC is balanced and the difficulty is normal. */
+  npc?: NpcSetup;
   /** Written in the same step as the game. The first must be of type `game_created`. At most MAX_EVENTS_PER_SAVE. */
   initialEvents: NewEvent[];
 }

@@ -1,5 +1,6 @@
 import { Game } from "../Game";
 import { GameRuleError, InvalidGameDataError } from "../errors";
+import { DEFAULT_NPC_DIFFICULTY, DEFAULT_NPC_PROFILE, type NpcProfileName, type NpcSetup } from "../npcSettings";
 import type { GameCreationFacts, GameListItem, GameLiveFacts, GameRecord, GameResult } from "./records";
 
 // The ONE place that derives the extra fields from a game. Both the Firestore and the in-memory
@@ -38,15 +39,24 @@ export interface NewRecordInput {
   game: Game;
   eventCount: number;
   now: Date;
+  npc?: NpcSetup;
+}
+
+/** Balanced / normal for every NPC: used when a game is created without an explicit setup. */
+export function defaultNpcSetup(game: Game): NpcSetup {
+  const profiles: Record<string, NpcProfileName> = {};
+  for (const p of game.players()) if (!p.isHuman) profiles[p.id] = DEFAULT_NPC_PROFILE;
+  return { difficulty: DEFAULT_NPC_DIFFICULTY, profiles };
 }
 
 /** The record for a brand-new game: revision 1, with `eventCount` events already written. */
-export function newGameRecord({ id, ownerUid, ownerName, game, eventCount, now }: NewRecordInput): GameRecord {
+export function newGameRecord({ id, ownerUid, ownerName, game, eventCount, now, npc }: NewRecordInput): GameRecord {
   return {
     id,
     ownerUid,
     ownerName,
     snapshot: game.snapshot(),
+    npc: structuredClone(npc ?? defaultNpcSetup(game)),
     ...creationFacts(game),
     ...liveFacts(game),
     result: null,

@@ -29,6 +29,7 @@ import type {
   TransferInput,
 } from "./moveSchemas";
 import { buildGameResult } from "./gameResult";
+import { assignProfiles, DEFAULT_NPC_DIFFICULTY, type NpcSetup } from "@/domain/npcSettings";
 import { NpcTurnService } from "./NpcTurnService";
 import { TurnMechanics } from "./TurnMechanics";
 
@@ -45,7 +46,7 @@ export interface GameServiceDeps {
   /** Chooses the other nine countries, the seats and the first player. Never stored. */
   random?: RandomSource;
   mechanics?: TurnMechanics;
-  /** Plays the NPCs' turns. Defaults to the stand-in NPC until Phase 6 supplies the real strategy. */
+  /** Plays the NPCs' turns. Defaults to the real NPC strategy, built per NPC from the profile saved with the game. */
   npc?: NpcTurnService;
 }
 
@@ -97,11 +98,16 @@ export class GameService {
       country: { code: country.code, name: country.name, soldierValue: country.soldierValue },
     }));
     const game = Game.create(setups, this.random);
+    const npc: NpcSetup = {
+      difficulty: input.difficulty ?? DEFAULT_NPC_DIFFICULTY,
+      profiles: assignProfiles(setups.filter((x) => !x.isHuman).map((x) => x.id), this.random),
+    };
 
     const saved = await this.games.create({
       ownerUid: user.uid,
       ownerName: user.displayName,
       game,
+      npc,
       initialEvents: [this.gameCreatedEvent(game, seated), this.mechanics.turnStarted(game)],
     });
     const created = this.outcome(saved.record, game, saved.events.map(toPublicEvent));

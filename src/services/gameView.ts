@@ -1,6 +1,7 @@
 import { Game } from "@/domain/Game";
 import type { CountryView, PlayerView } from "@/domain/Game";
 import type { AttackPair } from "@/domain/Game";
+import type { NpcSetup } from "@/domain/npcSettings";
 import type { GameListItem, GameRecord, GameResult, StoredEvent } from "@/domain/ports";
 
 // What the API sends to browsers. All of it is public (anyone with the link may see a game), and none of it contains
@@ -25,6 +26,8 @@ export interface GameView {
   conquestPending: boolean;
   players: PlayerView[];
   countries: CountryView[];
+  /** The difficulty and each NPC's profile (public); null for a game saved before profiles existed. */
+  npc: NpcSetup | null;
   /** The number every move must send back, so a stale or repeated request is refused. */
   revision: number;
   lastSeq: number;
@@ -49,6 +52,7 @@ export function buildGameView(record: GameRecord, game: Game = Game.fromSnapshot
     conquestPending: game.pendingConquest !== null,
     players: game.players(),
     countries: game.countries(),
+    npc: record.npc ?? null,
     revision: record.revision,
     lastSeq: record.lastSeq,
     createdAt: record.createdAt.toISOString(),

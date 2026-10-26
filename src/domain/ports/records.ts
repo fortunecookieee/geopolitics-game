@@ -1,4 +1,5 @@
 import type { GameSnapshot, GameStatus } from "../Game";
+import type { NpcSetup } from "../npcSettings";
 
 // ---------------------------------------------------------------- limits (named so they can be found and changed)
 
@@ -105,6 +106,11 @@ export interface GameRecord extends GameCreationFacts, GameLiveFacts {
   ownerUid: string;
   ownerName: string;
   snapshot: GameSnapshot;
+  /**
+   * The difficulty and each NPC's profile, chosen when the game was created and never changed. Public like the rest of
+   * the game. Missing on games saved before NPC profiles existed (they play as balanced / normal).
+   */
+  npc?: NpcSetup;
   /** Null while the game is in progress; written in the same save that ends it, and never changed after. */
   result: GameResult | null;
   /** Sequence number of the newest event. */

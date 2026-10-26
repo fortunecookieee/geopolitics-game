@@ -3,6 +3,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import type { DocumentData } from "firebase-admin/firestore";
 import { z } from "zod";
 import { InvalidGameDataError } from "@/domain/errors";
+import { NPC_DIFFICULTY_NAMES, NPC_PROFILE_NAMES } from "@/domain/npcSettings";
 import { EVENT_TYPES } from "@/domain/ports";
 import type { CountryRecord, GameRecord, StoredEvent } from "@/domain/ports";
 import type { GameSnapshot } from "@/domain/Game";
@@ -14,6 +15,12 @@ const timestamp = z.instanceof(Timestamp).transform((t) => t.toDate());
 
 const gameDocSchema = z.object({
   snapshot: z.custom<GameSnapshot>((v) => typeof v === "object" && v !== null && !Array.isArray(v), "must be a map"),
+  npc: z
+    .object({
+      difficulty: z.enum(NPC_DIFFICULTY_NAMES),
+      profiles: z.record(z.string().min(1), z.enum(NPC_PROFILE_NAMES)),
+    })
+    .optional(), // games written before NPC profiles existed have none
   ownerUid: z.string().min(1),
   ownerName: z.string().min(1),
   humanPlayerId: z.string().min(1),

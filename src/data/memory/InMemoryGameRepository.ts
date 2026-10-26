@@ -63,6 +63,7 @@ export class InMemoryGameRepository implements GameRepository {
       ownerUid: input.ownerUid,
       ownerName: input.ownerName,
       game: input.game,
+      npc: input.npc,
       eventCount: input.initialEvents.length,
       now,
     });

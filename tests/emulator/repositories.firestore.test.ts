@@ -74,7 +74,7 @@ describe("what is really stored in Firestore", () => {
     const doc = (await db.collection("games").doc(record.id).get()).data()!;
     expect(Object.keys(doc).sort()).toEqual(
       [
-        "countryNames", "createdAt", "currentPlayerId", "humanCountryCode", "humanCountryName", "humanPlayerId",
+        "countryNames", "createdAt", "currentPlayerId", "humanCountryCode", "humanCountryName", "humanPlayerId", "npc",
         "lastSeq", "ownerName", "ownerUid", "result", "revision", "round", "snapshot", "status", "updatedAt", "winnerId",
       ].sort(),
     );
