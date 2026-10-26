@@ -1,3 +1,5 @@
+import { deleteApp as deleteAdminApp, initializeApp as initializeAdminApp } from "firebase-admin/app";
+import { getAuth as getAdminAuth, type Auth as AdminAuth } from "firebase-admin/auth";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
 
@@ -76,4 +78,20 @@ export async function createEmulatorAuth(): Promise<EmulatorAuth> {
     },
     close: () => deleteApp(app),
   };
+}
+
+export interface EmulatorAdminAuth {
+  auth: AdminAuth;
+  projectId: string;
+  close(): Promise<void>;
+}
+
+/**
+ * The server's side (the Admin SDK), pointed at the local Auth emulator only. Same guards as above, and it uses no
+ * service-account key: with FIREBASE_AUTH_EMULATOR_HOST set the Admin SDK talks to the emulator and needs none.
+ */
+export async function createEmulatorAdminAuth(): Promise<EmulatorAdminAuth> {
+  const { projectId } = await requireAuthEmulator();
+  const app = initializeAdminApp({ projectId }, `admin-emulator-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  return { auth: getAdminAuth(app), projectId, close: () => deleteAdminApp(app) };
 }
