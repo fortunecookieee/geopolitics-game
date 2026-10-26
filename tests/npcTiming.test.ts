@@ -39,8 +39,8 @@ describe("how long one NPC turn takes (planning, the dice estimates and the figh
   });
 
   it("the worst case (5 v 5 countries, 25 attack choices, 300 soldiers each, hardest level) stays far inside the budget", () => {
-    const rows = NPC_PROFILE_NAMES.map((p) => `${p}: ${timeOneTurn(300, p, "hard").toFixed(0)} ms`);
-    console.info(`worst case, one NPC turn (budget ${NPC_TIME_BUDGET_MS} ms) -> ${rows.join(", ")}`);
-    for (const p of NPC_PROFILE_NAMES) expect(timeOneTurn(300, p, "hard")).toBeLessThan(NPC_TIME_BUDGET_MS / 4);
+    const times = NPC_PROFILE_NAMES.map((p) => [p, timeOneTurn(300, p, "hard")] as const);
+    console.info(`worst case, one NPC turn (budget ${NPC_TIME_BUDGET_MS} ms) -> ${times.map(([p, ms]) => `${p}: ${ms.toFixed(0)} ms`).join(", ")}`);
+    for (const [, ms] of times) expect(ms).toBeLessThan(NPC_TIME_BUDGET_MS / 4);
   });
 });

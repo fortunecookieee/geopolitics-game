@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:strength": "vitest run --config vitest.strength.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "check-env": "node --env-file-if-exists=.env.local scripts/check-env.mts",

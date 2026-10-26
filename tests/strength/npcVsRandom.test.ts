@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildNpcSettings, NPC_DIFFICULTY_NAMES, NPC_PROFILE_NAMES } from "@/domain/npcSettings";
 import { ScoringNpcStrategy } from "@/domain/NpcStrategy";
-import { duelAgainstRandomBot } from "./helpers/npcSimulation";
+import { duelAgainstRandomBot } from "../helpers/npcSimulation";
 
 // Task 6.6: the real NPC beats a random-move bot. Each of the 200 games is a contest (see `duelAgainstRandomBot`): the
 // strategy and a random-move bot sit in two different seats, the other eight seats are passive, and the game runs through

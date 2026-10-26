@@ -39,6 +39,11 @@ export class StandInPlayer {
     return this.expectedSoldiers;
   }
 
+  /** Lets the simulation tell the player about soldiers added or removed by someone else's turn (an NPC). */
+  adjustExpected(change: number): void {
+    this.expectedSoldiers += change;
+  }
+
   /** Plays one whole turn for whoever's turn it is, ending with a skip. */
   playTurn(game: Game): void {
     const me = game.currentPlayerId;

@@ -6,6 +6,10 @@ You pick a country, nine others are chosen at random, and you play against NPC o
 > **Work in progress.** The full README (how to run, environment variables, architecture, test account,
 > assumptions, the bonus feature) is written in task 11.1. This page currently records the data credits.
 
+## The NPC brain
+
+NPC profiles (aggressive, defensive, balanced) and difficulty levels (easy, normal, hard) are part of the NPC brain: each is a named set of numbers in `src/domain/npcSettings.ts`. The player picks the difficulty when starting a game, each NPC is given a random profile, and both are saved with the game. `npm test` is the fast run; `npm run test:strength` runs the slow NPC strength simulations.
+
 ## Data sources and credits
 
 - **Population figures:** [Worldometers, "Population by Country (2026)"](https://www.worldometers.info/world-population/population-by-country/),
