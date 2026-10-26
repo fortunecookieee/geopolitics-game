@@ -30,6 +30,7 @@ import type {
 } from "./moveSchemas";
 import { buildGameResult } from "./gameResult";
 import { assignProfiles, DEFAULT_NPC_DIFFICULTY, type NpcSetup } from "@/domain/npcSettings";
+import { NO_COMMENTARY, prepareSafely, type CommentaryHook } from "./CommentaryHook";
 import { NpcTurnService } from "./NpcTurnService";
 import { TurnMechanics } from "./TurnMechanics";
 
@@ -48,6 +49,8 @@ export interface GameServiceDeps {
   mechanics?: TurnMechanics;
   /** Plays the NPCs' turns. Defaults to the real NPC strategy, built per NPC from the profile saved with the game. */
   npc?: NpcTurnService;
+  /** Plans the AI commentary for each saved move. Left out: no commentary (older tests). */
+  commentary?: CommentaryHook;
 }
 
 /** What every move answers with. */
@@ -67,6 +70,7 @@ export class GameService {
   private readonly random: RandomSource;
   protected readonly mechanics: TurnMechanics;
   private readonly npc: NpcTurnService;
+  private readonly commentary: CommentaryHook;
 
   constructor(deps: GameServiceDeps) {
     this.games = deps.games;
@@ -74,7 +78,8 @@ export class GameService {
     this.countries = deps.countries;
     this.random = deps.random ?? new MathRandomSource();
     this.mechanics = deps.mechanics ?? new TurnMechanics();
-    this.npc = deps.npc ?? new NpcTurnService({ games: deps.games, events: deps.events, mechanics: this.mechanics });
+    this.commentary = deps.commentary ?? NO_COMMENTARY;
+    this.npc = deps.npc ?? new NpcTurnService({ games: deps.games, events: deps.events, mechanics: this.mechanics, commentary: this.commentary });
   }
 
   // ------------------------------------------------------------------ 5.1 create
@@ -228,8 +233,17 @@ export class GameService {
   /** Saves the move and its events in one step, from the revision this request loaded. */
   protected async commit(record: GameRecord, game: Game, events: NewEvent[]): Promise<MoveOutcome> {
     const result = game.isOver ? await this.resultFor(record, game, events) : undefined;
+    const commentary = prepareSafely(this.commentary, record, game, events);
     try {
-      const saved = await this.games.save({ gameId: record.id, expectedRevision: record.revision, game, newEvents: events, result });
+      const saved = await this.games.save({
+        gameId: record.id,
+        expectedRevision: record.revision,
+        game,
+        newEvents: events,
+        result,
+        aiCommentaryCalls: commentary.aiCalls,
+      });
+      commentary.schedule(saved.events); // after the save only: a refused move gets no commentary
       return this.outcome(saved.record, game, saved.events.map(toPublicEvent));
     } catch (error) {
       if (error instanceof GameConflictError) throw new StaleRevisionError(error.actualRevision);

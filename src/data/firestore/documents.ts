@@ -4,7 +4,7 @@ import type { DocumentData } from "firebase-admin/firestore";
 import { z } from "zod";
 import { InvalidGameDataError } from "@/domain/errors";
 import { NPC_DIFFICULTY_NAMES, NPC_PROFILE_NAMES } from "@/domain/npcSettings";
-import { EVENT_TYPES } from "@/domain/ports";
+import { COMMENTARY_SOURCES, EVENT_TYPES } from "@/domain/ports";
 import type { CountryRecord, GameRecord, StoredEvent } from "@/domain/ports";
 import type { GameSnapshot } from "@/domain/Game";
 
@@ -43,6 +43,7 @@ const gameDocSchema = z.object({
     .nullable()
     .default(null), // games written before the summary existed have none
   lastSeq: z.number().int().min(0),
+  aiCommentaryCalls: z.number().int().min(0).default(0), // games written before commentary existed have none
   revision: z.number().int().min(1),
   createdAt: timestamp,
   updatedAt: timestamp,
@@ -56,6 +57,7 @@ const eventDocSchema = z.object({
   payload: z.record(z.string(), z.unknown()),
   reason: z.string().optional(),
   commentary: z.string().optional(),
+  commentarySource: z.enum(COMMENTARY_SOURCES).optional(),
   createdAt: timestamp,
 });
 
@@ -110,6 +112,7 @@ export function storedEventFromDoc(gameId: string, docId: string, data: Document
   };
   if (parsed.reason !== undefined) event.reason = parsed.reason;
   if (parsed.commentary !== undefined) event.commentary = parsed.commentary;
+  if (parsed.commentarySource !== undefined) event.commentarySource = parsed.commentarySource;
   return event;
 }
 

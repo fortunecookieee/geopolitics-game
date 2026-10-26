@@ -3,8 +3,9 @@ import {
   EventNotFoundError,
   MAX_EVENT_PAGE_SIZE,
   validateCommentary,
+  validateCommentarySource,
 } from "@/domain/ports";
-import type { EventPage, EventRepository, StoredEvent } from "@/domain/ports";
+import type { CommentarySource, EventPage, EventRepository, StoredEvent } from "@/domain/ports";
 import type { InMemoryStore } from "./InMemoryStore";
 
 export class InMemoryEventRepository implements EventRepository {
@@ -27,12 +28,14 @@ export class InMemoryEventRepository implements EventRepository {
     return event ? structuredClone(event) : null;
   }
 
-  async attachCommentary(gameId: string, seq: number, text: string): Promise<boolean> {
+  async attachCommentary(gameId: string, seq: number, text: string, source: CommentarySource): Promise<boolean> {
     const event = this.store.events.get(gameId)?.get(seq);
     if (!event) throw new EventNotFoundError(gameId, seq);
     const commentary = validateCommentary(text);
+    const commentarySource = validateCommentarySource(source);
     if (event.commentary !== undefined) return false;
-    event.commentary = commentary; // only this event; the game record is not touched
+    event.commentary = commentary;
+    event.commentarySource = commentarySource; // only this event; the game record is not touched
     return true;
   }
 }

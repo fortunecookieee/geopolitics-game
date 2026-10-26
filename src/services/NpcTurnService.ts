@@ -6,6 +6,7 @@ import { GameConflictError } from "@/domain/ports";
 import type { EventRepository, GameRecord, GameRepository, StoredEvent } from "@/domain/ports";
 import { buildGameResult } from "./gameResult";
 import { NPC_TIME_BUDGET_MS } from "./limits";
+import { NO_COMMENTARY, prepareSafely, type CommentaryHook } from "./CommentaryHook";
 import { NpcTurnPlayer } from "./NpcTurnPlayer";
 import { TurnMechanics } from "./TurnMechanics";
 
@@ -38,6 +39,8 @@ export interface NpcTurnServiceDeps {
   /** Milliseconds; tests pass a fake clock. */
   now?: () => number;
   budgetMs?: number;
+  /** Plans the AI commentary for each NPC turn. Left out: no commentary. */
+  commentary?: CommentaryHook;
 }
 
 export class NpcTurnService {
@@ -48,6 +51,7 @@ export class NpcTurnService {
   private readonly player: NpcTurnPlayer;
   private readonly now: () => number;
   private readonly budgetMs: number;
+  private readonly commentary: CommentaryHook;
 
   constructor(deps: NpcTurnServiceDeps) {
     this.games = deps.games;
@@ -57,6 +61,7 @@ export class NpcTurnService {
     this.player = new NpcTurnPlayer(deps.mechanics ?? new TurnMechanics());
     this.now = deps.now ?? (() => Date.now());
     this.budgetMs = deps.budgetMs ?? NPC_TIME_BUDGET_MS;
+    this.commentary = deps.commentary ?? NO_COMMENTARY;
   }
 
   /** Plays NPC turns starting from `start` (a record that was just loaded or saved). */
@@ -73,7 +78,16 @@ export class NpcTurnService {
       const turn = this.player.play(game, strategy);
       try {
         const result = turn.game.isOver ? await buildGameResult(this.eventRepo, record, turn.game, turn.events) : undefined;
-        const saved = await this.games.save({ gameId: record.id, expectedRevision: record.revision, game: turn.game, newEvents: turn.events, result });
+        const commentary = prepareSafely(this.commentary, record, turn.game, turn.events);
+        const saved = await this.games.save({
+          gameId: record.id,
+          expectedRevision: record.revision,
+          game: turn.game,
+          newEvents: turn.events,
+          result,
+          aiCommentaryCalls: commentary.aiCalls,
+        });
+        commentary.schedule(saved.events);
         record = saved.record;
         game = turn.game;
         events.push(...saved.events);

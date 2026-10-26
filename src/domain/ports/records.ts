@@ -35,6 +35,10 @@ export const EVENT_TYPES = [
 
 export type EventType = (typeof EVENT_TYPES)[number];
 
+/** Who wrote an event's commentary: the AI model, or the built-in template commentator. */
+export const COMMENTARY_SOURCES = ["ai", "template"] as const;
+export type CommentarySource = (typeof COMMENTARY_SOURCES)[number];
+
 /** An event as the service describes it. The repository numbers it and stamps the time. */
 export interface NewEvent {
   type: EventType;
@@ -49,8 +53,10 @@ export interface NewEvent {
 export interface StoredEvent extends NewEvent {
   /** 1, 2, 3, ... with no gaps. */
   seq: number;
-  /** Added later by `EventRepository.attachCommentary`. */
+  /** Added later by `EventRepository.attachCommentary`, together with `commentarySource`. */
   commentary?: string;
+  /** Who wrote `commentary`. Present exactly when `commentary` is. */
+  commentarySource?: CommentarySource;
   createdAt: Date;
 }
 
@@ -115,6 +121,11 @@ export interface GameRecord extends GameCreationFacts, GameLiveFacts {
   result: GameResult | null;
   /** Sequence number of the newest event. */
   lastSeq: number;
+  /**
+   * How many Gemini calls this game has been given so far (planned in the same save as the move, so no events are read
+   * to count). Capped by MAX_AI_CALLS_PER_GAME. Games saved before commentary existed read as 0.
+   */
+  aiCommentaryCalls: number;
   /** Starts at 1 and goes up by 1 on every save. Used to refuse two moves that race each other. */
   revision: number;
   createdAt: Date;

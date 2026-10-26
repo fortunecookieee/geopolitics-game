@@ -63,6 +63,7 @@ Document ID: **Firestore's own random auto-id** (a 20-character id made by `coll
 | `round`, `currentPlayerId`, `winnerId` | number, string, string or null | Copies from the snapshot, for list screens. |
 | `result` | map or null | **The result summary.** `null` while the game is in progress; written in the very same save that ends the game, and never changed after. See "The result summary" below. |
 | `lastSeq` | number | Sequence number of the newest event. Starts at 0. Used to number the next events and to detect clashes. |
+| `aiCommentaryCalls` | number | **How many Gemini calls this game has been given so far.** Starts at 0, and is increased in the same transaction as the move that plans the calls, so no events are read to count. Capped at 60 (15 of them kept for conquests, eliminations and the end of the game). Games saved before commentary existed have no such field and read as 0. See "Commentary is added later" below. |
 | `revision` | number | **Starts at 1** and goes up by 1 on every save. Used to refuse two moves that race each other. |
 | `createdAt`, `updatedAt` | timestamp | Set by our server's clock (a clock that tests can replace), stored as Firestore timestamps. |
 
@@ -95,7 +96,8 @@ Document ID: the sequence number written with leading zeros, e.g. `000001`, `000
 | `actorId` | string or null | The player who acted. |
 | `payload` | map | The details for that type, including the soldier counts **after** the event for every country it touched, so the screen can replay without knowing the rules. |
 | `reason` | string, optional | For NPC decisions: the one-sentence justification shown to the player. |
-| `commentary` | string, optional | The AI commentator's 1 to 2 sentences for battle events. |
+| `commentary` | string, optional | The commentator's 1 to 2 sentences (plain text, at most 300 characters kept; 600 is the stored limit). Added after the move, once. |
+| `commentarySource` | `"ai"` or `"template"`, optional | **Who wrote `commentary`**: `ai` is text written by the Gemini model, `template` is a sentence built by our own rules (used when a cap was reached, Gemini was slow or failed, or there is no key). Present exactly when `commentary` is, and written in the same update. |
 | `createdAt` | timestamp | Set by our server's clock, stored as a Firestore timestamp. |
 
 Event types (first draft):
@@ -125,7 +127,7 @@ What the server writes today (tasks 5.1 to 5.8). Every payload holds game-intern
 | `transfer` | the player | `from`, `to`, `count`, `fromSoldiersAfter`, `toSoldiersAfter` |
 | `npc_decision` | the NPC | `playerId`, `playerName`, `reinforcements`, `transfers`, `attack`; the one-sentence justification is in `reason` |
 | `attack_started` | the player | `attackerCode/Name`, `defenderCode/Name`, `defenderOwnerId`, `attackerSoldiers`, `defenderSoldiers` |
-| `battle_round` | the player | `attackerDice`, `defenderDice`, `pairings` (die vs die by position, winner), `attackerLosses`, `defenderLosses`, `attackerSoldiersAfter`, `defenderSoldiersAfter`, `outcome` (`continue` / `conquered` / `failed`) |
+| `battle_round` | the player | `attackerCode`, `defenderCode`, `defenderOwnerId`, `attackerDice`, `defenderDice`, `pairings` (die vs die by position, winner), `attackerLosses`, `defenderLosses`, `attackerSoldiersAfter`, `defenderSoldiersAfter`, `outcome` (`continue` / `conquered` / `failed`) |
 | `attack_stopped` | the player | `attackerCode`, `defenderCode`, `reason` (`stopped` / `failed`) |
 | `conquest` | the player | `attackerCode`, `defenderCode`, `defenderName`, `newOwnerId`, `bonusSoldiers`, `extraMoved`, `attackerSoldiersAfter`, `conqueredSoldiersAfter` |
 | `player_eliminated` | the conqueror | `playerId`, `playerName`, `byPlayerId` |
@@ -140,12 +142,26 @@ Events are never edited and never added except through `GameRepository.create` a
 
 The AI commentary (Phase 7) takes a second or more to write, so it is **not** part of the save described in section 5.
 
-1. The move is saved first, in its transaction, with the new events but **no** `commentary` field. The game and its players never wait for the AI.
-2. After the response has been sent, the server asks the commentator for each new battle event (Gemini, with a time limit). If the AI is slow or fails, a template sentence is used instead. (The mechanism for running work after the response, for example Next.js `after()`, is confirmed in Phase 7.)
-3. The result is written onto that one event with a small update to **only** its `commentary` field. Each event is updated once; an event that already has commentary is never regenerated.
-4. Screens that are open receive the change through the same live listener as new events, so the text appears a moment after the dice. A screen that finds an event without commentary simply shows the dice and result and fills the text in when it arrives (replay of an old game finds it already there).
+1. **Before the save**, a pure planner (`CommentaryPlanner`) looks at the move's new events and decides which get a line and whether each line is `ai` or `template`. It uses the game's `aiCommentaryCalls` and the caps below. The number of `ai` lines is added to `aiCommentaryCalls` **in the same transaction as the move**, so the cap needs no reads of events and two racing moves cannot both spend the same calls (the loser's save is refused with the rest of its move).
+2. The move is saved with its new events and **no** `commentary` field. The game and its players never wait for the AI.
+3. **After the response has been sent** (Next.js `after()` in the route handler), `CommentaryService` writes each line: for an `ai` line it calls Gemini (server only, 4 second limit, at most 10 calls a minute per server instance), cleans the answer to plain text (no tags, links or markdown; 2 sentences, 300 characters), and on a timeout, an error, an empty answer or the per-minute limit it uses a template sentence instead. A job stops asking Gemini after 40 seconds.
+4. The text and its `commentarySource` are written onto that one event with a small update to **only** those two fields. Each event is updated once; an event that already has commentary is never regenerated.
+5. Screens that are open receive the change through the same live listener as new events, so the text appears a moment after the dice. A screen that finds an event without commentary simply shows the dice and result and fills the text in when it arrives (replay of an old game finds it already there).
 
-If step 2 or 3 fails, the game is unaffected: the event just has no commentary (or a template line).
+If step 3 or 4 fails, the game is unaffected: the event just has no commentary yet. A planned `ai` call that ends up as a template line still counts against the game's allowance (the counter is an upper bound on calls made).
+
+Which events get a line:
+
+| Event | Line | Draws on |
+|---|---|---|
+| `battle_round` where the human attacks or is attacked | one per dice round | routine allowance (45 of the 60) |
+| `attack_stopped` (any attack that was stopped or failed) | one line for the whole attack, with totals when the attack is in the same save (every NPC attack is) | routine allowance |
+| `conquest`, `player_eliminated`, `game_over` | one each | the whole 60, so the 15 reserved calls always cover them |
+| `battle_round` between two NPCs | none (the attack's closing event carries one summary line) | |
+
+The caps (`src/domain/commentary/limits.ts`) are cautious guesses: Google's documentation does not publish free-tier numbers (it points to the account's own rate-limit page in AI Studio), so a limit that turns out lower only means more template lines.
+
+What the model is told: only a fixed instruction and one JSON object of game facts (country names from our own list, dice, losses, soldier counts, outcome). The human is always "the human player": their chosen display name is never sent.
 
 ### How ordering is guaranteed
 - The server numbers events itself, from `lastSeq + 1`, inside the same save that updates `lastSeq` (section 5). The browser never chooses a number.
@@ -193,12 +209,12 @@ These rules guard against **browsers**. The server uses the Admin SDK, which is 
 | Field | Public | Private? |
 |---|---|---|
 | `snapshot` (players, countries, owners, soldiers, round, whose turn, attack in progress) | yes, by design (the brief says everything is visible) | no |
-| `status`, `round`, `currentPlayerId`, `winnerId`, `lastSeq`, `revision` | yes | no |
+| `status`, `round`, `currentPlayerId`, `winnerId`, `lastSeq`, `revision`, `aiCommentaryCalls` | yes | no |
 | `humanPlayerId`, `humanCountryCode`, `humanCountryName`, `countryNames` | yes | no |
 | `createdAt`, `updatedAt` | yes | shows when someone plays (minor) |
 | `ownerName` | yes | **the display name the user chose: publicly shown, and never defaulted from the email** |
 | `ownerUid` | yes | **a stable identifier, but not a credential** (it cannot sign in or act as that user; the server checks the signed token). Owner decision: keep it (option A). The stricter alternative, a server-only `gameOwners` collection, was considered and declined |
-| every event field (type, round, `actorId`, payload, NPC `reason`, `commentary`) | yes | no. `actorId` is an in-game id, never a Firebase uid |
+| every event field (type, round, `actorId`, payload, NPC `reason`, `commentary`, `commentarySource`) | yes | no. `actorId` is an in-game id, never a Firebase uid |
 
 No email, token, key or password is stored in any game or event. Dice are rolled on the server at the moment of the roll; no random seed or pre-rolled dice is stored in a public document. A public event list also means someone with a link could re-read a long game repeatedly (cost against the free read quota); paging and caching reduce this, and the Phase 10 review will revisit rate limits or App Check.
 

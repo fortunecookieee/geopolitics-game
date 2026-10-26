@@ -1,4 +1,4 @@
-import { Timestamp } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { afterEach, describe, expect, it } from "vitest";
 import { FirestoreCountryRepository, FirestoreEventRepository, FirestoreGameRepository } from "@/data/firestore";
 import { InvalidGameDataError } from "@/domain/errors";
@@ -74,7 +74,7 @@ describe("what is really stored in Firestore", () => {
     const doc = (await db.collection("games").doc(record.id).get()).data()!;
     expect(Object.keys(doc).sort()).toEqual(
       [
-        "countryNames", "createdAt", "currentPlayerId", "humanCountryCode", "humanCountryName", "humanPlayerId", "npc",
+        "aiCommentaryCalls", "countryNames", "createdAt", "currentPlayerId", "humanCountryCode", "humanCountryName", "humanPlayerId", "npc",
         "lastSeq", "ownerName", "ownerUid", "result", "revision", "round", "snapshot", "status", "updatedAt", "winnerId",
       ].sort(),
     );
@@ -83,6 +83,52 @@ describe("what is really stored in Firestore", () => {
     expect(doc.createdAt).toBeInstanceOf(Timestamp);
     const eventDoc = (await db.collection("games").doc(record.id).collection("events").doc("000001").get()).data()!;
     expect(Object.keys(eventDoc).sort()).toEqual(["actorId", "createdAt", "payload", "round", "seq", "type"]);
+  });
+
+  it("stores the AI-call counter on the game document, and commentarySource beside the commentary on the event", async () => {
+    const { db } = await connect();
+    const games = new FirestoreGameRepository(db);
+    const events = new FirestoreEventRepository(db);
+    const game = newGame(1);
+    const { record } = await games.create({
+      ownerUid: "u1",
+      ownerName: "Ada",
+      game,
+      initialEvents: [{ type: "game_created", round: 1, actorId: null, payload: {} }],
+    });
+    expect((await db.collection("games").doc(record.id).get()).get("aiCommentaryCalls")).toBe(0);
+    await games.save({
+      gameId: record.id,
+      expectedRevision: 1,
+      game,
+      newEvents: [{ type: "turn_ended", round: 1, actorId: "p0", payload: {} }],
+      aiCommentaryCalls: 4,
+    });
+    expect((await db.collection("games").doc(record.id).get()).get("aiCommentaryCalls")).toBe(4);
+    await events.attachCommentary(record.id, 2, "Raw stored line.", "ai");
+    const eventDoc = (await db.collection("games").doc(record.id).collection("events").doc("000002").get()).data()!;
+    expect(eventDoc.commentary).toBe("Raw stored line.");
+    expect(eventDoc.commentarySource).toBe("ai");
+  });
+
+  it("reads a game saved before the counter existed as 0, and reports an event with an unknown commentarySource", async () => {
+    const { db } = await connect();
+    const games = new FirestoreGameRepository(db);
+    const events = new FirestoreEventRepository(db);
+    const { record } = await games.create({
+      ownerUid: "u1",
+      ownerName: "Ada",
+      game: newGame(1),
+      initialEvents: [{ type: "game_created", round: 1, actorId: null, payload: {} }],
+    });
+    await db.collection("games").doc(record.id).update({ aiCommentaryCalls: FieldValue.delete() });
+    expect((await games.find(record.id))!.aiCommentaryCalls).toBe(0);
+    await db.collection("games").doc(record.id).collection("events").doc("000001").update({ commentary: "Hi", commentarySource: "robot" });
+    const error = await events.get(record.id, 1).catch((e) => e);
+    expect(error).toBeInstanceOf(InvalidGameDataError);
+    expect(error.message).toContain("commentarySource");
+    await db.collection("games").doc(record.id).update({ aiCommentaryCalls: -3 });
+    expect(await games.find(record.id).catch((e) => e)).toBeInstanceOf(InvalidGameDataError);
   });
 
   it("reports a stored game document with the wrong shape, naming the document", async () => {

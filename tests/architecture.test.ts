@@ -305,3 +305,33 @@ export async function POST() { return Response.json({}); }`;
     }
   });
 });
+
+describe("architecture: the Gemini key and model, and the commentary", () => {
+  const code = (f: string) => withoutComments(read(f));
+
+  it("the key and model settings are named only by the settings check and the real client, and only that code calls the network", () => {
+    const readsKey = all.filter((f) => /GEMINI_API_KEY|GEMINI_MODEL/.test(code(f)));
+    expect(names(readsKey).sort()).toEqual(["lib/env.server.ts", "services/GeminiRestClient.ts"]); // compose.ts only hands process.env to geminiFromEnv
+    const callsNetwork = all.filter((f) => /\bfetch\(|new XMLHttpRequest|generativelanguage/.test(code(f)));
+    expect(names(callsNetwork).filter((f) => f !== "lib/auth.client.ts" && f !== "lib/firebase.client.ts")).toEqual(["services/GeminiRestClient.ts"]);
+  });
+
+  it("no model name is written in the code: the model comes from GEMINI_MODEL", () => {
+    for (const file of all) expect(code(file), rel(file)).not.toMatch(/["'`]gemini-[\w.-]+["'`]/i);
+  });
+
+  it("the commentary planner, templates and prompt are pure domain code with no network and no clock", () => {
+    for (const file of all.filter((f) => rel(f).startsWith("domain/commentary/"))) {
+      expect(code(file), rel(file)).not.toMatch(/\bfetch\(|Date\.now|new Date|process\.env|Math\.random/);
+    }
+  });
+
+  it("the commentary is run after the response, never awaited inside a move", () => {
+    const compose = code(`${SRC}/app/api/_lib/compose.ts`);
+    expect(compose).toMatch(/from "next\/server"/);
+    expect(compose).toMatch(/after\(\(\) => writer\.run\(/);
+    for (const file of ["services/GameService.ts", "services/NpcTurnService.ts"]) {
+      expect(code(`${SRC}/${file}`), file).not.toMatch(/CommentaryService|attachCommentary|\.generate\(/);
+    }
+  });
+});

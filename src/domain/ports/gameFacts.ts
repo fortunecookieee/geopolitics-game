@@ -61,6 +61,7 @@ export function newGameRecord({ id, ownerUid, ownerName, game, eventCount, now, 
     ...liveFacts(game),
     result: null,
     lastSeq: eventCount,
+    aiCommentaryCalls: 0,
     revision: 1,
     createdAt: now,
     updatedAt: now,
@@ -90,14 +91,23 @@ export function checkResult(game: Game, result: GameResult | undefined): GameRes
 }
 
 /** The record after a save: new snapshot and live facts, `newEventCount` more events, revision + 1. */
-export function recordAfterSave(current: GameRecord, game: Game, newEventCount: number, now: Date, result?: GameResult): GameRecord {
+export function recordAfterSave(
+  current: GameRecord,
+  game: Game,
+  newEventCount: number,
+  now: Date,
+  result?: GameResult,
+  aiCommentaryCalls = 0,
+): GameRecord {
   if (current.status !== "in_progress") throw new GameRuleError("This game is finished and cannot be changed");
+  if (!Number.isInteger(aiCommentaryCalls) || aiCommentaryCalls < 0) throw new GameRuleError("aiCommentaryCalls must be a whole number of at least 0");
   return {
     ...current,
     snapshot: game.snapshot(),
     ...liveFacts(game),
     result: checkResult(game, result),
     lastSeq: current.lastSeq + newEventCount,
+    aiCommentaryCalls: (current.aiCommentaryCalls ?? 0) + aiCommentaryCalls,
     revision: current.revision + 1,
     updatedAt: now,
   };

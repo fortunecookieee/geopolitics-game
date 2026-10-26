@@ -1,5 +1,5 @@
-import { EVENT_ID_DIGITS, EVENT_TYPES, MAX_COMMENTARY_LENGTH, MAX_EVENT_PAYLOAD_BYTES, MAX_EVENTS_PER_SAVE, MAX_REASON_LENGTH } from "./records";
-import type { NewEvent, StoredEvent } from "./records";
+import { COMMENTARY_SOURCES, EVENT_ID_DIGITS, EVENT_TYPES, MAX_COMMENTARY_LENGTH, MAX_EVENT_PAYLOAD_BYTES, MAX_EVENTS_PER_SAVE, MAX_REASON_LENGTH } from "./records";
+import type { CommentarySource, NewEvent, StoredEvent } from "./records";
 import { InvalidEventError, TooManyEventsError } from "./errors";
 
 // The rules every repository applies to events, so the real database and the fake accept and refuse
@@ -78,6 +78,14 @@ export function validateCommentary(text: unknown): string {
     throw new InvalidEventError(`Commentary is ${trimmed.length} characters, more than the limit of ${MAX_COMMENTARY_LENGTH}`);
   }
   return trimmed;
+}
+
+/** The source to store with commentary, or an error if it is not one of the known sources. */
+export function validateCommentarySource(source: unknown): CommentarySource {
+  if (typeof source !== "string" || !(COMMENTARY_SOURCES as readonly string[]).includes(source)) {
+    throw new InvalidEventError(`Commentary source must be one of ${COMMENTARY_SOURCES.join(", ")}`);
+  }
+  return source as CommentarySource;
 }
 
 /** Numbers and time-stamps new events. Optional fields that are absent are left out, never set to undefined. */

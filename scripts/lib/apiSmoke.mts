@@ -16,6 +16,8 @@ export const SMOKE_OTHER_NAME = "Smoke API Other (delete me)";
 /** The throwaway accounts, and only these, may be deleted by this script. */
 export const SMOKE_EMAIL = /^smoke-api-[0-9a-f]{8}-(owner|other)@example\.com$/;
 const GAME_ID = /^[A-Za-z0-9]{20}$/;
+/** How long the commentary step waits for a line to appear on the battle round. */
+const COMMENTARY_WAIT_MS = 20_000;
 
 export interface ApiSmokeTarget {
   kind: "emulator" | "real";
@@ -58,6 +60,7 @@ const STEPS = [
   "the second account is refused (403) on every move and on advance; a visitor is refused (401)",
   "the first account ends a turn: NPC turns are played and saved; the same request again is refused as stale (409)",
   "advance does nothing when it is the owner's turn, and the owner's game list shows the game",
+  "the first account attacks and the commentary appears: an attack is started and rolled, then the events are polled for up to about 20 seconds until the battle round carries a commentary line and its source (ai or template)",
   "bad input is refused (unknown field 400, too large 413)",
   "a tampered token is refused (401)",
   "the second account is deleted: its old token is refused (401, not 403)",
@@ -398,6 +401,67 @@ class ApiSmoke {
       });
 
       await this.step(STEPS[7], async () => {
+        expect(this.gameId && this.owner, "nothing to play");
+        const id = this.gameId!;
+        const token = this.owner!.token;
+        let view = (await this.api("GET", `/api/games/${id}`)).body.game;
+        expect(view.isHumanTurn, "it should be the owner's turn");
+        const mine = view.countries.filter((c: { ownerId: string }) => c.ownerId === view.humanPlayerId);
+        expect(mine.length >= 1, "the owner should own a country");
+        let revision: number = view.revision;
+        if (view.pendingReinforcements > 0) {
+          const placed = await this.api("POST", `/api/games/${id}/reinforce`, { token, body: { revision, placements: [{ code: mine[0].code, count: view.pendingReinforcements }] } });
+          expect(placed.status === 200, `placing reinforcements: expected 200, got ${placed.status} ${placed.text.slice(0, 200)}`);
+          revision = placed.body.revision;
+          view = placed.body.game;
+        }
+        const attacker = view.countries.filter((c: { ownerId: string; soldiers: number }) => c.ownerId === view.humanPlayerId && c.soldiers >= 2).sort((a: { soldiers: number }, b: { soldiers: number }) => b.soldiers - a.soldiers)[0];
+        const target = view.countries.find((c: { ownerId: string }) => c.ownerId !== view.humanPlayerId);
+        expect(attacker && target, "no attack is possible: the owner needs a country with 2 or more soldiers");
+        const started = await this.api("POST", `/api/games/${id}/attack/start`, { token, body: { revision, from: attacker.code, to: target.code } });
+        expect(started.status === 200, `starting the attack: expected 200, got ${started.status} ${started.text.slice(0, 200)}`);
+        const rolled = await this.api("POST", `/api/games/${id}/attack/roll`, { token, body: { revision: started.body.revision } });
+        expect(rolled.status === 200, `rolling: expected 200, got ${rolled.status} ${rolled.text.slice(0, 200)}`);
+        const battle = rolled.body.events.find((e: { type: string }) => e.type === "battle_round");
+        expect(battle, "the roll should have recorded a battle round");
+        expect(battle.commentary === undefined, "the answer to the roll should not wait for the commentary");
+        // The commentary is written after the answer has been sent: poll the public events for it.
+        const started20 = Date.now();
+        let line: { commentary?: string; commentarySource?: string } | undefined;
+        for (;;) {
+          const log = await this.api("GET", `/api/games/${id}/events?after=${battle.seq - 1}&limit=1`);
+          const found = log.body?.events?.[0];
+          if (found?.seq === battle.seq && typeof found.commentary === "string") {
+            line = found;
+            break;
+          }
+          if (Date.now() - started20 > COMMENTARY_WAIT_MS) break;
+          await this.sleep(1000);
+        }
+        expect(line, `no commentary appeared on the battle round within ${COMMENTARY_WAIT_MS / 1000} seconds`);
+        expect(line!.commentary!.trim().length > 0 && line!.commentary!.length <= 600, "the commentary should be a short, non-empty line");
+        expect(line!.commentarySource === "ai" || line!.commentarySource === "template", `commentarySource should be "ai" or "template", was ${JSON.stringify(line!.commentarySource)}`);
+        expect(!/[<>]/.test(line!.commentary!), "the commentary should be plain text");
+        this.noPrivateData(line, "the commentary");
+        this.log(`        commentary came from: ${line!.commentarySource} (after about ${Math.round((Date.now() - started20) / 1000)} s)`);
+        // End the turn the way a player would, whatever the dice did, then let the NPCs play.
+        let state = (await this.api("GET", `/api/games/${id}`)).body.game;
+        const settle = async (route: string, extra: object) => {
+          const answer = await this.api("POST", `/api/games/${id}/${route}`, { token, body: { revision: state.revision, ...extra } });
+          expect(answer.status === 200, `${route}: expected 200, got ${answer.status} ${answer.text.slice(0, 200)}`);
+          state = answer.body.game;
+          return answer.body;
+        };
+        let last: { moreNpcTurns?: boolean } = {};
+        if (state.conquestPending) await settle("conquest", { extraSoldiers: 0 });
+        if (state.activeAttack) last = await settle("attack/stop", {});
+        else if (state.isHumanTurn) last = await settle("skip", {});
+        for (let i = 0; i < 10 && last.moreNpcTurns; i++) last = (await this.api("POST", `/api/games/${id}/advance`, { token })).body;
+        const now = (await this.api("GET", `/api/games/${id}`)).body.game;
+        this.revision = now.revision;
+      });
+
+      await this.step(STEPS[8], async () => {
         const unknownField = await this.api("POST", "/api/games", { token: this.owner!.token, body: { countryCode: "ZA", ownerUid: "x" } });
         expect(unknownField.status === 400, `an unknown field: expected 400, got ${unknownField.status}`);
         const huge = await this.api("POST", "/api/games", { token: this.owner!.token, raw: JSON.stringify({ countryCode: "ZA", pad: "x".repeat(20_000) }) });
@@ -406,7 +470,7 @@ class ApiSmoke {
         expect(badJson.status === 400, `bad JSON: expected 400, got ${badJson.status}`);
       });
 
-      await this.step(STEPS[8], async () => {
+      await this.step(STEPS[9], async () => {
         const [h, p, s] = this.owner!.token.split(".");
         const claims = JSON.parse(Buffer.from(p, "base64url").toString("utf8")) as Record<string, unknown>;
         const forged = [h, Buffer.from(JSON.stringify({ ...claims, user_id: "someone-else", sub: "someone-else" })).toString("base64url"), s].join(".");
@@ -417,13 +481,13 @@ class ApiSmoke {
         }
       });
 
-      await this.step(STEPS[9], async () => {
+      await this.step(STEPS[10], async () => {
         await this.target.admin.auth.deleteUser(this.other!.uid);
         const refused = await this.api("GET", "/api/games", { token: this.other!.token });
         expect(refused.status === 401, `a deleted user's token: expected 401, got ${refused.status}`);
       });
 
-      await this.step(STEPS[10], async () => {
+      await this.step(STEPS[11], async () => {
         await this.sleep(1200); // revocation is measured in whole seconds
         await this.target.admin.auth.revokeRefreshTokens(this.owner!.uid);
         const refused = await this.api("GET", "/api/games", { token: this.owner!.token });

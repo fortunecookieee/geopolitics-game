@@ -8,6 +8,7 @@ import { GameService } from "@/services/GameService";
 import { PassiveNpcStrategy } from "@/domain/NpcStrategy";
 import { NpcTurnService } from "@/services/NpcTurnService";
 import { TurnMechanics } from "@/services/TurnMechanics";
+import type { CommentaryHook } from "@/services/CommentaryHook";
 import { BattleEngine } from "@/domain/BattleEngine";
 import { DiceRoller } from "@/domain/DiceRoller";
 import type { NpcStrategy } from "@/domain/NpcStrategy";
@@ -53,6 +54,8 @@ export interface ApiOptions {
   realNpc?: boolean;
   now?: () => number;
   budgetMs?: number;
+  /** Plans the AI commentary (tests give one that collects the jobs). Left out: no commentary. */
+  commentary?: CommentaryHook;
   /** Share a store with an earlier API, as if the server had restarted and the browser reopened. */
   store?: InMemoryStore;
 }
@@ -63,8 +66,8 @@ export function buildApi(options: ApiOptions = {}): Api {
   const events = new InMemoryEventRepository(store);
   const countries = new InMemoryCountryRepository(loadCountryRecords());
   const mechanics = new TurnMechanics(new BattleEngine(options.dice ?? new DiceRoller(new SeededRandomSource(99))));
-  const npc = new NpcTurnService({ games, events, mechanics, strategy: options.strategy ?? (options.realNpc ? undefined : new PassiveNpcStrategy()), now: options.now, budgetMs: options.budgetMs });
-  const game = new GameService({ games, events, countries, random: new SeededRandomSource(options.seed ?? 1), mechanics, npc });
+  const npc = new NpcTurnService({ games, events, mechanics, strategy: options.strategy ?? (options.realNpc ? undefined : new PassiveNpcStrategy()), now: options.now, budgetMs: options.budgetMs, commentary: options.commentary });
+  const game = new GameService({ games, events, countries, random: new SeededRandomSource(options.seed ?? 1), mechanics, npc, commentary: options.commentary });
   return { store, games, events, services: { game }, guard: new AuthGuard(verifier) };
 }
 

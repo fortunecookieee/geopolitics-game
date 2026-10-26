@@ -24,6 +24,8 @@ export interface SaveGameInput {
   newEvents: NewEvent[];
   /** Required when this save ends the game, and refused otherwise (see `checkResult`). */
   result?: GameResult;
+  /** Gemini calls this move plans, added to the game's `aiCommentaryCalls` in the same save. Default 0. */
+  aiCommentaryCalls?: number;
 }
 
 export interface SavedGame {

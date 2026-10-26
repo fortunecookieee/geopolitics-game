@@ -2,7 +2,7 @@ import { Game } from "@/domain/Game";
 import type { CountryView, PlayerView } from "@/domain/Game";
 import type { AttackPair } from "@/domain/Game";
 import type { NpcSetup } from "@/domain/npcSettings";
-import type { GameListItem, GameRecord, GameResult, StoredEvent } from "@/domain/ports";
+import type { CommentarySource, GameListItem, GameRecord, GameResult, StoredEvent } from "@/domain/ports";
 
 // What the API sends to browsers. All of it is public (anyone with the link may see a game), and none of it contains
 // a Firebase uid: `ownerUid` stays on the stored game and is never put in a view.
@@ -93,6 +93,7 @@ export interface PublicEvent {
   payload: Record<string, unknown>;
   reason?: string;
   commentary?: string;
+  commentarySource?: CommentarySource;
   createdAt: string;
 }
 
@@ -107,5 +108,6 @@ export function toPublicEvent(event: StoredEvent): PublicEvent {
   };
   if (event.reason !== undefined) out.reason = event.reason;
   if (event.commentary !== undefined) out.commentary = event.commentary;
+  if (event.commentarySource !== undefined) out.commentarySource = event.commentarySource;
   return out;
 }

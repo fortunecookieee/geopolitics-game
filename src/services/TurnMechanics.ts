@@ -99,6 +99,7 @@ export class TurnMechanics {
         payload: {
           attackerCode: attack.attackerCode,
           defenderCode: attack.defenderCode,
+          defenderOwnerId: defender.ownerId, // who is being attacked: the commentary needs to know whether it is the human
           attackerDice: step.round.attackerDice,
           defenderDice: step.round.defenderDice,
           pairings: step.round.pairings.map((p) => ({ attackerDie: p.attackerDie, defenderDie: p.defenderDie, winner: p.winner })),

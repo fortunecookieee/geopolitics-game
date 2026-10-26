@@ -6,8 +6,9 @@ import {
   MAX_EVENT_PAGE_SIZE,
   eventId,
   validateCommentary,
+  validateCommentarySource,
 } from "@/domain/ports";
-import type { EventPage, EventRepository, StoredEvent } from "@/domain/ports";
+import type { CommentarySource, EventPage, EventRepository, StoredEvent } from "@/domain/ports";
 import { COLLECTIONS } from "./paths";
 import { storedEventFromDoc } from "./documents";
 
@@ -43,20 +44,21 @@ export class FirestoreEventRepository implements EventRepository {
     return snap.exists ? storedEventFromDoc(gameId, snap.id, snap.data()) : null;
   }
 
-  async attachCommentary(gameId: string, seq: number, text: string): Promise<boolean> {
+  async attachCommentary(gameId: string, seq: number, text: string, source: CommentarySource): Promise<boolean> {
     if (!Number.isInteger(seq) || seq < 1) throw new EventNotFoundError(gameId, seq);
     const ref = this.events(gameId).doc(eventId(seq));
+    const commentary = validateCommentary(text);
+    const commentarySource = validateCommentarySource(source);
     let attached = false;
     // A small transaction on this ONE event document. The game document is never read or written.
     await this.db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists) throw new EventNotFoundError(gameId, seq);
-      const commentary = validateCommentary(text);
       if (snap.get("commentary") !== undefined) {
         attached = false;
         return;
       }
-      tx.update(ref, { commentary });
+      tx.update(ref, { commentary, commentarySource });
       attached = true;
     });
     return attached;

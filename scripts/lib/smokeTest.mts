@@ -342,8 +342,8 @@ async function run(deps: SmokeDeps, target: ScriptTarget): Promise<number> {
     STEPS[7],
     async () => {
       const before = await repos.games.find(ctx.a!.id);
-      expect((await repos.events.attachCommentary(ctx.a!.id, 5, "A smoke-test commentary line.")) === true, "the first attach should have returned true");
-      expect((await repos.events.attachCommentary(ctx.a!.id, 5, "A second line that must be refused.")) === false, "the second attach should have returned false");
+      expect((await repos.events.attachCommentary(ctx.a!.id, 5, "A smoke-test commentary line.", "template")) === true, "the first attach should have returned true");
+      expect((await repos.events.attachCommentary(ctx.a!.id, 5, "A second line that must be refused.", "template")) === false, "the second attach should have returned false");
       expect((await repos.events.get(ctx.a!.id, 5))?.commentary === "A smoke-test commentary line.", "the first commentary was not kept");
       expect(isDeepStrictEqual(await repos.games.find(ctx.a!.id), before), "attaching commentary changed the game record");
     },

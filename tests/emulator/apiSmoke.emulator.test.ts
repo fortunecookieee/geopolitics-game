@@ -26,6 +26,13 @@ beforeAll(async () => {
   vi.stubEnv("FIREBASE_ADMIN_PRIVATE_KEY", `"${pem.trimEnd().replace(/\n/g, "\\n")}"`); // quoted, as pasted into a host
   vi.stubEnv("GEMINI_API_KEY", "made-up");
   vi.stubEnv("GEMINI_MODEL", "made-up");
+  // Nothing may reach Google from a test: a call to Gemini is answered here with a made-up reply (the "ai" path is rehearsed).
+  const realFetch = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: Parameters<typeof fetch>[0], init?: RequestInit) =>
+    String(input).startsWith("https://generativelanguage.googleapis.com/")
+      ? Promise.resolve(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "A made-up commentator roars. The crowd goes wild." }] } }] }), { status: 200 }))
+      : realFetch(input, init),
+  );
   firestore = await connectToEmulator({ clear: true });
   // other test files leave accounts behind in the Auth emulator; start from none so the leftovers() counts are ours alone
   await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/emulator/v1/projects/${firestore.projectId}/accounts`, { method: "DELETE" });
@@ -38,6 +45,7 @@ afterAll(async () => {
   await api?.close();
   await firestore?.close();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 beforeEach(() => void (out.length = 0));
 
@@ -59,7 +67,7 @@ describe("the live API smoke script, against the real routes on the emulators", 
     const text = out.join("\n");
     expect(text, text).toContain("ALL STEPS PASSED");
     expect(code).toBe(0);
-    expect(text.match(/^ {2}PASS /gm)?.length).toBe(12); // the 11 steps, and "nothing is left" after the clean-up
+    expect(text.match(/^ {2}PASS /gm)?.length).toBe(13); // the 12 steps, and "nothing is left" after the clean-up
     expect(text).not.toContain("FAIL");
     expect(await leftovers()).toEqual({ users: 0, games: 0 });
     expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}/); // no token is ever printed

@@ -2,7 +2,11 @@ import "server-only";
 import { FirestoreCountryRepository, FirestoreEventRepository, FirestoreGameRepository } from "@/data/firestore";
 import { getAdminAuth, getAdminFirestore } from "@/lib/firebase.admin";
 import { AdminTokenVerifier } from "@/lib/tokenVerifier.admin";
+import { after } from "next/server";
 import { AuthGuard } from "@/services/AuthGuard";
+import { PlanningCommentaryHook } from "@/services/CommentaryHook";
+import { CommentaryService } from "@/services/CommentaryService";
+import { geminiFromEnv } from "@/services/GeminiRestClient";
 import { GameService } from "@/services/GameService";
 
 // The one place where the real parts are plugged together: the real database classes go into the services, and the
@@ -26,7 +30,17 @@ export function getServices(): Services {
     const games = new FirestoreGameRepository(db);
     const events = new FirestoreEventRepository(db);
     const countries = new FirestoreCountryRepository(db);
-    services = { game: new GameService({ games, events, countries }) };
+    const gemini = geminiFromEnv(process.env); // the only place the key and model are read; missing = template lines only
+    const writer = new CommentaryService({ events, gemini });
+    // The lines are written after the answer has gone out (next/server `after`), so a slow Gemini never holds a move up.
+    const commentary = new PlanningCommentaryHook((gameId, jobs) => {
+      try {
+        after(() => writer.run(gameId, jobs));
+      } catch {
+        void writer.run(gameId, jobs); // not inside a request (never expected): still never blocks
+      }
+    }, gemini !== undefined);
+    services = { game: new GameService({ games, events, countries, commentary }) };
   }
   return services;
 }

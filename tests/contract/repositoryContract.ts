@@ -546,49 +546,99 @@ export function describeRepositoryContract(makeHarness: () => Promise<Repository
 
       it("is attached once to one event", async () => {
         const { record } = await gameWithBattle();
-        expect(await h.events.attachCommentary(record.id, 2, "  The dice favour the bold!  ")).toBe(true);
+        expect(await h.events.attachCommentary(record.id, 2, "  The dice favour the bold!  ", "template")).toBe(true);
         expect((await h.events.get(record.id, 2))!.commentary).toBe("The dice favour the bold!");
-        expect(await h.events.attachCommentary(record.id, 2, "A second opinion")).toBe(false);
+        expect(await h.events.attachCommentary(record.id, 2, "A second opinion", "template")).toBe(false);
         expect((await h.events.get(record.id, 2))!.commentary).toBe("The dice favour the bold!");
         expect("commentary" in (await h.events.get(record.id, 3))!).toBe(false);
+      });
+
+      it("records who wrote it, and refuses a source that is not ai or template", async () => {
+        const { record } = await gameWithBattle();
+        expect(await h.events.attachCommentary(record.id, 2, "Written by a machine.", "ai")).toBe(true);
+        expect(await h.events.attachCommentary(record.id, 3, "Written by a template.", "template")).toBe(true);
+        expect((await h.events.get(record.id, 2))!.commentarySource).toBe("ai");
+        expect((await h.events.get(record.id, 3))!.commentarySource).toBe("template");
+        expect("commentarySource" in (await h.events.get(record.id, 1))!).toBe(false); // no commentary, no source
+        await expect(h.events.attachCommentary(record.id, 1, "Hello", "human" as never)).rejects.toBeInstanceOf(InvalidEventError);
+        await expect(h.events.attachCommentary(record.id, 1, "Hello", undefined as never)).rejects.toBeInstanceOf(InvalidEventError);
+        const untouched = (await h.events.get(record.id, 1))!;
+        expect("commentary" in untouched || "commentarySource" in untouched).toBe(false);
+        expect(await h.events.attachCommentary(record.id, 2, "A second opinion", "template")).toBe(false);
+        expect((await h.events.get(record.id, 2))!.commentarySource).toBe("ai"); // the first source is kept with the first text
       });
 
       it("never changes the game record", async () => {
         const { record } = await gameWithBattle();
         h.clock.advance(60_000);
-        await h.events.attachCommentary(record.id, 2, "Boom.");
-        await h.events.attachCommentary(record.id, 3, "Bang.");
+        await h.events.attachCommentary(record.id, 2, "Boom.", "template");
+        await h.events.attachCommentary(record.id, 3, "Bang.", "template");
         expect(await h.games.find(record.id)).toEqual(record); // same revision, same updatedAt, same snapshot
       });
 
       it("does not make a save that is already under way fail", async () => {
         const { game, record } = await gameWithBattle();
         const loadedRevision = record.revision; // the service loaded the game here
-        await h.events.attachCommentary(record.id, 2, "Meanwhile, a commentator speaks.");
+        await h.events.attachCommentary(record.id, 2, "Meanwhile, a commentator speaks.", "template");
         const out = await h.games.save({ gameId: record.id, expectedRevision: loadedRevision, game, newEvents: [ev("turn_ended", 9)] });
         expect(out.record.revision).toBe(loadedRevision + 1);
       });
 
       it("survives later saves", async () => {
         const { game, record } = await gameWithBattle();
-        await h.events.attachCommentary(record.id, 2, "Remember me.");
+        await h.events.attachCommentary(record.id, 2, "Remember me.", "template");
         await h.games.save({ gameId: record.id, expectedRevision: record.revision, game, newEvents: [ev("turn_ended", 9)] });
         expect((await h.events.get(record.id, 2))!.commentary).toBe("Remember me.");
       });
 
       it("refuses an event that does not exist", async () => {
         const { record } = await gameWithBattle();
-        await expect(h.events.attachCommentary(record.id, 99, "Hello")).rejects.toBeInstanceOf(EventNotFoundError);
-        await expect(h.events.attachCommentary("doesNotExist", 1, "Hello")).rejects.toBeInstanceOf(EventNotFoundError);
+        await expect(h.events.attachCommentary(record.id, 99, "Hello", "template")).rejects.toBeInstanceOf(EventNotFoundError);
+        await expect(h.events.attachCommentary("doesNotExist", 1, "Hello", "template")).rejects.toBeInstanceOf(EventNotFoundError);
       });
 
       it("refuses empty or over-long text and leaves the event as it was", async () => {
         const { record } = await gameWithBattle();
         for (const text of ["", "   ", "x".repeat(MAX_COMMENTARY_LENGTH + 1)]) {
-          await expect(h.events.attachCommentary(record.id, 2, text)).rejects.toBeInstanceOf(InvalidEventError);
+          await expect(h.events.attachCommentary(record.id, 2, text, "template")).rejects.toBeInstanceOf(InvalidEventError);
         }
         expect("commentary" in (await h.events.get(record.id, 2))!).toBe(false);
-        expect(await h.events.attachCommentary(record.id, 2, "x".repeat(MAX_COMMENTARY_LENGTH))).toBe(true);
+        expect(await h.events.attachCommentary(record.id, 2, "x".repeat(MAX_COMMENTARY_LENGTH), "template")).toBe(true);
+      });
+    });
+
+    // ================================================================ the AI-call counter
+
+    describe("the AI commentary counter", () => {
+      it("starts at 0, grows by what each save plans, and is kept by saves that plan nothing", async () => {
+        const { game, record } = await storeNewGame();
+        expect(record.aiCommentaryCalls).toBe(0);
+        const first = await h.games.save({ gameId: record.id, expectedRevision: 1, game, newEvents: [ev("turn_ended", 1)], aiCommentaryCalls: 3 });
+        expect(first.record.aiCommentaryCalls).toBe(3);
+        const second = await h.games.save({ gameId: record.id, expectedRevision: 2, game, newEvents: [ev("turn_ended", 2)] });
+        expect(second.record.aiCommentaryCalls).toBe(3);
+        const third = await h.games.save({ gameId: record.id, expectedRevision: 3, game, newEvents: [ev("turn_ended", 3)], aiCommentaryCalls: 2 });
+        expect(third.record.aiCommentaryCalls).toBe(5);
+        expect((await h.games.find(record.id))!.aiCommentaryCalls).toBe(5);
+        expect((await h.games.load(record.id)).record.aiCommentaryCalls).toBe(5);
+      });
+
+      it("is changed in the same save as the move, so a refused save leaves it alone", async () => {
+        const { game, record } = await storeNewGame();
+        await h.games.save({ gameId: record.id, expectedRevision: 1, game, newEvents: [ev("turn_ended", 1)], aiCommentaryCalls: 2 });
+        await expect(
+          h.games.save({ gameId: record.id, expectedRevision: 1, game, newEvents: [ev("turn_ended", 2)], aiCommentaryCalls: 4 }),
+        ).rejects.toBeInstanceOf(GameConflictError);
+        expect((await h.games.find(record.id))!.aiCommentaryCalls).toBe(2);
+      });
+
+      it("refuses a number that is negative or not whole, and changes nothing", async () => {
+        const { game, record } = await storeNewGame();
+        for (const bad of [-1, 1.5, Number.NaN]) {
+          await expect(h.games.save({ gameId: record.id, expectedRevision: 1, game, newEvents: [ev("turn_ended", 1)], aiCommentaryCalls: bad })).rejects.toThrow();
+        }
+        expect((await h.games.find(record.id))!.revision).toBe(1);
+        expect((await h.games.find(record.id))!.aiCommentaryCalls).toBe(0);
       });
     });
 

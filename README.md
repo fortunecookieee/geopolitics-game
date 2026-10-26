@@ -10,6 +10,14 @@ You pick a country, nine others are chosen at random, and you play against NPC o
 
 NPC profiles (aggressive, defensive, balanced) and difficulty levels (easy, normal, hard) are part of the NPC brain: each is a named set of numbers in `src/domain/npcSettings.ts`. The player picks the difficulty when starting a game, each NPC is given a random profile, and both are saved with the game. `npm test` is the fast run; `npm run test:strength` runs the slow NPC strength simulations.
 
+## AI commentary: what is AI-written
+
+Battle commentary is written by Google Gemini (called from the server only, with plain `fetch`; the model name comes from the `GEMINI_MODEL` setting, never from the code). **Only the lines whose `commentarySource` is `"ai"` are AI-written.** Every line is labelled in the event log: `"ai"` is text produced by the model, `"template"` is a sentence built by our own rules. Nothing else in the game is AI-generated: dice, rules, and every NPC decision and its one-line reason come from ordinary code.
+
+- **Which events get a line:** every dice round of a battle the human is in; one summary line for each attack that was stopped or failed (so each NPC against NPC attack gets one line, not one per round); and every conquest, elimination and the end of the game. Dice, losses and outcome of every battle are always shown, with or without a line (assumption: a line per round for battles between two NPCs would use up the free allowance).
+- **Template lines** replace AI lines when a game has used its allowance (60 Gemini calls per game, 15 of them kept for conquests, eliminations and the end), when more than 10 calls a minute are being made, when Gemini takes longer than 4 seconds or fails, and when there is no key. The game never waits for commentary: it is added to the event a moment after the move.
+- **Safety:** the model is given only structured facts (country names, dice, numbers), never text typed by a person (the human is "the human player", not their display name). Its answer is cleaned to plain text (no tags, links or markdown, at most two sentences and 300 characters) and shown as text, never as HTML.
+
 ## Data sources and credits
 
 - **Population figures:** [Worldometers, "Population by Country (2026)"](https://www.worldometers.info/world-population/population-by-country/),
