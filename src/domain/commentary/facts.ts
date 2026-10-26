@@ -36,7 +36,25 @@ export type CommentaryFacts =
       defenderLosses?: number;
     }
   | { kind: "elimination"; eliminatedLabel: string; byLabel: string }
-  | { kind: "game_over"; outcome: "won" | "lost"; winnerLabel: string | null; rounds: number };
+  | { kind: "game_over"; outcome: "won" | "lost"; winnerLabel: string | null; rounds: number; story?: GameStory };
+
+/**
+ * How a finished game went, boiled down from its own public event log (country names and rounds only). When it is
+ * present on a game_over fact, the line written for that event is the end-of-game summary instead of one short remark.
+ */
+export interface GameStory {
+  /** The country the human started with. */
+  humanCountry: string;
+  /** How many attacks were fought in the whole game. */
+  attacks: number;
+  /** Conquests in order, by whom ("the human player" or an NPC's country) and which country; capped at MAX_STORY_ITEMS. */
+  conquests: { round: number; by: string; country: string }[];
+  /** Players put out of the game, in order; capped at MAX_STORY_ITEMS. */
+  eliminations: { round: number; player: string; by: string }[];
+}
+
+/** The most conquests and eliminations a story keeps (the first ones), so the event stays small and the prompt short. */
+export const MAX_STORY_ITEMS = 14;
 
 export type CommentaryKind = CommentaryFacts["kind"];
 

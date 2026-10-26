@@ -9,7 +9,6 @@ import type {
   EventRepository,
   GameRecord,
   GameRepository,
-  GameResult,
   NewEvent,
 } from "@/domain/ports";
 import type { AuthenticatedUser } from "./AuthGuard";
@@ -28,7 +27,7 @@ import type {
   RevisionOnlyInput,
   TransferInput,
 } from "./moveSchemas";
-import { buildGameResult } from "./gameResult";
+import { finishGame } from "./gameResult";
 import { assignProfiles, DEFAULT_NPC_DIFFICULTY, type NpcSetup } from "@/domain/npcSettings";
 import { NO_COMMENTARY, prepareSafely, type CommentaryHook } from "./CommentaryHook";
 import { NpcTurnService } from "./NpcTurnService";
@@ -232,7 +231,9 @@ export class GameService {
 
   /** Saves the move and its events in one step, from the revision this request loaded. */
   protected async commit(record: GameRecord, game: Game, events: NewEvent[]): Promise<MoveOutcome> {
-    const result = game.isOver ? await this.resultFor(record, game, events) : undefined;
+    const ending = game.isOver ? await finishGame(this.events, record, game, events) : undefined;
+    const result = ending?.result;
+    events = ending?.events ?? events; // a finished game's game_over event carries its story (the summary is written from it)
     const commentary = prepareSafely(this.commentary, record, game, events);
     try {
       const saved = await this.games.save({
@@ -278,11 +279,6 @@ export class GameService {
 
   protected outcome(record: GameRecord, game: Game, events: PublicEvent[]): MoveOutcome {
     return { game: buildGameView(record, game), events, revision: record.revision, moreNpcTurns: false };
-  }
-
-  /** The summary stored on a game that has just ended. */
-  protected resultFor(record: GameRecord, game: Game, newEvents: NewEvent[]): Promise<GameResult> {
-    return buildGameResult(this.events, record, game, newEvents);
   }
 
   private gameCreatedEvent(game: Game, seated: CountryRecord[]): NewEvent {

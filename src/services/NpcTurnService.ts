@@ -4,7 +4,7 @@ import { settingsForPlayer } from "@/domain/npcSettings";
 import { MathRandomSource, type RandomSource } from "@/domain/random";
 import { GameConflictError } from "@/domain/ports";
 import type { EventRepository, GameRecord, GameRepository, StoredEvent } from "@/domain/ports";
-import { buildGameResult } from "./gameResult";
+import { finishGame } from "./gameResult";
 import { NPC_TIME_BUDGET_MS } from "./limits";
 import { NO_COMMENTARY, prepareSafely, type CommentaryHook } from "./CommentaryHook";
 import { NpcTurnPlayer } from "./NpcTurnPlayer";
@@ -77,13 +77,15 @@ export class NpcTurnService {
       const strategy = this.strategy ?? new ScoringNpcStrategy(settingsForPlayer(record.npc, game.currentPlayerId), this.random);
       const turn = this.player.play(game, strategy);
       try {
-        const result = turn.game.isOver ? await buildGameResult(this.eventRepo, record, turn.game, turn.events) : undefined;
-        const commentary = prepareSafely(this.commentary, record, turn.game, turn.events);
+        const ending = turn.game.isOver ? await finishGame(this.eventRepo, record, turn.game, turn.events) : undefined;
+        const result = ending?.result;
+        const turnEvents = ending?.events ?? turn.events;
+        const commentary = prepareSafely(this.commentary, record, turn.game, turnEvents);
         const saved = await this.games.save({
           gameId: record.id,
           expectedRevision: record.revision,
           game: turn.game,
-          newEvents: turn.events,
+          newEvents: turnEvents,
           result,
           aiCommentaryCalls: commentary.aiCalls,
         });

@@ -1,6 +1,6 @@
 import type { NewEvent } from "../ports/records";
 import { AI_CALLS_RESERVED_FOR_KEY_MOMENTS, MAX_AI_CALLS_PER_GAME } from "./limits";
-import { isKeyMoment, type CommentaryFacts } from "./facts";
+import { isKeyMoment, type CommentaryFacts, type GameStory } from "./facts";
 
 // Decides, BEFORE a move is saved, which of its events get a commentary line and whether each is an AI line or a
 // template line. The number of AI lines is saved on the game in the same transaction as the move, so the per-game cap
@@ -36,6 +36,11 @@ export interface CommentaryPlan {
 }
 
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+/** A story as `buildGameStory` wrote it into the game_over payload; anything else is ignored. */
+function isStory(v: unknown): v is GameStory {
+  const s = v as GameStory | null;
+  return !!s && typeof s === "object" && typeof s.humanCountry === "string" && typeof s.attacks === "number" && Array.isArray(s.conquests) && Array.isArray(s.eliminations);
+}
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 interface AttackTally {
@@ -118,6 +123,7 @@ export class CommentaryPlanner {
             outcome: p.status === "won" ? "won" : "lost",
             winnerLabel: winnerId ? ctx.playerLabel(winnerId) : null,
             rounds: event.round,
+            ...(isStory(p.story) ? { story: p.story } : {}),
           },
         });
       }

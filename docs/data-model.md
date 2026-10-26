@@ -132,7 +132,7 @@ What the server writes today (tasks 5.1 to 5.8). Every payload holds game-intern
 | `conquest` | the player | `attackerCode`, `defenderCode`, `defenderName`, `newOwnerId`, `bonusSoldiers`, `extraMoved`, `attackerSoldiersAfter`, `conqueredSoldiersAfter` |
 | `player_eliminated` | the conqueror | `playerId`, `playerName`, `byPlayerId` |
 | `turn_ended` | the player | `playerId`, `nextPlayerId` |
-| `game_over` | the winner or `null` | `status`, `winnerId`, `winnerName` |
+| `game_over` | the winner or `null` | `status`, `winnerId`, `winnerName`, `story` (task 7.4: `humanCountry`, `attacks`, `conquests` and `eliminations` in order, each with the round and country or player names, at most 14 of each; boiled down from the game's own public events, never the human's display name). The `commentary` attached to this event is the **end-of-game summary** (up to 5 sentences / 600 characters, "how the world was conquered"), written once from `story`, `ai` or `template`. |
 
 Replaying these from `game_created` rebuilds the board exactly (a test does this for whole games).
 

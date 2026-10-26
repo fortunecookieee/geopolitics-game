@@ -1,4 +1,5 @@
-import type { CommentaryFacts } from "./facts";
+import type { CommentaryFacts, GameStory } from "./facts";
+import { MAX_SUMMARY_CHARS } from "./limits";
 
 // The fallback commentator: plain rules, no network, never fails. Used when the per-game or per-minute cap is
 // reached, when Gemini is slow or broken, when there is no key, and for the lines the plan marks as template lines.
@@ -32,9 +33,29 @@ export class CommentaryTemplates {
       case "elimination":
         return pick([`${facts.eliminatedLabel} has lost its last country and is out of the game.`, `That is the end for ${facts.eliminatedLabel}: eliminated by ${facts.byLabel}.`], variant);
       case "game_over":
+        if (facts.story) return summaryFromStory(facts, facts.story);
         return facts.outcome === "won"
           ? `The world has been conquered in ${facts.rounds} round${facts.rounds === 1 ? "" : "s"}: ${facts.winnerLabel ?? "the winner"} owns every country.`
           : `The human player has been eliminated in round ${facts.rounds}. The game is over.`;
     }
   }
+}
+
+/** The plain-written end-of-game summary, used when the AI one is not available. Built only from the story facts. */
+function summaryFromStory(facts: Extract<CommentaryFacts, { kind: "game_over" }>, story: GameStory): string {
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const parts: string[] = [];
+  const first = story.conquests[0];
+  if (facts.outcome === "won") {
+    parts.push(`${story.humanCountry} began as one country among ten and ended the war as master of the world in round ${facts.rounds}.`);
+  } else {
+    parts.push(`${story.humanCountry} fought on until round ${facts.rounds}, when the last of its land fell and the game ended.`);
+  }
+  parts.push(`${plural(story.attacks, "attack")} were launched along the way.`);
+  if (first) parts.push(`The first country to change hands was ${first.country}, taken by ${first.by} in round ${first.round}.`);
+  const out = story.eliminations[0];
+  if (out) parts.push(`${out.player} was the first to be wiped out, in round ${out.round}, by ${out.by}.`);
+  const last = story.conquests[story.conquests.length - 1];
+  if (last && last !== first) parts.push(`The final blow fell on ${last.country}, taken by ${last.by} in round ${last.round}.`);
+  return parts.join(" ").slice(0, MAX_SUMMARY_CHARS);
 }

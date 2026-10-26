@@ -20,3 +20,7 @@ export const MAX_COMMENTARY_CHARS = 300;
 export const MAX_COMMENTARY_SENTENCES = 2;
 /** After Google answers "quota used up" (HTTP 429), no Gemini call is made for this long: template lines only. */
 export const QUOTA_BREAKER_MS = 5 * 60_000;
+/** The end-of-game summary may be longer than a battle line: this many characters... */
+export const MAX_SUMMARY_CHARS = 600;
+/** ...and this many sentences. */
+export const MAX_SUMMARY_SENTENCES = 5;

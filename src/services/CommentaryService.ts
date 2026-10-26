@@ -4,9 +4,9 @@ import {
   GEMINI_TIMEOUT_MS,
   MAX_AI_CALLS_PER_MINUTE,
   QUOTA_BREAKER_MS,
-  SYSTEM_INSTRUCTION,
   buildUserPrompt,
-  cleanModelText,
+  cleanModelTextFor,
+  systemInstructionFor,
   type CommentaryFacts,
 } from "@/domain/commentary";
 import type { CommentarySource, EventRepository } from "@/domain/ports";
@@ -123,8 +123,8 @@ export class CommentaryService {
           reject(new Error("timeout"));
         }, this.timeoutMs);
       });
-      const raw = await Promise.race([gemini.generate({ system: SYSTEM_INSTRUCTION, user: buildUserPrompt(facts) }, controller.signal), timeout]);
-      return cleanModelText(raw);
+      const raw = await Promise.race([gemini.generate({ system: systemInstructionFor(facts), user: buildUserPrompt(facts) }, controller.signal), timeout]);
+      return cleanModelTextFor(facts, raw);
     } catch (error) {
       if (error instanceof GeminiQuotaError) {
         this.breakerOpenUntil = this.now() + this.breakerMs; // circuit breaker: template lines until it closes
