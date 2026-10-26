@@ -1,0 +1,103 @@
+import { InMemoryCountryRepository, InMemoryEventRepository, InMemoryGameRepository, InMemoryStore } from "@/data/memory";
+import { loadCountryRecords } from "@/data/countryDataFiles";
+import { Game } from "@/domain/Game";
+import { SeededRandomSource } from "@/domain/random";
+import { TokenRejectedError, type TokenVerifier } from "@/lib/tokenVerifier";
+import { AuthGuard } from "@/services/AuthGuard";
+import { GameService } from "@/services/GameService";
+import type { GameRecord } from "@/domain/ports";
+import { setups } from "./games";
+
+// A whole API in memory, for tests: real route files, real GameService and AuthGuard, in-memory repositories and a fake
+// token checker. A test file wires it in with:
+//
+//   vi.mock("@/app/api/_lib/compose", async () => (await import("./helpers/apiHarness")).composeMock);
+//
+// Three signed-in people exist: "owner", "other" and "third". Anyone else is a visitor (no token) or has a bad token.
+
+export const PEOPLE = {
+  owner: { token: "owner.token.sig", uid: "owner-uid", name: "Olive" },
+  other: { token: "other.token.sig", uid: "other-uid", name: "Otto" },
+  third: { token: "third.token.sig", uid: "third-uid", name: "Thea" },
+} as const;
+
+export interface Api {
+  store: InMemoryStore;
+  games: InMemoryGameRepository;
+  events: InMemoryEventRepository;
+  services: { game: GameService };
+  guard: AuthGuard;
+}
+
+const verifier: TokenVerifier = {
+  async verify(token) {
+    const person = Object.values(PEOPLE).find((p) => p.token === token);
+    if (!person) throw new TokenRejectedError();
+    return { uid: person.uid, name: person.name };
+  },
+};
+
+export function buildApi(seed = 1, extra: { game?: (deps: ConstructorParameters<typeof GameService>[0]) => GameService } = {}): Api {
+  const store = new InMemoryStore();
+  const games = new InMemoryGameRepository(store);
+  const events = new InMemoryEventRepository(store);
+  const countries = new InMemoryCountryRepository(loadCountryRecords());
+  const deps = { games, events, countries, random: new SeededRandomSource(seed) };
+  return { store, games, events, services: { game: extra.game ? extra.game(deps) : new GameService(deps) }, guard: new AuthGuard(verifier) };
+}
+
+/** The API the mocked compose module hands to the routes. Replace it (`setApi`) at the start of each test. */
+export let api: Api = buildApi();
+export function setApi(next: Api): void {
+  api = next;
+}
+export const composeMock = {
+  getGuard: () => api.guard,
+  getServices: () => api.services,
+};
+
+// ----------------------------------------------------------------- calling routes the way a browser would
+
+type Handler = (request: Request, context: { params: Promise<{ id: string }> }) => Promise<Response>;
+
+export interface CallOptions {
+  as?: keyof typeof PEOPLE | "visitor" | string; // a person, "visitor" (no token), or a raw token string
+  body?: unknown;
+  rawBody?: string;
+  query?: Record<string, string | number>;
+  id?: string;
+  method?: string;
+}
+
+// The answer is parsed JSON; tests look inside it freely, so it is loosely typed on purpose.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function call(handler: Handler, options: CallOptions = {}): Promise<{ status: number; body: any; headers: Headers }> {
+  const headers: Record<string, string> = {};
+  const as = options.as ?? "owner";
+  if (as !== "visitor") headers.authorization = `Bearer ${(PEOPLE as Record<string, { token: string }>)[as]?.token ?? as}`;
+  const url = new URL("http://localhost/api/x");
+  for (const [k, v] of Object.entries(options.query ?? {})) url.searchParams.set(k, String(v));
+  const hasBody = options.body !== undefined || options.rawBody !== undefined;
+  const response = await handler(
+    new Request(url, { method: options.method ?? "POST", headers, body: hasBody ? (options.rawBody ?? JSON.stringify(options.body)) : undefined }),
+    { params: Promise.resolve({ id: options.id ?? "missing" }) },
+  );
+  return { status: response.status, body: await response.json(), headers: response.headers };
+}
+
+// ------------------------------------------------------------------- making games to play with
+
+/**
+ * Stores a game the owner owns, in exactly the position given. (A new game must start with the human owning one
+ * country, so the game is created in its starting position and then saved into the position wanted.)
+ */
+export async function storeGame(game: Game, ownerUid: string = PEOPLE.owner.uid, ownerName: string = PEOPLE.owner.name): Promise<GameRecord> {
+  const created = await api.games.create({
+    ownerUid,
+    ownerName,
+    game: Game.create(setups(), { next: () => 0.35 }),
+    initialEvents: [{ type: "game_created", round: 1, actorId: null, payload: {} }],
+  });
+  const saved = await api.games.save({ gameId: created.record.id, expectedRevision: 1, game, newEvents: [] });
+  return saved.record;
+}

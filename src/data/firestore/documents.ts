@@ -24,6 +24,17 @@ const gameDocSchema = z.object({
   round: z.number().int().min(1),
   currentPlayerId: z.string().min(1),
   winnerId: z.string().min(1).nullable(),
+  result: z
+    .object({
+      outcome: z.enum(["won", "lost"]),
+      winnerId: z.string().min(1).nullable(),
+      winnerName: z.string().min(1).nullable(),
+      rounds: z.number().int().min(1),
+      conquests: z.number().int().min(0),
+      countriesConquered: z.array(z.string().min(1)),
+    })
+    .nullable()
+    .default(null), // games written before the summary existed have none
   lastSeq: z.number().int().min(0),
   revision: z.number().int().min(1),
   createdAt: timestamp,

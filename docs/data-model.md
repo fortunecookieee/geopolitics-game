@@ -61,11 +61,27 @@ Document ID: **Firestore's own random auto-id** (a 20-character id made by `coll
 | `countryNames` | list of strings | All 10 country names, lower case, used by the "search by country" box. |
 | `status` | `in_progress` / `won` / `lost` | Copy of `snapshot.status`, so lists can filter on it. |
 | `round`, `currentPlayerId`, `winnerId` | number, string, string or null | Copies from the snapshot, for list screens. |
+| `result` | map or null | **The result summary.** `null` while the game is in progress; written in the very same save that ends the game, and never changed after. See "The result summary" below. |
 | `lastSeq` | number | Sequence number of the newest event. Starts at 0. Used to number the next events and to detect clashes. |
 | `revision` | number | **Starts at 1** and goes up by 1 on every save. Used to refuse two moves that race each other. |
 | `createdAt`, `updatedAt` | timestamp | Set by our server's clock (a clock that tests can replace), stored as Firestore timestamps. |
 
 The copied fields (`status`, `round`, ...) are produced by one set of functions (`src/domain/ports/gameFacts.ts`) from the snapshot, and both the real and the in-memory repositories use them, so they cannot drift apart. If they ever disagree, `snapshot` wins. Some facts are copied **once at creation** and never change (`humanPlayerId`, `humanCountryCode`, `humanCountryName`, `countryNames`); the rest (`status`, `round`, `currentPlayerId`, `winnerId`) are refreshed on every save.
+
+### The result summary (`result`)
+
+Written once, by the save that ends the game (task 5.x). Public, like the rest of the document. A repository refuses a finished game saved without it, a result that disagrees with the game, a result on a game still in progress, and any later save of a finished game.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `outcome` | `won` / `lost` | Same as the game's `status`. |
+| `winnerId` | string or null | The player who owns every country (the human), or `null` for a loss. A loss ends the game when the human has no countries left (assumption A3), so no winner is named. |
+| `winnerName` | string or null | The winner's public name (`null` exactly when `winnerId` is). |
+| `rounds` | number | The round the game ended in. |
+| `conquests` | number | How many times the human conquered a country (taking one back counts again). |
+| `countriesConquered` | list of strings | The names of the different countries the human conquered, in the order they first did. |
+
+The conquests are counted from the game's own `conquest` events (those by the human), including the ones in the final save. Games created before the summary existed read as `result: null`.
 
 ## 4. `games/{gameId}/events/{seq}` (the event log)
 

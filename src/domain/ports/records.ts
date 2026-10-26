@@ -82,12 +82,31 @@ export interface GameLiveFacts {
   winnerId: string | null;
 }
 
+/**
+ * The summary written once, when a game ends. Public, like everything on the game document.
+ * (A loss ends the game when the human has no countries left, assumption A3, so there is no winner to name.)
+ */
+export interface GameResult {
+  outcome: "won" | "lost";
+  /** The player who owns every country (the human), or null for a loss. */
+  winnerId: string | null;
+  winnerName: string | null;
+  /** The round the game ended in. */
+  rounds: number;
+  /** How many times the human conquered a country (taking one back counts again). */
+  conquests: number;
+  /** The names of the different countries the human conquered, in the order they first did. */
+  countriesConquered: string[];
+}
+
 /** What is stored for one game. `snapshot` is the source of truth; the other facts are derived from it. */
 export interface GameRecord extends GameCreationFacts, GameLiveFacts {
   id: string;
   ownerUid: string;
   ownerName: string;
   snapshot: GameSnapshot;
+  /** Null while the game is in progress; written in the same save that ends it, and never changed after. */
+  result: GameResult | null;
   /** Sequence number of the newest event. */
   lastSeq: number;
   /** Starts at 1 and goes up by 1 on every save. Used to refuse two moves that race each other. */

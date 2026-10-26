@@ -1,6 +1,6 @@
 import { Game } from "../Game";
 import { GameRuleError, InvalidGameDataError } from "../errors";
-import type { GameCreationFacts, GameListItem, GameLiveFacts, GameRecord } from "./records";
+import type { GameCreationFacts, GameListItem, GameLiveFacts, GameRecord, GameResult } from "./records";
 
 // The ONE place that derives the extra fields from a game. Both the Firestore and the in-memory
 // repositories use these functions, so the copies cannot disagree with the snapshot or with each other.
@@ -49,6 +49,7 @@ export function newGameRecord({ id, ownerUid, ownerName, game, eventCount, now }
     snapshot: game.snapshot(),
     ...creationFacts(game),
     ...liveFacts(game),
+    result: null,
     lastSeq: eventCount,
     revision: 1,
     createdAt: now,
@@ -56,12 +57,36 @@ export function newGameRecord({ id, ownerUid, ownerName, game, eventCount, now }
   };
 }
 
+/**
+ * A finished game carries a result summary, and only a finished game does. The summary must agree with the game
+ * itself, so the repositories (real and fake) refuse a result that tells a different story.
+ */
+export function checkResult(game: Game, result: GameResult | undefined): GameResult | null {
+  if (!game.isOver) {
+    if (result !== undefined) throw new GameRuleError("A game that is still in progress cannot have a result summary");
+    return null;
+  }
+  if (result === undefined) throw new GameRuleError("A finished game must be saved with its result summary");
+  const same =
+    result.outcome === game.status &&
+    result.winnerId === game.winnerId &&
+    result.rounds === game.round &&
+    (result.winnerId === null) === (result.winnerName === null) &&
+    Number.isInteger(result.conquests) &&
+    result.conquests >= result.countriesConquered.length &&
+    new Set(result.countriesConquered).size === result.countriesConquered.length;
+  if (!same) throw new GameRuleError("The result summary does not match how the game ended");
+  return structuredClone(result);
+}
+
 /** The record after a save: new snapshot and live facts, `newEventCount` more events, revision + 1. */
-export function recordAfterSave(current: GameRecord, game: Game, newEventCount: number, now: Date): GameRecord {
+export function recordAfterSave(current: GameRecord, game: Game, newEventCount: number, now: Date, result?: GameResult): GameRecord {
+  if (current.status !== "in_progress") throw new GameRuleError("This game is finished and cannot be changed");
   return {
     ...current,
     snapshot: game.snapshot(),
     ...liveFacts(game),
+    result: checkResult(game, result),
     lastSeq: current.lastSeq + newEventCount,
     revision: current.revision + 1,
     updatedAt: now,

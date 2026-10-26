@@ -119,7 +119,7 @@ export class FirestoreGameRepository implements GameRepository {
         }
 
         const now = this.clock();
-        const record = recordAfterSave(current, input.game, input.newEvents.length, now);
+        const record = recordAfterSave(current, input.game, input.newEvents.length, now, input.result);
         const events: StoredEvent[] = stampEvents(input.newEvents, current.lastSeq + 1, now);
         firstSeq = current.lastSeq + 1;
 

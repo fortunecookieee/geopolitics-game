@@ -1,7 +1,6 @@
 import "server-only";
-import { getAdminAuth } from "@/lib/firebase.admin";
-import { AdminTokenVerifier } from "@/lib/tokenVerifier.admin";
-import { AuthGuard, AuthError, type AuthenticatedUser } from "@/services/AuthGuard";
+import { getGuard } from "./compose";
+import { AuthError, type AuthGuard, type AuthenticatedUser } from "@/services/AuthGuard";
 import type { AccessError } from "@/services/assertCanPlay";
 
 // How the route handlers use the guard. A handler for any call that changes a game does:
@@ -17,10 +16,7 @@ import type { AccessError } from "@/services/assertCanPlay";
 // `withUser` runs the guard first and answers 401 or 503 itself; the handler only runs for a proven user.
 // `assertCanPlay` then decides 404 / 403 / 409. A test (tests/architecture.test.ts) fails if a route that changes a game skips either.
 
-let realGuard: AuthGuard | undefined;
-function defaultGuard(): AuthGuard {
-  return (realGuard ??= new AuthGuard(new AdminTokenVerifier(getAdminAuth())));
-}
+const defaultGuard = (): AuthGuard => getGuard();
 
 export function authFailureResponse(error: AuthError): Response {
   return Response.json(

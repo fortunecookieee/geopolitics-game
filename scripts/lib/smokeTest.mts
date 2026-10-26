@@ -358,7 +358,7 @@ async function run(deps: SmokeDeps, target: ScriptTarget): Promise<number> {
       const created = await repos.games.create({ ownerUid: SMOKE_OWNER, ownerName: SMOKE_OWNER_NAME, game: base, initialEvents: events });
       createdIds.push(created.record.id);
       const lost = makeLostGame(base);
-      const saved = await repos.games.save({ gameId: created.record.id, expectedRevision: 1, game: lost, newEvents: [{ type: "game_over", round: 1, actorId: "p1", payload: { smokeTest: true } }] });
+      const saved = await repos.games.save({ gameId: created.record.id, expectedRevision: 1, game: lost, newEvents: [{ type: "game_over", round: 1, actorId: "p1", payload: { smokeTest: true } }], result: { outcome: "lost", winnerId: null, winnerName: null, rounds: lost.round, conquests: 0, countriesConquered: [] } });
       ctx.b = saved.record;
       expect(saved.record.status === "lost", `game B should be lost, is ${saved.record.status}`);
 

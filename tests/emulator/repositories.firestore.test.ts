@@ -75,10 +75,11 @@ describe("what is really stored in Firestore", () => {
     expect(Object.keys(doc).sort()).toEqual(
       [
         "countryNames", "createdAt", "currentPlayerId", "humanCountryCode", "humanCountryName", "humanPlayerId",
-        "lastSeq", "ownerName", "ownerUid", "revision", "round", "snapshot", "status", "updatedAt", "winnerId",
+        "lastSeq", "ownerName", "ownerUid", "result", "revision", "round", "snapshot", "status", "updatedAt", "winnerId",
       ].sort(),
     );
     expect(doc.snapshot).toEqual(game.snapshot()); // the snapshot is stored as one map
+    expect(doc.result).toBeNull(); // no result until the game ends
     expect(doc.createdAt).toBeInstanceOf(Timestamp);
     const eventDoc = (await db.collection("games").doc(record.id).collection("events").doc("000001").get()).data()!;
     expect(Object.keys(eventDoc).sort()).toEqual(["actorId", "createdAt", "payload", "round", "seq", "type"]);

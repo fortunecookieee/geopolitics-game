@@ -19,7 +19,7 @@ export class AccessError extends Error {
 
 type PlayableFacts = Pick<GameRecord, "ownerUid" | "status" | "currentPlayerId" | "humanPlayerId">;
 
-export function assertCanPlay(user: Pick<AuthenticatedUser, "uid">, record: PlayableFacts | null | undefined): void {
+export function assertCanPlay<T extends PlayableFacts>(user: Pick<AuthenticatedUser, "uid">, record: T | null | undefined): asserts record is T {
   if (!record) throw new AccessError(404, "We couldn't find that game.");
   if (typeof user.uid !== "string" || user.uid === "" || typeof record.ownerUid !== "string" || user.uid !== record.ownerUid) {
     throw new AccessError(403, "Only the person who started this game can play it.");

@@ -1,5 +1,5 @@
 import type { Game } from "../Game";
-import type { GameListItem, GameRecord, NewEvent, StoredEvent } from "./records";
+import type { GameListItem, GameRecord, GameResult, NewEvent, StoredEvent } from "./records";
 import type { ListGamesOptions } from "./listQuery";
 
 export interface CreateGameInput {
@@ -19,6 +19,8 @@ export interface SaveGameInput {
   game: Game;
   /** Added after the existing events, numbered by the repository. At most MAX_EVENTS_PER_SAVE. */
   newEvents: NewEvent[];
+  /** Required when this save ends the game, and refused otherwise (see `checkResult`). */
+  result?: GameResult;
 }
 
 export interface SavedGame {

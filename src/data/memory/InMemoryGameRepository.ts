@@ -100,7 +100,7 @@ export class InMemoryGameRepository implements GameRepository {
       throw new GameConflictError(input.gameId, input.expectedRevision, current.revision);
     }
     const now = this.clock();
-    const record = recordAfterSave(structuredClone(current), input.game, input.newEvents.length, now);
+    const record = recordAfterSave(structuredClone(current), input.game, input.newEvents.length, now, input.result);
     const events = stampEvents(input.newEvents, current.lastSeq + 1, now);
     this.store.commit({ record, events });
     return structuredClone({ record, events });

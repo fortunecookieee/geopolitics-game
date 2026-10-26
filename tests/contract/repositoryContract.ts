@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BattleEngine } from "@/domain/BattleEngine";
 import { DiceRoller } from "@/domain/DiceRoller";
 import { Game } from "@/domain/Game";
-import { InvalidGameDataError } from "@/domain/errors";
+import { GameRuleError, InvalidGameDataError } from "@/domain/errors";
 import { SeededRandomSource } from "@/domain/random";
 import { RulesService } from "@/domain/RulesService";
 import {
@@ -20,7 +20,7 @@ import {
   eventId,
   liveFacts,
 } from "@/domain/ports";
-import type { EventType, GameRecord, NewEvent } from "@/domain/ports";
+import type { EventType, GameRecord, GameResult, NewEvent } from "@/domain/ports";
 import { loadCountryRecords } from "@/data/countryDataFiles";
 import { StandInPlayer } from "../helpers/StandInPlayer";
 import { conquer, newGame, setOwner, setSoldiers, setups, tweak } from "../helpers/games";
@@ -39,6 +39,19 @@ function ev(type: EventType = "turn_ended", n = 0, extra: Partial<NewEvent> = {}
 }
 
 const many = (count: number, from = 0): NewEvent[] => Array.from({ length: count }, (_, i) => ev("battle_round", from + i));
+
+function lostGame() {
+  const lost = tweak(newGame(), (s) => {
+    setSoldiers(s, "c0", 5);
+    setSoldiers(s, "c3", 1);
+  });
+  conquer(lost, "c0", "c3"); // the human is eliminated: the game is lost
+  return lost;
+}
+
+function lostResult(game: ReturnType<typeof lostGame>): GameResult {
+  return { outcome: "lost", winnerId: null, winnerName: null, rounds: game.round, conquests: 0, countriesConquered: [] };
+}
 
 export function describeRepositoryContract(makeHarness: () => Promise<RepositoryHarness>): void {
   describe("repository contract", () => {
@@ -222,7 +235,7 @@ export function describeRepositoryContract(makeHarness: () => Promise<Repository
           setSoldiers(s, "c3", 1);
         });
         conquer(lost, "c0", "c3"); // the human is eliminated: the game is lost
-        const out = await h.games.save({ gameId: record.id, expectedRevision: 1, game: lost, newEvents: [ev("game_over")] });
+        const out = await h.games.save({ gameId: record.id, expectedRevision: 1, game: lost, newEvents: [ev("game_over")], result: lostResult(lost) });
 
         expect(out.record).toMatchObject(liveFacts(lost));
         expect(out.record.status).toBe("lost");
@@ -233,6 +246,43 @@ export function describeRepositoryContract(makeHarness: () => Promise<Repository
           ownerUid: "u1",
           countryNames: record.countryNames,
         });
+      });
+
+      it("a finished game is saved with its result summary, which comes back unchanged, and nothing can change it afterwards", async () => {
+        const { record } = await storeNewGame();
+        expect(record.result).toBeNull();
+        const lost = lostGame();
+        const summary = lostResult(lost);
+        const out = await h.games.save({ gameId: record.id, expectedRevision: 1, game: lost, newEvents: [ev("game_over")], result: summary });
+        expect(out.record.result).toEqual(summary);
+        expect((await h.games.find(record.id))!.result).toEqual(summary);
+        expect((await h.games.listForOwner("u1"))[0].result).toEqual(summary);
+        const again = await h.games.save({ gameId: record.id, expectedRevision: 2, game: lost, newEvents: [], result: summary }).catch((e) => e);
+        expect(again).toBeInstanceOf(GameRuleError);
+        expect((await h.games.find(record.id))!.revision).toBe(2);
+      });
+
+      it("refuses a finished game with no result, a result that disagrees with the game, or a result on a game still in progress", async () => {
+        const { game, record } = await storeNewGame();
+        const lost = lostGame();
+        const good = lostResult(lost);
+        const attempts: { game: typeof lost; result?: typeof good }[] = [
+          { game: lost },
+          { game: lost, result: { ...good, outcome: "won" } },
+          { game: lost, result: { ...good, rounds: good.rounds + 1 } },
+          { game: lost, result: { ...good, winnerId: "p0", winnerName: "x" } },
+          { game: lost, result: { ...good, conquests: 0, countriesConquered: ["Country 0"] } },
+          { game: lost, result: { ...good, conquests: 2, countriesConquered: ["Country 0", "Country 0"] } },
+          { game, result: good },
+        ];
+        for (const attempt of attempts) {
+          const error = await h.games.save({ gameId: record.id, expectedRevision: 1, newEvents: [], ...attempt }).catch((e) => e);
+          expect(error).toBeInstanceOf(GameRuleError);
+        }
+        const stored = (await h.games.find(record.id))!;
+        expect(stored.revision).toBe(1);
+        expect(stored.result).toBeNull();
+        expect(stored.status).toBe("in_progress");
       });
 
       it("counts a save with no new events", async () => {
@@ -346,7 +396,7 @@ export function describeRepositoryContract(makeHarness: () => Promise<Repository
           setSoldiers(s, "c3", 1);
         });
         conquer(lost, "c0", "c3");
-        await h.games.save({ gameId: b.id, expectedRevision: 1, game: lost, newEvents: [ev("game_over")] });
+        await h.games.save({ gameId: b.id, expectedRevision: 1, game: lost, newEvents: [ev("game_over")], result: lostResult(lost) });
 
         const ids = async (owner: string, options?: Parameters<typeof h.games.listForOwner>[1]) =>
           (await h.games.listForOwner(owner, options)).map((g) => g.id);
