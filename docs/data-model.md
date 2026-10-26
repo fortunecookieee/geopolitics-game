@@ -115,6 +115,25 @@ Event types (first draft):
 | `turn_ended` | skip or end | |
 | `game_over` | win or loss | winner (if any), status |
 
+What the server writes today (tasks 5.1 to 5.8). Every payload holds game-internal ids (`p0`, `p1`, ...), names and soldier counts **after** the step, never a Firebase uid, an email or a random seed. Dice appear only as the result of a roll that has already happened.
+
+| `type` | `actorId` | Payload |
+|---|---|---|
+| `game_created` | `null` | `firstPlayerId`, `players` (id, name, isHuman), `countries` (code, name, ownerId, soldiers, soldierValue, flag) |
+| `turn_started` | the player | `playerId`, `playerName`, `reinforcements` (the allowance), `countryCount` |
+| `reinforcements_placed` | the player | `countryCode`, `count`, `soldiersAfter`, `remaining` |
+| `transfer` | the player | `from`, `to`, `count`, `fromSoldiersAfter`, `toSoldiersAfter` |
+| `npc_decision` | the NPC | `playerId`, `playerName`, `reinforcements`, `transfers`, `attack`; the one-sentence justification is in `reason` |
+| `attack_started` | the player | `attackerCode/Name`, `defenderCode/Name`, `defenderOwnerId`, `attackerSoldiers`, `defenderSoldiers` |
+| `battle_round` | the player | `attackerDice`, `defenderDice`, `pairings` (die vs die by position, winner), `attackerLosses`, `defenderLosses`, `attackerSoldiersAfter`, `defenderSoldiersAfter`, `outcome` (`continue` / `conquered` / `failed`) |
+| `attack_stopped` | the player | `attackerCode`, `defenderCode`, `reason` (`stopped` / `failed`) |
+| `conquest` | the player | `attackerCode`, `defenderCode`, `defenderName`, `newOwnerId`, `bonusSoldiers`, `extraMoved`, `attackerSoldiersAfter`, `conqueredSoldiersAfter` |
+| `player_eliminated` | the conqueror | `playerId`, `playerName`, `byPlayerId` |
+| `turn_ended` | the player | `playerId`, `nextPlayerId` |
+| `game_over` | the winner or `null` | `status`, `winnerId`, `winnerName` |
+
+Replaying these from `game_created` rebuilds the board exactly (a test does this for whole games).
+
 Events are never edited and never added except through `GameRepository.create` and `save`, with one exception to the first rule: `commentary` is filled in afterwards, once, by a separate update that never blocks a save (see below).
 
 ### Commentary is added later and never blocks a save

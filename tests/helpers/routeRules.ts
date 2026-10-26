@@ -6,7 +6,7 @@ import { SRC, read, withoutComments } from "./importGraph";
 //
 //  - Any route file that exports POST, PUT, PATCH or DELETE must use `withUser` (so only a proven user gets in).
 //  - A mutating route inside a single game (a folder named "[id]" or any "[...]") must ALSO call `assertCanPlay`,
-//    so only the owner, on their turn, in a game still in progress, gets in.
+//    so only the owner, on their turn, in a game still in progress, gets in. (advance/ uses assertOwner instead.)
 //  - Neither may be "used" only in a comment or a string.
 
 const MUTATING = /export\s+(?:async\s+)?(?:function\s+(POST|PUT|PATCH|DELETE)\b|const\s+(POST|PUT|PATCH|DELETE)\b)|export\s*\{[^}]*\b(POST|PUT|PATCH|DELETE)\b[^}]*\}/;
@@ -16,7 +16,14 @@ export function routeProblems(path: string, source: string): string[] {
   if (!MUTATING.test(code)) return [];
   const problems: string[] = [];
   if (!/\bwithUser\s*\(/.test(code)) problems.push(`${path} changes things but never calls withUser(...)`);
-  if (/\[[^\]]+\]/.test(path) && !/\bassertCanPlay\s*\(/.test(code)) problems.push(`${path} changes a game but never calls assertCanPlay(...)`);
+  if (/\[[^\]]+\]/.test(path)) {
+    // The one exception: "advance" plays NPC turns, so it is allowed when it is NOT the human's turn. It still has to
+    // prove the caller is the owner (assertOwner), and it must not use the exception for anything else.
+    const isAdvance = /\[[^\]]+\][\\/]advance[\\/]route\.tsx?$/.test(path);
+    const needed = isAdvance ? "assertOwner" : "assertCanPlay";
+    if (!new RegExp(`\\b${needed}\\s*\\(`).test(code)) problems.push(`${path} changes a game but never calls ${needed}(...)`);
+    if (!isAdvance && /\bassertOwner\s*\(/.test(code) && !/\bassertCanPlay\s*\(/.test(code)) problems.push(`${path} may only use assertOwner in advance/route.ts`);
+  }
   return problems;
 }
 

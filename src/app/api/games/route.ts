@@ -7,6 +7,8 @@ import { createGameSchema, listGamesSchema } from "@/services/moveSchemas";
 // GET  /api/games?status=&search=&sort=  -> the signed-in user's own games (5.2)
 // Creating a game has no existing game to own, so it uses withUser only; every route inside one game also uses assertCanPlay.
 
+export const maxDuration = 60; // seconds; if an NPC goes first, its turns are played before answering
+
 export async function POST(request: Request) {
   return withUser(request, async (user) => {
     try {

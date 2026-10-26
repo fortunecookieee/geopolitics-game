@@ -1,18 +1,22 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as listGames, POST as createGame } from "@/app/api/games/route";
 import { GET as getGame } from "@/app/api/games/[id]/route";
 import { GET as getEvents } from "@/app/api/games/[id]/events/route";
 import { POST as reinforce } from "@/app/api/games/[id]/reinforce/route";
 import { POST as transfer } from "@/app/api/games/[id]/transfer/route";
 import { MAX_IN_PROGRESS_GAMES } from "@/services/limits";
-import { PEOPLE, api, buildApi, call, setApi, storeGame } from "./helpers/apiHarness";
+import { PEOPLE, api, buildApi, call, humanFirstSeed, setApi, storeGame } from "./helpers/apiHarness";
 import { newGame, setSoldiers, tweak } from "./helpers/games";
 
 vi.mock("@/app/api/_lib/compose", async () => (await import("./helpers/apiHarness")).composeMock);
 
 // Tasks 5.1 to 5.4, called through the real route files: create, read, reinforce, transfer.
 
-beforeEach(() => setApi(buildApi()));
+let seed = 1;
+beforeAll(async () => {
+  seed = await humanFirstSeed();
+});
+beforeEach(() => setApi(buildApi({ seed })));
 
 /** A game in round 2 where the human (p3) is to move with 2 reinforcements to place. */
 const round2 = () =>

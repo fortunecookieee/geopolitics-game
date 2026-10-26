@@ -5,6 +5,11 @@ import { SeededRandomSource } from "@/domain/random";
 import { TokenRejectedError, type TokenVerifier } from "@/lib/tokenVerifier";
 import { AuthGuard } from "@/services/AuthGuard";
 import { GameService } from "@/services/GameService";
+import { NpcTurnService } from "@/services/NpcTurnService";
+import { TurnMechanics } from "@/services/TurnMechanics";
+import { BattleEngine } from "@/domain/BattleEngine";
+import { DiceRoller } from "@/domain/DiceRoller";
+import type { NpcStrategy } from "@/domain/NpcStrategy";
 import type { GameRecord } from "@/domain/ports";
 import { setups } from "./games";
 
@@ -37,13 +42,27 @@ const verifier: TokenVerifier = {
   },
 };
 
-export function buildApi(seed = 1, extra: { game?: (deps: ConstructorParameters<typeof GameService>[0]) => GameService } = {}): Api {
-  const store = new InMemoryStore();
+export interface ApiOptions {
+  /** Seeds the choice of the nine other countries, the seats and the first player. */
+  seed?: number;
+  /** Replaces the dice (to rig a battle). */
+  dice?: DiceRoller;
+  strategy?: NpcStrategy;
+  now?: () => number;
+  budgetMs?: number;
+  /** Share a store with an earlier API, as if the server had restarted and the browser reopened. */
+  store?: InMemoryStore;
+}
+
+export function buildApi(options: ApiOptions = {}): Api {
+  const store = options.store ?? new InMemoryStore();
   const games = new InMemoryGameRepository(store);
   const events = new InMemoryEventRepository(store);
   const countries = new InMemoryCountryRepository(loadCountryRecords());
-  const deps = { games, events, countries, random: new SeededRandomSource(seed) };
-  return { store, games, events, services: { game: extra.game ? extra.game(deps) : new GameService(deps) }, guard: new AuthGuard(verifier) };
+  const mechanics = new TurnMechanics(new BattleEngine(options.dice ?? new DiceRoller(new SeededRandomSource(99))));
+  const npc = new NpcTurnService({ games, events, mechanics, strategy: options.strategy, now: options.now, budgetMs: options.budgetMs });
+  const game = new GameService({ games, events, countries, random: new SeededRandomSource(options.seed ?? 1), mechanics, npc });
+  return { store, games, events, services: { game }, guard: new AuthGuard(verifier) };
 }
 
 /** The API the mocked compose module hands to the routes. Replace it (`setApi`) at the start of each test. */
@@ -100,4 +119,14 @@ export async function storeGame(game: Game, ownerUid: string = PEOPLE.owner.uid,
   });
   const saved = await api.games.save({ gameId: created.record.id, expectedRevision: 1, game, newEvents: [] });
   return saved.record;
+}
+
+/** A seed for which the first game created for ZA starts with the human to move (so no NPC turns have been played). */
+export async function humanFirstSeed(): Promise<number> {
+  for (let seed = 1; seed < 500; seed++) {
+    const trial = buildApi({ seed });
+    const made = await trial.services.game.createGame({ uid: "probe", displayName: "Probe" }, { countryCode: "ZA" });
+    if (made.game.isHumanTurn && made.revision === 1) return seed;
+  }
+  throw new Error("no seed found");
 }

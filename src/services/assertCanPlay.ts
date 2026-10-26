@@ -19,11 +19,16 @@ export class AccessError extends Error {
 
 type PlayableFacts = Pick<GameRecord, "ownerUid" | "status" | "currentPlayerId" | "humanPlayerId">;
 
-export function assertCanPlay<T extends PlayableFacts>(user: Pick<AuthenticatedUser, "uid">, record: T | null | undefined): asserts record is T {
+/** The owner and nothing else: 404 if there is no game, 403 if the caller is not the one who started it. */
+export function assertOwner<T extends Pick<PlayableFacts, "ownerUid">>(user: Pick<AuthenticatedUser, "uid">, record: T | null | undefined): asserts record is T {
   if (!record) throw new AccessError(404, "We couldn't find that game.");
   if (typeof user.uid !== "string" || user.uid === "" || typeof record.ownerUid !== "string" || user.uid !== record.ownerUid) {
     throw new AccessError(403, "Only the person who started this game can play it.");
   }
+}
+
+export function assertCanPlay<T extends PlayableFacts>(user: Pick<AuthenticatedUser, "uid">, record: T | null | undefined): asserts record is T {
+  assertOwner(user, record);
   if (record.status !== "in_progress") throw new AccessError(409, "This game is finished.");
   if (record.currentPlayerId !== record.humanPlayerId) throw new AccessError(409, "It isn't your turn.");
 }

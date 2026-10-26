@@ -2,6 +2,7 @@ import { Game } from "@/domain/Game";
 import type { PlayerSetup } from "@/domain/Game";
 import { MathRandomSource, type RandomSource } from "@/domain/random";
 import { GameConflictError } from "@/domain/ports";
+import { GameRuleError } from "@/domain/errors";
 import type {
   CountryRecord,
   CountryRepository,
@@ -12,18 +13,23 @@ import type {
   NewEvent,
 } from "@/domain/ports";
 import type { AuthenticatedUser } from "./AuthGuard";
-import { assertCanPlay, AccessError } from "./assertCanPlay";
+import { assertCanPlay, assertOwner, AccessError } from "./assertCanPlay";
 import { BadRequestError, GameLimitError, StaleRevisionError } from "./errors";
 import { buildGameSummary, buildGameView, toPublicEvent } from "./gameView";
 import type { GameSummary, GameView, PublicEvent } from "./gameView";
 import { MAX_IN_PROGRESS_GAMES } from "./limits";
 import type {
+  AttackStartInput,
+  ConquestInput,
   CreateGameInput,
   EventsQueryInput,
   ListGamesInput,
   ReinforceInput,
+  RevisionOnlyInput,
   TransferInput,
 } from "./moveSchemas";
+import { buildGameResult } from "./gameResult";
+import { NpcTurnService } from "./NpcTurnService";
 import { TurnMechanics } from "./TurnMechanics";
 
 // The game service: every use case of the game, one method each. It is the referee's office:
@@ -39,6 +45,8 @@ export interface GameServiceDeps {
   /** Chooses the other nine countries, the seats and the first player. Never stored. */
   random?: RandomSource;
   mechanics?: TurnMechanics;
+  /** Plays the NPCs' turns. Defaults to the stand-in NPC until Phase 6 supplies the real strategy. */
+  npc?: NpcTurnService;
 }
 
 /** What every move answers with. */
@@ -47,6 +55,8 @@ export interface MoveOutcome {
   /** The events this move added, in order. */
   events: PublicEvent[];
   revision: number;
+  /** True when NPC turns are still waiting (the time budget ran out): call `advance` again. */
+  moreNpcTurns: boolean;
 }
 
 export class GameService {
@@ -55,6 +65,7 @@ export class GameService {
   private readonly countries: CountryRepository;
   private readonly random: RandomSource;
   protected readonly mechanics: TurnMechanics;
+  private readonly npc: NpcTurnService;
 
   constructor(deps: GameServiceDeps) {
     this.games = deps.games;
@@ -62,6 +73,7 @@ export class GameService {
     this.countries = deps.countries;
     this.random = deps.random ?? new MathRandomSource();
     this.mechanics = deps.mechanics ?? new TurnMechanics();
+    this.npc = deps.npc ?? new NpcTurnService({ games: deps.games, events: deps.events, mechanics: this.mechanics });
   }
 
   // ------------------------------------------------------------------ 5.1 create
@@ -92,7 +104,8 @@ export class GameService {
       game,
       initialEvents: [this.gameCreatedEvent(game, seated), this.mechanics.turnStarted(game)],
     });
-    return this.outcome(saved.record, game, saved.events.map(toPublicEvent));
+    const created = this.outcome(saved.record, game, saved.events.map(toPublicEvent));
+    return game.currentPlayerId === saved.record.humanPlayerId ? created : this.withNpcTurns(created, saved.record);
   }
 
   // -------------------------------------------------------------- 5.2 reading
@@ -142,6 +155,61 @@ export class GameService {
     return this.commit(record, game, this.mechanics.transfer(game, input.from, input.to, input.count));
   }
 
+  // ---------------------------------------------------------------- 5.5 attack
+
+  /** Starts the turn's one attack. All reinforcements must be placed first (assumption A7). */
+  async startAttack(user: AuthenticatedUser, record: GameRecord, input: AttackStartInput): Promise<MoveOutcome> {
+    const { game } = this.begin(user, record, input.revision);
+    this.requireAllPlaced(game, "attacking");
+    return this.commit(record, game, this.mechanics.startAttack(game, input.from, input.to));
+  }
+
+  /** Rolls ONE round of the attack in progress. The dice are rolled here, now, and only the result is stored. */
+  async roll(user: AuthenticatedUser, record: GameRecord, input: RevisionOnlyInput): Promise<MoveOutcome> {
+    const { game } = this.begin(user, record, input.revision);
+    return this.commit(record, game, this.mechanics.roll(game).events);
+  }
+
+  /** Stops the attack. Stopping ends the turn (the brief), so the NPCs then play. */
+  async stopAttack(user: AuthenticatedUser, record: GameRecord, input: RevisionOnlyInput): Promise<MoveOutcome> {
+    const { game } = this.begin(user, record, input.revision);
+    const events = [...this.mechanics.stopAttack(game), ...this.mechanics.endTurn(game)];
+    return this.commitThenNpcs(record, game, events);
+  }
+
+  // -------------------------------------------------------------- 5.6 conquest
+
+  /** Settles a conquest: the bonus is placed automatically; the player may move extra soldiers in. */
+  async conquer(user: AuthenticatedUser, record: GameRecord, input: ConquestInput): Promise<MoveOutcome> {
+    const { game } = this.begin(user, record, input.revision);
+    return this.commit(record, game, this.mechanics.conquer(game, input.extraSoldiers));
+  }
+
+  // ------------------------------------------------------------------ 5.7 skip
+
+  /** Ends the turn without (further) attacking. All reinforcements must be placed first (assumption A7). */
+  async skip(user: AuthenticatedUser, record: GameRecord, input: RevisionOnlyInput): Promise<MoveOutcome> {
+    const { game } = this.begin(user, record, input.revision);
+    if (game.activeAttack && !game.pendingConquest) throw new GameRuleError("An attack is in progress. Keep rolling, or stop it to end your turn.");
+    this.requireAllPlaced(game, "ending your turn");
+    return this.commitThenNpcs(record, game, this.mechanics.endTurn(game));
+  }
+
+  // --------------------------------------------------------------- 5.8 advance
+
+  /**
+   * Plays any NPC turns that are waiting. Owner only, but allowed during NPC turns (so it has no "your turn" check).
+   * Does nothing when it is the human's turn or the game is over, and is safe to call twice: this is how an
+   * interrupted NPC chain resumes.
+   */
+  async advance(user: AuthenticatedUser, record: GameRecord): Promise<MoveOutcome> {
+    assertOwner(user, record);
+    const game = Game.fromSnapshot(record.snapshot);
+    const base = this.outcome(record, game, []);
+    if (game.isOver || game.currentPlayerId === record.humanPlayerId) return base;
+    return this.withNpcTurns(base, record);
+  }
+
   // ------------------------------------------------------------------ shared
 
   /** The checks every move starts with. Nothing is changed by them. */
@@ -163,35 +231,38 @@ export class GameService {
     }
   }
 
+  /** Saves the human's move (which ended their turn), then lets the NPCs play. */
+  protected async commitThenNpcs(record: GameRecord, game: Game, events: NewEvent[]): Promise<MoveOutcome> {
+    const saved = await this.commit(record, game, events);
+    if (saved.game.status !== "in_progress" || saved.game.isHumanTurn) return saved;
+    const latest = await this.games.find(record.id);
+    return latest ? this.withNpcTurns(saved, latest) : saved;
+  }
+
+  /** Adds the NPC turns that follow `done` (a record that was just saved) to the answer. */
+  protected async withNpcTurns(done: MoveOutcome, from: GameRecord): Promise<MoveOutcome> {
+    const run = await this.npc.run(from);
+    return {
+      game: buildGameView(run.record, run.game),
+      events: [...done.events, ...run.events.map(toPublicEvent)],
+      revision: run.record.revision,
+      moreNpcTurns: run.more,
+    };
+  }
+
+  /** Assumption A7: reinforcements are placed before attacking or ending the turn, so none are lost by accident. */
+  private requireAllPlaced(game: Game, doing: string): void {
+    const left = game.pendingReinforcements;
+    if (left > 0) throw new GameRuleError(`Place your ${left} reinforcement${left === 1 ? "" : "s"} before ${doing}.`);
+  }
+
   protected outcome(record: GameRecord, game: Game, events: PublicEvent[]): MoveOutcome {
-    return { game: buildGameView(record, game), events, revision: record.revision };
+    return { game: buildGameView(record, game), events, revision: record.revision, moreNpcTurns: false };
   }
 
   /** The summary stored on a game that has just ended. */
-  protected async resultFor(record: GameRecord, game: Game, newEvents: NewEvent[]): Promise<GameResult> {
-    const human = record.humanPlayerId;
-    const names: string[] = [];
-    const note = (type: string, actorId: string | null, payload: Record<string, unknown>) => {
-      if (type === "conquest" && actorId === human && typeof payload.defenderName === "string") names.push(payload.defenderName);
-    };
-    let after = 0;
-    for (;;) {
-      const page = await this.events.listAfter(record.id, after, 500);
-      for (const e of page.events) note(e.type, e.actorId, e.payload);
-      if (!page.hasMore) break;
-      after = page.nextAfterSeq;
-    }
-    for (const e of newEvents) note(e.type, e.actorId, e.payload);
-
-    const winnerId = game.winnerId;
-    return {
-      outcome: game.status === "won" ? "won" : "lost",
-      winnerId,
-      winnerName: winnerId ? game.getPlayer(winnerId).name : null,
-      rounds: game.round,
-      conquests: names.length,
-      countriesConquered: [...new Set(names)],
-    };
+  protected resultFor(record: GameRecord, game: Game, newEvents: NewEvent[]): Promise<GameResult> {
+    return buildGameResult(this.events, record, game, newEvents);
   }
 
   private gameCreatedEvent(game: Game, seated: CountryRecord[]): NewEvent {

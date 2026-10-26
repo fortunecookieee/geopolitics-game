@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { routeProblems, realRouteProblems } from "./helpers/routeRules";
+import { routeFiles, routeProblems, realRouteProblems } from "./helpers/routeRules";
 import { SRC, closure, importsOf, localImportsOf, names, read, rel, resolveLocal, sourceFiles, withoutComments } from "./helpers/importGraph";
 
 // The layering rules from src/README.md, as tests. They read the real import statements, so a wrong
@@ -255,6 +255,48 @@ export async function POST(request: Request) {
 const note = "withUser( assertCanPlay(";
 export async function POST() { return Response.json({}); }`;
     expect(routeProblems("app/api/games/[id]/skip/route.ts", sneaky)).toHaveLength(2);
+  });
+
+  it("advance (plays NPC turns) uses assertOwner and nothing else may; every other game route needs assertCanPlay", () => {
+    const owner = ok.replace(/assertCanPlay/g, "assertOwner");
+    expect(routeProblems("app/api/games/[id]/advance/route.ts", owner)).toEqual([]);
+    expect(routeProblems("app/api/games/[id]/advance/route.ts", ok)).toHaveLength(1); // advance must prove ownership
+    expect(routeProblems("app/api/games/[id]/skip/route.ts", owner)).toHaveLength(2); // nobody else may use the exception
+    expect(routeProblems("app/api/games/[id]/attack/roll/route.ts", owner)).toHaveLength(2);
+  });
+
+  it("the real routes are the ones we expect, so a missing file cannot hide a missing rule", () => {
+    const found = routeFiles().map((f) => rel(f).replace(/\\/g, "/")).sort();
+    expect(found).toEqual(
+      [
+        "app/api/games/[id]/advance/route.ts",
+        "app/api/games/[id]/attack/roll/route.ts",
+        "app/api/games/[id]/attack/start/route.ts",
+        "app/api/games/[id]/attack/stop/route.ts",
+        "app/api/games/[id]/conquest/route.ts",
+        "app/api/games/[id]/events/route.ts",
+        "app/api/games/[id]/reinforce/route.ts",
+        "app/api/games/[id]/route.ts",
+        "app/api/games/[id]/skip/route.ts",
+        "app/api/games/[id]/transfer/route.ts",
+        "app/api/games/route.ts",
+      ].sort(),
+    );
+  });
+
+  it("routes that can play NPC turns declare the 60-second limit the time budget was sized for", () => {
+    for (const name of ["games/[id]/advance", "games/[id]/skip", "games/[id]/attack/stop", "games"]) {
+      const source = read(`${SRC}/app/api/${name}/route.ts`);
+      expect(source, name).toMatch(/export const maxDuration = 60;/);
+    }
+  });
+
+  it("only these routes are public (no sign-in): the reads", () => {
+    const publicOnes = routeFiles()
+      .filter((f) => !/\bwithUser\s*\(/.test(withoutComments(read(f))))
+      .map((f) => rel(f).replace(/\\/g, "/"))
+      .sort();
+    expect(publicOnes).toEqual(["app/api/games/[id]/events/route.ts", "app/api/games/[id]/route.ts"]);
   });
 
   it("every method that changes things is covered: PUT, PATCH and DELETE too", () => {
