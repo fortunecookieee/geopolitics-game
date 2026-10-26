@@ -6,7 +6,7 @@ export default function Home() {
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
           Situation room · offline
         </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight">Geopolitics</h1>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight">GeoDominion</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Ten nations. One world. The command table is still being built.
         </p>

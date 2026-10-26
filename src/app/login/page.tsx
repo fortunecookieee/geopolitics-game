@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { FormFallback } from "@/components/auth/FormParts";
 import { LogInForm } from "@/components/auth/LogInForm";
 
-export const metadata: Metadata = { title: "Log in · Geopolitics" };
+export const metadata: Metadata = { title: "Log in · GeoDominion" };
 
 export default function LogInPage() {
   return (

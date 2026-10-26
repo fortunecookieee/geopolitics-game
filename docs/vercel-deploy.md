@@ -53,16 +53,16 @@
 
    Never add the admin key or the Gemini key with a `NEXT_PUBLIC_` name: that would put it in every visitor's browser.
 8. **[ME]** Press **Deploy** and wait for "Congratulations". Then open the project and go to **Settings > Domains**: the
-   **production domain** is the short one, for example `geopolitics-game.vercel.app` (not the long per-deployment address
+   **production domain** is the short one, for example `geodominion.vercel.app` (not the long per-deployment address
    with random letters). Copy that one.
 9. **[ME]** After the deploy, open **Settings > Functions** and check that **Function Regions** shows
    **Cape Town, South Africa (cpt1)**.
 10. **[ME]** Open https://console.firebase.google.com, choose your project, then **Authentication > Settings > Authorized
     domains > Add domain**, and add **only the production domain**, without `https://`
-    (for example `geopolitics-game.vercel.app`). Do **not** add the long per-deployment addresses or any preview address:
+    (for example `geodominion.vercel.app`). Do **not** add the long per-deployment addresses or any preview address:
     signing in is then refused anywhere except on the production site, which is what you want.
 11. **[AGENT]** Run the live API smoke test and tell me what it printed:
-    `npm run smoke:api -- --run --url https://geopolitics-game.vercel.app` (your production domain). It asks you to type
+    `npm run smoke:api -- --run --url https://geodominion.vercel.app` (your production domain). It asks you to type
     the project ID first, makes two throwaway accounts and one throwaway game, checks the 12 things below, and deletes
     everything it made. Preview first with `npm run smoke:api` (it connects to nothing). If it is interrupted:
     `npm run smoke:api -- --cleanup-only`.

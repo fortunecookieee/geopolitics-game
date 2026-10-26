@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { FormFallback } from "@/components/auth/FormParts";
 import { SignUpForm } from "@/components/auth/SignUpForm";
 
-export const metadata: Metadata = { title: "Sign up · Geopolitics" };
+export const metadata: Metadata = { title: "Sign up · GeoDominion" };
 
 export default function SignUpPage() {
   return (

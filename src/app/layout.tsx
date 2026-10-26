@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Geopolitics",
+  title: "GeoDominion",
   description: "A Risk-style game of world conquest.",
 };
 
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthProvider>
           <header className="flex items-center justify-between gap-4 border-b px-4 py-2">
             <Link href="/" className="font-semibold tracking-tight">
-              Geopolitics
+              GeoDominion
             </Link>
             <AuthNav />
           </header>

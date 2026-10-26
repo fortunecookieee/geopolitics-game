@@ -1,4 +1,4 @@
-# Geopolitics
+# GeoDominion
 
 A single-player, Risk-style web game of world conquest, built for the UCT INF4001 entrance exam.
 You pick a country, nine others are chosen at random, and you play against NPC opponents.
