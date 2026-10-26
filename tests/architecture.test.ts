@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { routeProblems, realRouteProblems } from "./helpers/routeRules";
 import { SRC, closure, importsOf, localImportsOf, names, read, rel, resolveLocal, sourceFiles, withoutComments } from "./helpers/importGraph";
 
 // The layering rules from src/README.md, as tests. They read the real import statements, so a wrong
@@ -218,6 +219,47 @@ describe("architecture: browser code can only read", () => {
     for (const file of clientFiles) {
       const reachable = names(closure(file).files);
       expect(reachable.filter((f) => f.startsWith("data/") || f === "lib/firebase.admin.ts"), rel(file)).toEqual([]);
+    }
+  });
+});
+
+describe("architecture: every route that changes a game goes through the guard and the owner rule", () => {
+  const ok = `import { withUser, accessFailureResponse } from "@/app/api/_lib/guard";
+import { assertCanPlay } from "@/services/assertCanPlay";
+export async function POST(request: Request) {
+  return withUser(request, async (user) => { assertCanPlay(user, null); return Response.json({}); });
+}`;
+
+  it("all real routes follow the rule (today and whenever a new one is added)", () => {
+    expect(realRouteProblems()).toEqual([]);
+  });
+
+  it("the checker accepts a correct move route and a correct create route", () => {
+    expect(routeProblems("app/api/games/[id]/skip/route.ts", ok)).toEqual([]);
+    expect(routeProblems("app/api/games/route.ts", ok.replace(/assertCanPlay/g, "x"))).toEqual([]); // creating a game has no game to own yet
+    expect(routeProblems("app/api/games/route.ts", "export async function GET() { return Response.json([]); }")).toEqual([]);
+  });
+
+  it("the checker catches a route that skips withUser, or skips assertCanPlay", () => {
+    const noGuard = ok.replace("withUser(request, async (user) => {", "(async (user) => {").replace("});\n}", ")(null as never);\n}");
+    expect(routeProblems("app/api/games/[id]/skip/route.ts", noGuard)).toHaveLength(1);
+    expect(routeProblems("app/api/games/route.ts", noGuard)).toHaveLength(1);
+    const noOwner = ok.replace("assertCanPlay(user, null);", "");
+    expect(routeProblems("app/api/games/[id]/attack/roll/route.ts", noOwner)).toHaveLength(1);
+    expect(routeProblems("app/api/games/[id]/skip/route.ts", "export const POST = async () => Response.json({});")).toHaveLength(2);
+    expect(routeProblems("app/api/games/[id]/skip/route.ts", "export { POST } from './elsewhere';")).toHaveLength(2);
+  });
+
+  it("naming the functions in a comment or a string does not count as using them", () => {
+    const sneaky = `// withUser( assertCanPlay(
+const note = "withUser( assertCanPlay(";
+export async function POST() { return Response.json({}); }`;
+    expect(routeProblems("app/api/games/[id]/skip/route.ts", sneaky)).toHaveLength(2);
+  });
+
+  it("every method that changes things is covered: PUT, PATCH and DELETE too", () => {
+    for (const method of ["PUT", "PATCH", "DELETE"]) {
+      expect(routeProblems("app/api/games/[id]/x/route.ts", `export async function ${method}() { return Response.json({}); }`)).toHaveLength(2);
     }
   });
 });
