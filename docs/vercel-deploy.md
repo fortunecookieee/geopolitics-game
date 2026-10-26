@@ -19,6 +19,12 @@
   whatever you type as part of the value). The server now also copes if the quotes are there, so a pasted quote cannot
   break it; both ways are tested with a real generated key.
 
+- **Node version (found on the first deploy).** The server's login check loads an ES-module package with `require()`, which
+  needs Node 22.12 or newer. The first deploy ran an older Node and every API call answered an empty 500
+  (`ERR_REQUIRE_ESM ... jose`). `package.json` now says `"engines": {"node": "24.x"}`, which Vercel uses instead of the
+  dashboard setting (Vercel supports 22.x and 24.x; 24.x is its default). Check in Vercel > Settings > Build and
+  Deployment > Node.js Version that it is 24.x.
+
 ## Already done by me [AGENT]
 1. `npm test`, `npm run test:emulator` and `npm run build` pass (the build lists all 11 API routes).
 2. `vercel.json` sets the region (Cape Town).
