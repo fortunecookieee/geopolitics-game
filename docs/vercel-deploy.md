@@ -19,11 +19,11 @@
   whatever you type as part of the value). The server now also copes if the quotes are there, so a pasted quote cannot
   break it; both ways are tested with a real generated key.
 
-- **Node version (found on the first deploy).** The server's login check loads an ES-module package with `require()`, which
-  needs Node 22.12 or newer. The first deploy ran an older Node and every API call answered an empty 500
-  (`ERR_REQUIRE_ESM ... jose`). `package.json` now says `"engines": {"node": "24.x"}`, which Vercel uses instead of the
-  dashboard setting (Vercel supports 22.x and 24.x; 24.x is its default). Check in Vercel > Settings > Build and
-  Deployment > Node.js Version that it is 24.x.
+- **A dependency problem found on the first deploy.** Every API call answered an empty 500
+  (`ERR_REQUIRE_ESM ... jose`, in the Vercel logs, on `nodejs24.x`). firebase-admin's login check pulled in `jwks-rsa` 4, which
+  loads an ES-module package with `require()`; Vercel's runtime refuses that although a developer's Node allows it. The fix
+  pins `jwks-rsa` 3.2.2 under firebase-admin (`overrides` in `package.json`). `package.json` also says
+  `"engines": {"node": "24.x"}` (Vercel supports 22.x and 24.x; 24.x is its default), which keeps the Node version fixed.
 
 ## Already done by me [AGENT]
 1. `npm test`, `npm run test:emulator` and `npm run build` pass (the build lists all 11 API routes).
