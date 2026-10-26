@@ -119,6 +119,11 @@ describe("the commentary hooked into moves", () => {
     expect(done.game.status).toBe("won");
     const byKind = c.jobs().map((j) => `${j.facts.kind}:${j.mode}`);
     expect(byKind).toEqual(["round:template", "conquest:ai", "elimination:ai", "game_over:ai"]);
+    // the last line is the end-of-game summary: the game_over event carries the story, built from public facts only
+    const over = c.jobs().find((j) => j.facts.kind === "game_over")!.facts;
+    expect(over).toMatchObject({ story: { attacks: 1, conquests: [{ by: "the human player" }], eliminations: [{ by: "the human player" }] } });
+    const saved = (await api.events.listAfter(record.id, 0, 500)).events.find((e) => e.type === "game_over")!;
+    expect(JSON.stringify(saved.payload.story)).toContain("the human player");
     expect((await api.games.find(record.id))!.aiCommentaryCalls).toBe(MAX_AI_CALLS_PER_GAME - AI_CALLS_RESERVED_FOR_KEY_MOMENTS + 3);
   });
 
