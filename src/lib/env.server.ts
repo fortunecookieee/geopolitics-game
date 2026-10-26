@@ -18,12 +18,26 @@ export const serverSchema = z.object({
 
 export type ServerEnv = z.infer<typeof serverSchema>;
 
-/** The checked server settings. The private key's "\n" text is turned into real line breaks. */
+/**
+ * Tidies a private key as it arrives from an environment-variable box:
+ *  - surrounding double quotes are removed (people paste the key with the quotes it has in `.env.local`, and some
+ *    hosts keep them as part of the value),
+ *  - the two characters `\` `n` become real line breaks (the way the key is written in the downloaded JSON file).
+ * A key that is already tidy comes back the same (ending in one line break).
+ */
+export function cleanPrivateKey(raw: string): string {
+  let key = raw.trim();
+  if (key.startsWith('"')) key = key.slice(1);
+  if (key.endsWith('"')) key = key.slice(0, -1);
+  return key.replace(/\\n/g, "\n").trim() + "\n"; // a PEM key ends with exactly one line break
+}
+
+/** The checked server settings. The private key is tidied with `cleanPrivateKey`. */
 export function getServerEnv(): ServerEnv {
   const parsed = serverSchema.safeParse(process.env);
   if (!parsed.success) throw new Error(envProblemReport(formatProblems(parsed.error)));
   return {
     ...parsed.data,
-    FIREBASE_ADMIN_PRIVATE_KEY: parsed.data.FIREBASE_ADMIN_PRIVATE_KEY.replace(/\\n/g, "\n"),
+    FIREBASE_ADMIN_PRIVATE_KEY: cleanPrivateKey(parsed.data.FIREBASE_ADMIN_PRIVATE_KEY),
   };
 }

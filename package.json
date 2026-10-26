@@ -18,6 +18,7 @@
     "seed:countries": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed-countries.mts",
     "seed:emulator": "firebase emulators:exec --only firestore --project demo-geopolitics-seed \"tsx --conditions=react-server scripts/seed-countries.mts --write\"",
     "smoke:live": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/smoke-live.mts",
+    "smoke:api": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/smoke-api.mts",
     "smoke:emulator": "firebase emulators:exec --only firestore --project demo-geopolitics-smoke \"tsx --conditions=react-server scripts/smoke-live.mts --run\""
   },
   "dependencies": {

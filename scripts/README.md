@@ -10,6 +10,7 @@ Small command-line tools, run by hand. They are not part of the app.
 | `npm run seed:countries` | **Seeds the `countries` collection** (see below). |
 | `npm run seed:emulator` | Runs the seed against a throwaway local emulator (nothing real is touched). |
 | `npm run smoke:live` | **The live smoke test** (see below). |
+| `npm run smoke:api` | **The live API smoke test** for a deployed site (task 5.10): see `docs/vercel-deploy.md`. Preview with no flag; `-- --run --url https://...` runs it (asks you to type the project ID); `-- --cleanup-only` removes leftovers. Makes two throwaway accounts and a game, then deletes them. |
 | `npm run smoke:emulator` | Runs the whole smoke test against a throwaway local emulator (nothing real is touched). |
 
 Scripts that use the server's Firebase connection run with `tsx` (a development-only tool) and Node's `react-server`
