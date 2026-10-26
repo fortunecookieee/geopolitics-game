@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_AI_CALLS_PER_GAME } from "@/domain/commentary";
+import { AI_CALLS_RESERVED_FOR_KEY_MOMENTS, MAX_AI_CALLS_PER_GAME } from "@/domain/commentary";
 import { CommentaryService, type CommentaryJob, type GeminiClient } from "@/services/CommentaryService";
 import { PlanningCommentaryHook, type CommentaryHook } from "@/services/CommentaryHook";
 import { StaleRevisionError } from "@/services/errors";
@@ -110,7 +110,7 @@ describe("the commentary hooked into moves", () => {
     });
     const record = await storedGame(api, nearlyDone);
     // fill the routine allowance, so only the reserve is left for what follows
-    await (api as never as { games: { save: (i: unknown) => Promise<unknown> } }).games.save({ gameId: record.id, expectedRevision: record.revision, game: nearlyDone, newEvents: [], aiCommentaryCalls: MAX_AI_CALLS_PER_GAME - 15 });
+    await (api as never as { games: { save: (i: unknown) => Promise<unknown> } }).games.save({ gameId: record.id, expectedRevision: record.revision, game: nearlyDone, newEvents: [], aiCommentaryCalls: MAX_AI_CALLS_PER_GAME - AI_CALLS_RESERVED_FOR_KEY_MOMENTS });
     const fresh = (await api.games.find(record.id))!;
     const started = await api.services.game.startAttack(owner, fresh, { revision: fresh.revision, from: "c3", to: "c0" });
     const rolled = await api.services.game.roll(owner, (await api.games.find(record.id))!, { revision: started.revision });
@@ -119,7 +119,7 @@ describe("the commentary hooked into moves", () => {
     expect(done.game.status).toBe("won");
     const byKind = c.jobs().map((j) => `${j.facts.kind}:${j.mode}`);
     expect(byKind).toEqual(["round:template", "conquest:ai", "elimination:ai", "game_over:ai"]);
-    expect((await api.games.find(record.id))!.aiCommentaryCalls).toBe(MAX_AI_CALLS_PER_GAME - 15 + 3);
+    expect((await api.games.find(record.id))!.aiCommentaryCalls).toBe(MAX_AI_CALLS_PER_GAME - AI_CALLS_RESERVED_FOR_KEY_MOMENTS + 3);
   });
 
   it("never sends the human's chosen name, or anything typed by a person, to the model", async () => {

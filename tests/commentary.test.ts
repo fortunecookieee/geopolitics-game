@@ -14,7 +14,7 @@ import {
 } from "@/domain/commentary";
 import type { NewEvent } from "@/domain/ports";
 import { InMemoryEventRepository, InMemoryStore } from "@/data/memory";
-import { CommentaryService, SlidingWindowLimiter, type CommentaryJob, type GeminiClient } from "@/services/CommentaryService";
+import { CommentaryService, GeminiQuotaError, SlidingWindowLimiter, type CommentaryJob, type GeminiClient } from "@/services/CommentaryService";
 import { GeminiRestClient, geminiFromEnv } from "@/services/GeminiRestClient";
 
 // Task 7: the commentary pieces, all with a fake Gemini (no network, no key, no quota).
@@ -265,6 +265,40 @@ describe("the commentary service", () => {
     await service.run("g1", [job(1), job(2), job(3)]);
     expect(gemini.calls).toBe(2);
     expect((await events.get("g1", 3))!.commentarySource).toBe("template");
+  });
+
+  it("opens a circuit breaker on a quota error (429): template lines for the next 5 minutes, then Gemini is tried again", async () => {
+    let now = 0;
+    let quota = true;
+    const gemini = fakeGemini(async () => {
+      if (quota) throw new GeminiQuotaError();
+      return "Back in action!";
+    });
+    const { service, events } = setup(gemini, { now: () => now, limiter: new SlidingWindowLimiter(100, 60_000, () => 0) });
+    await service.run("g1", [job(1)]);
+    expect(gemini.calls).toBe(1);
+    expect((await events.get("g1", 1))!.commentarySource).toBe("template");
+    quota = false;
+    now = 4 * 60_000 + 59_000; // still inside the 5 minutes: no call is made at all
+    await service.run("g1", [job(2), job(3)]);
+    expect(gemini.calls).toBe(1);
+    expect((await events.get("g1", 2))!.commentarySource).toBe("template");
+    expect((await events.get("g1", 3))!.commentarySource).toBe("template");
+    now = 5 * 60_000 + 1; // the breaker has closed
+    await service.run("g1", [job(4)]);
+    expect(gemini.calls).toBe(2);
+    expect((await events.get("g1", 4))!.commentarySource).toBe("ai");
+  });
+
+  it("opens the breaker on a real HTTP 429 from the client, but not on other errors", async () => {
+    const make = (status: number) => new GeminiRestClient("k", "m", (async () => new Response("{}", { status })) as unknown as typeof fetch);
+    expect(await make(429).generate({ system: "s", user: "u" }, new AbortController().signal).catch((e) => e)).toBeInstanceOf(GeminiQuotaError);
+    expect(await make(500).generate({ system: "s", user: "u" }, new AbortController().signal).catch((e) => e)).not.toBeInstanceOf(GeminiQuotaError);
+    let calls = 0;
+    const client = { generate: async () => { calls++; return make(429).generate({ system: "s", user: "u" }, new AbortController().signal); } };
+    const { service } = setup(client);
+    await service.run("g1", [job(1), job(2), job(3)]);
+    expect(calls).toBe(1); // after the first 429 the other two lines never call Gemini
   });
 
   it("attaches once: running a job again changes nothing", async () => {

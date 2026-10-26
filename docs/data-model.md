@@ -63,7 +63,7 @@ Document ID: **Firestore's own random auto-id** (a 20-character id made by `coll
 | `round`, `currentPlayerId`, `winnerId` | number, string, string or null | Copies from the snapshot, for list screens. |
 | `result` | map or null | **The result summary.** `null` while the game is in progress; written in the very same save that ends the game, and never changed after. See "The result summary" below. |
 | `lastSeq` | number | Sequence number of the newest event. Starts at 0. Used to number the next events and to detect clashes. |
-| `aiCommentaryCalls` | number | **How many Gemini calls this game has been given so far.** Starts at 0, and is increased in the same transaction as the move that plans the calls, so no events are read to count. Capped at 60 (15 of them kept for conquests, eliminations and the end of the game). Games saved before commentary existed have no such field and read as 0. See "Commentary is added later" below. |
+| `aiCommentaryCalls` | number | **How many Gemini calls this game has been given so far.** Starts at 0, and is increased in the same transaction as the move that plans the calls, so no events are read to count. Capped at 40 (12 of them kept for conquests, eliminations and the end of the game). Games saved before commentary existed have no such field and read as 0. See "Commentary is added later" below. |
 | `revision` | number | **Starts at 1** and goes up by 1 on every save. Used to refuse two moves that race each other. |
 | `createdAt`, `updatedAt` | timestamp | Set by our server's clock (a clock that tests can replace), stored as Firestore timestamps. |
 
@@ -144,7 +144,7 @@ The AI commentary (Phase 7) takes a second or more to write, so it is **not** pa
 
 1. **Before the save**, a pure planner (`CommentaryPlanner`) looks at the move's new events and decides which get a line and whether each line is `ai` or `template`. It uses the game's `aiCommentaryCalls` and the caps below. The number of `ai` lines is added to `aiCommentaryCalls` **in the same transaction as the move**, so the cap needs no reads of events and two racing moves cannot both spend the same calls (the loser's save is refused with the rest of its move).
 2. The move is saved with its new events and **no** `commentary` field. The game and its players never wait for the AI.
-3. **After the response has been sent** (Next.js `after()` in the route handler), `CommentaryService` writes each line: for an `ai` line it calls Gemini (server only, 4 second limit, at most 10 calls a minute per server instance), cleans the answer to plain text (no tags, links or markdown; 2 sentences, 300 characters), and on a timeout, an error, an empty answer or the per-minute limit it uses a template sentence instead. A job stops asking Gemini after 40 seconds.
+3. **After the response has been sent** (Next.js `after()` in the route handler), `CommentaryService` writes each line: for an `ai` line it calls Gemini (server only, 4 second limit, at most 10 calls a minute per server instance, and none for 5 minutes after a quota error, HTTP 429), cleans the answer to plain text (no tags, links or markdown; 2 sentences, 300 characters), and on a timeout, an error, an empty answer or the per-minute limit it uses a template sentence instead. A job stops asking Gemini after 40 seconds.
 4. The text and its `commentarySource` are written onto that one event with a small update to **only** those two fields. Each event is updated once; an event that already has commentary is never regenerated.
 5. Screens that are open receive the change through the same live listener as new events, so the text appears a moment after the dice. A screen that finds an event without commentary simply shows the dice and result and fills the text in when it arrives (replay of an old game finds it already there).
 
@@ -154,12 +154,12 @@ Which events get a line:
 
 | Event | Line | Draws on |
 |---|---|---|
-| `battle_round` where the human attacks or is attacked | one per dice round | routine allowance (45 of the 60) |
+| `battle_round` where the human attacks or is attacked | one per dice round | routine allowance (28 of the 40) |
 | `attack_stopped` (any attack that was stopped or failed) | one line for the whole attack, with totals when the attack is in the same save (every NPC attack is) | routine allowance |
-| `conquest`, `player_eliminated`, `game_over` | one each | the whole 60, so the 15 reserved calls always cover them |
+| `conquest`, `player_eliminated`, `game_over` | one each | the whole 40, so the 12 reserved calls always cover them |
 | `battle_round` between two NPCs | none (the attack's closing event carries one summary line) | |
 
-The caps (`src/domain/commentary/limits.ts`) are cautious guesses: Google's documentation does not publish free-tier numbers (it points to the account's own rate-limit page in AI Studio), so a limit that turns out lower only means more template lines.
+The caps (`src/domain/commentary/limits.ts`) sit inside the owner's AI Studio limits for Gemini 3.5 Flash Lite (15 requests a minute, 250K tokens a minute, 500 requests a day). A limit that is hit anyway only means more template lines.
 
 What the model is told: only a fixed instruction and one JSON object of game facts (country names from our own list, dice, losses, soldier counts, outcome). The human is always "the human player": their chosen display name is never sent.
 

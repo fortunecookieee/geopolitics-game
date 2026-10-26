@@ -3,6 +3,7 @@ import {
   CommentaryTemplates,
   GEMINI_TIMEOUT_MS,
   MAX_AI_CALLS_PER_MINUTE,
+  QUOTA_BREAKER_MS,
   SYSTEM_INSTRUCTION,
   buildUserPrompt,
   cleanModelText,
@@ -18,6 +19,14 @@ import type { CommentarySource, EventRepository } from "@/domain/ports";
 export interface GeminiClient {
   /** Returns the model's raw text. Must give up when `signal` aborts. Throws on any failure. */
   generate(prompt: { system: string; user: string }, signal: AbortSignal): Promise<string>;
+}
+
+/** Gemini said the quota is used up (HTTP 429). The service then stops calling it for a while. */
+export class GeminiQuotaError extends Error {
+  constructor() {
+    super("Gemini quota used up");
+    this.name = "GeminiQuotaError";
+  }
 }
 
 /** One line to write for one saved event. `mode: "template"` never calls Gemini. */
@@ -56,6 +65,7 @@ export interface CommentaryServiceDeps {
   now?: () => number;
   /** Where problems are reported. Never given anything secret. */
   warn?: (message: string) => void;
+  breakerMs?: number;
 }
 
 export class CommentaryService {
@@ -67,6 +77,9 @@ export class CommentaryService {
   private readonly jobBudgetMs: number;
   private readonly now: () => number;
   private readonly warn: (message: string) => void;
+  private readonly breakerMs: number;
+  /** Until this time (ms) the circuit breaker is open: no Gemini calls, template lines only. In memory, per server instance. */
+  private breakerOpenUntil = 0;
 
   constructor(deps: CommentaryServiceDeps) {
     this.events = deps.events;
@@ -77,6 +90,7 @@ export class CommentaryService {
     this.timeoutMs = deps.timeoutMs ?? GEMINI_TIMEOUT_MS;
     this.jobBudgetMs = deps.jobBudgetMs ?? COMMENTARY_JOB_BUDGET_MS;
     this.warn = deps.warn ?? ((m) => console.warn(m));
+    this.breakerMs = deps.breakerMs ?? QUOTA_BREAKER_MS;
   }
 
   /** Writes and attaches every line, in order. Never throws. */
@@ -86,7 +100,7 @@ export class CommentaryService {
       try {
         let text: string | null = null;
         let source: CommentarySource = "template";
-        if (job.mode === "ai" && this.gemini && this.now() < deadline && this.limiter.tryTake()) {
+        if (job.mode === "ai" && this.gemini && this.now() < deadline && this.now() >= this.breakerOpenUntil && this.limiter.tryTake()) {
           text = await this.askGemini(this.gemini, job.facts);
           if (text) source = "ai";
         }
@@ -112,6 +126,11 @@ export class CommentaryService {
       const raw = await Promise.race([gemini.generate({ system: SYSTEM_INSTRUCTION, user: buildUserPrompt(facts) }, controller.signal), timeout]);
       return cleanModelText(raw);
     } catch (error) {
+      if (error instanceof GeminiQuotaError) {
+        this.breakerOpenUntil = this.now() + this.breakerMs; // circuit breaker: template lines until it closes
+        this.warn("Gemini quota used up (429); using template lines for a while");
+        return null;
+      }
       // The message is not logged: it could come from a network layer that echoes the address.
       this.warn(`Gemini commentary failed (${error instanceof Error && error.message === "timeout" ? "timeout" : "error"}); using a template line`);
       return null;

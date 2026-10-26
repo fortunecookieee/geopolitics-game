@@ -1,4 +1,4 @@
-import type { GeminiClient } from "./CommentaryService";
+import { GeminiQuotaError, type GeminiClient } from "./CommentaryService";
 
 // The only code that talks to Google, and the only code that holds the key. Plain `fetch` to the REST endpoint, so no
 // package is needed. The key goes in a header (never in the address, which could end up in logs) and is never logged.
@@ -26,6 +26,7 @@ export class GeminiRestClient implements GeminiClient {
       }),
       signal,
     });
+    if (response.status === 429) throw new GeminiQuotaError();
     if (!response.ok) throw new Error(`Gemini answered ${response.status}`); // the body is not read into the message
     const json = (await response.json()) as {
       candidates?: { content?: { parts?: { text?: unknown }[] } }[];
