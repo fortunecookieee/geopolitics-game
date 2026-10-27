@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { OWNER_COLORS, ownerColor } from "@/lib/ownerColors";
 import { BACKDROP_COLORS } from "@/components/GradientBackdrop";
 import { RADAR_COLOR } from "@/components/landing/RadarScope";
-import { contrast } from "./helpers/contrast";
+import { colourDistance, contrast } from "./helpers/contrast";
 
 const css = readFileSync("src/app/globals.css", "utf8");
 const root = /:root\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
@@ -16,10 +16,22 @@ function token(name: string): string {
 const SURFACES = ["bg", "surface-1", "surface-2", "surface-3"] as const;
 
 describe("owner colours", () => {
-  it("are ten, all distinct, and the human (slot 0) is lime", () => {
+  it("are ten, all distinct, and the human (slot 0) is gold", () => {
     expect(OWNER_COLORS).toHaveLength(10);
     expect(new Set(OWNER_COLORS).size).toBe(10);
-    expect(OWNER_COLORS[0]).toBe(token("lime"));
+    expect(OWNER_COLORS[0]).toBe(token("gold"));
+  });
+
+  it("are at least 10 apart from each other and from every interface colour (DESIGN.md section 2)", () => {
+    const interfaceColours = ["phosphor", "orange", "ice", "danger", "text", "silver"].map((n) => [n, token(n)] as const);
+    for (let i = 0; i < OWNER_COLORS.length; i++) {
+      for (let j = i + 1; j < OWNER_COLORS.length; j++) {
+        expect(colourDistance(OWNER_COLORS[i], OWNER_COLORS[j]), `${OWNER_COLORS[i]} vs ${OWNER_COLORS[j]}`).toBeGreaterThanOrEqual(10);
+      }
+      for (const [name, hex] of interfaceColours) {
+        expect(colourDistance(OWNER_COLORS[i], hex), `${OWNER_COLORS[i]} vs --${name}`).toBeGreaterThanOrEqual(10);
+      }
+    }
   });
 
   it("each pass 4.5:1 on surface-1", () => {
@@ -31,7 +43,7 @@ describe("owner colours", () => {
   });
 
   it("refuse a slot outside 0 to 9", () => {
-    expect(ownerColor(9)).toBe("#4f86ff");
+    expect(ownerColor(9)).toBe("#4ab9b2");
     expect(() => ownerColor(10)).toThrow(RangeError);
     expect(() => ownerColor(-1)).toThrow(RangeError);
   });
@@ -39,7 +51,7 @@ describe("owner colours", () => {
 
 describe("colour tokens (DESIGN.md section 2)", () => {
   it("text colours pass AA (4.5:1) on every surface", () => {
-    for (const fg of ["text", "muted", "ice", "lime", "silver", "orange"]) {
+    for (const fg of ["text", "muted", "ice", "phosphor", "silver", "orange"]) {
       for (const bg of SURFACES) expect(contrast(token(fg), token(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -53,20 +65,28 @@ describe("colour tokens (DESIGN.md section 2)", () => {
   });
 
   it("text on a solid accent fill passes AA", () => {
-    for (const fill of ["ice", "orange", "lime", "danger"]) expect(contrast(token("on-fill"), token(fill)), fill).toBeGreaterThanOrEqual(4.5);
+    for (const fill of ["phosphor", "ice", "orange", "danger"]) expect(contrast(token("on-fill"), token(fill)), fill).toBeGreaterThanOrEqual(4.5);
   });
 
   it("--faint is documented as non-essential: it fails AA on surface-2 and surface-3", () => {
     expect(contrast(token("faint"), token("surface-2"))).toBeLessThan(4.5);
   });
 
-  it("the Gradient ASCII backdrop colours are the owner's four, as written in DESIGN.md 9.7", () => {
-    expect([...BACKDROP_COLORS]).toEqual(["#84a5db", "#f6f8ff", "#a5d8ff", "#94a3b8"]);
-    expect(readFileSync("DESIGN.md", "utf8")).toContain('colors=["#84a5db","#f6f8ff","#a5d8ff","#94a3b8"]');
+  it("panel borders reach 3:1 on surface-1 (--line-strong)", () => {
+    expect(contrast(token("line-strong"), token("surface-1"))).toBeGreaterThanOrEqual(3);
   });
 
-  it("the radar colour is the --ice token", () => {
-    expect(RADAR_COLOR).toBe(token("ice"));
+  it("the Gradient ASCII backdrop colours are the owner's set tinted toward green, as written in DESIGN.md 9.7", () => {
+    expect([...BACKDROP_COLORS]).toEqual(["#5fae8a", "#eafff2", "#8fe8b4", "#8fa89a"]);
+    expect(readFileSync("DESIGN.md", "utf8")).toContain('colors=["#5fae8a","#eafff2","#8fe8b4","#8fa89a"]');
+  });
+
+  it("the radar colour is the --phosphor token", () => {
+    expect(RADAR_COLOR).toBe(token("phosphor"));
+  });
+
+  it("the interface green is the owner's #0bd937", () => {
+    expect(token("phosphor")).toBe("#0bd937");
   });
 
   it("nothing rounded: every radius token is 0", () => {

@@ -6,21 +6,19 @@ import { cn } from "cn"
 
 /**
  * DESIGN.md section 5 buttons. The button itself is cut-corner (clip-path), so its glow and focus ring live on a
- * wrapper (`cut-host`); `hostGlow` sets the glow colour per variant.
+ * wrapper (`cut-host`); `hostGlow` sets the neon glow colour per variant (the hover, press and focus effect is `cut-host` in globals.css).
  */
 const buttonVariants = cva(
   "cut-sm inline-flex min-h-11 grow shrink-0 items-center justify-center gap-2 font-mono font-medium uppercase tracking-[0.06em] whitespace-nowrap transition-transform outline-none select-none active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "[--cut-fill:var(--ice)] [--cut-border:var(--ice)] text-on-fill",
+        default: "[--cut-fill:var(--phosphor)] [--cut-border:var(--phosphor)] text-on-fill",
         attack: "[--cut-fill:var(--orange)] [--cut-border:var(--orange)] text-on-fill",
         secondary: "[--cut-fill:transparent] [--cut-border:var(--control-border)] text-silver",
         danger: "[--cut-fill:transparent] [--cut-border:var(--danger)] text-danger",
-        ghost: "[--cut-fill:transparent] [--cut-border:transparent] text-ice",
-        /* For use on a solid orange or lime block (DESIGN.md 9.9): dark fill, light text. */
-        /* Y2K gloss zone only (DESIGN.md 9.7): landing, sign-in, victory/defeat. */
-        gloss: "y2k-button",
+        ghost: "[--cut-fill:transparent] [--cut-border:transparent] text-phosphor",
+        /* For use on the solid orange block (DESIGN.md 9.9): dark fill, light text. */
         dark: "[--cut-fill:var(--on-fill)] [--cut-border:var(--on-fill)] text-text",
       },
       size: {
@@ -40,12 +38,11 @@ const buttonVariants = cva(
 type Variant = NonNullable<VariantProps<typeof buttonVariants>["variant"]>
 
 const hostGlow: Record<Variant, string> = {
-  default: "[--glow:var(--ice)]",
+  default: "[--glow:var(--phosphor)]",
   attack: "[--glow:var(--orange)]",
   secondary: "[--glow:var(--silver)]",
   danger: "[--glow:var(--danger)]",
-  ghost: "[--glow:var(--ice)]",
-  gloss: "[--glow:var(--btn-blue-top)]",
+  ghost: "[--glow:var(--phosphor)]",
   dark: "[--glow:var(--on-fill)]",
 }
 

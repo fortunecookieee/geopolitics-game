@@ -5,7 +5,7 @@
       <feDisplacementMap in="SourceGraphic" in2="n" scale="150" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </defs>
-  <g fill="none" stroke="#4a5b73" stroke-opacity="0.16" stroke-width="1.2" filter="url(#warp)">
+  <g fill="none" stroke="#3f6b52" stroke-opacity="0.16" stroke-width="1.2" filter="url(#warp)">
     <g transform="translate(420 360)">
       <ellipse rx="40" ry="28"/><ellipse rx="95" ry="70"/><ellipse rx="160" ry="118"/><ellipse rx="230" ry="168"/>
       <ellipse rx="305" ry="224"/><ellipse rx="385" ry="284"/><ellipse rx="470" ry="346"/><ellipse rx="560" ry="412"/>

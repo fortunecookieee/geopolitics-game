@@ -6,13 +6,13 @@ import { hasWebGL2, useNarrowScreen, usePrefersReducedMotion } from "@/component
 import { useCanvasTurn } from "@/components/useCanvasTurn";
 
 /**
- * The React Bits Radar inside a dark panel (DESIGN.md 9.7, "How it works"). `RADAR_COLOR` is the DESIGN.md --ice value
+ * The React Bits Radar inside a dark panel (DESIGN.md 9.7, "How it works"). `RADAR_COLOR` is the DESIGN.md --phosphor value
  * (a test keeps them equal; the canvas cannot read CSS variables). What the vendor file already does: it stops when the
  * tab is hidden and when scrolled off screen. What it does not: re-read reduced motion after mount, so this wrapper
  * re-mounts it when that setting changes. The one-canvas-at-a-time rule is the `paused` input from useCanvasTurn.
  * One contact per nation (10). Without WebGL2 the dark panel stays flat.
  */
-export const RADAR_COLOR = "#8fd3ff";
+export const RADAR_COLOR = "#0bd937";
 
 export function RadarScope({ className }: { className?: string }) {
   const reduced = usePrefersReducedMotion();

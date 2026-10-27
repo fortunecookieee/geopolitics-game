@@ -4,7 +4,7 @@ import { StartBlock } from "@/components/landing/StartBlock";
 
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col bg-sky-1">
+    <main className="flex flex-1 flex-col">
       <LandingHero />
       <StartBlock />
       <HowItWorks />

@@ -35,7 +35,7 @@ Battle commentary is written by Google Gemini (called from the server only, with
 - **Gradient ASCII background:** [React Bits](https://reactbits.dev) "Gradient ASCII" (a single file,
   [`src/components/GradientASCII.tsx`](src/components/GradientASCII.tsx), no extra packages), used only on the landing
   and victory screens through [`GradientBackdrop`](src/components/GradientBackdrop.tsx).
-- **Fonts:** Michroma, IBM Plex Mono and IBM Plex Sans, loaded with `next/font/google` (open licences).
+- **Fonts:** VT323 (display), IBM Plex Mono and IBM Plex Sans, loaded with `next/font/google` (open licences).
 
 ## What is public
 

@@ -3,7 +3,6 @@ import "./helpers/dom";
 import { readFileSync } from "node:fs";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GlassBubbles } from "@/components/landing/GlassBubbles";
 import { RadarScope } from "@/components/landing/RadarScope";
 import { GradientBackdrop } from "@/components/GradientBackdrop";
 
@@ -129,12 +128,12 @@ describe("one WebGL canvas animates at a time", () => {
   });
 });
 
-describe("Gradient ASCII backdrop props (the owner's, exactly)", () => {
+describe("Gradient ASCII backdrop props (the owner's, exactly; colours tinted toward green)", () => {
   it("passes every prop from DESIGN.md 9.7", () => {
     render(<GradientBackdrop />);
     const p = last(seen.ascii);
     expect(p).toMatchObject({
-      colors: ["#84a5db", "#f6f8ff", "#a5d8ff", "#94a3b8"],
+      colors: ["#5fae8a", "#eafff2", "#8fe8b4", "#8fa89a"],
       shape: "horizon",
       characters: " =+xX0S8#@",
       cellSize: 18,
@@ -157,10 +156,10 @@ describe("Gradient ASCII backdrop props (the owner's, exactly)", () => {
     });
   });
 
-  it("is a decoration on the sky gradient, with no pointer events", () => {
+  it("is a decoration on the dark page, with no pointer events", () => {
     render(<GradientBackdrop />);
     const el = screen.getByTestId("gradient-backdrop");
-    expect(el.className).toContain("y2k-sky");
+    expect(el.className).toContain("bg-bg");
     expect(el.className).toContain("pointer-events-none");
   });
 });
@@ -170,7 +169,7 @@ describe("RadarScope", () => {
     render(<RadarScope />);
     const p = last(seen.radar);
     expect(screen.getByTestId("radar-scope")).toHaveAttribute("aria-hidden", "true");
-    expect(p).toMatchObject({ targets: 10, mouseInteraction: true, color: "#8fd3ff" });
+    expect(p).toMatchObject({ targets: 10, mouseInteraction: true, color: "#0bd937" });
     expect(["sweep", "pulse"]).toContain(p.mode);
   });
 
@@ -204,42 +203,5 @@ describe("RadarScope", () => {
     const source = readFileSync("src/components/GradientASCII.tsx", "utf8");
     expect(source).toContain("paused");
     expect(source).toContain("heldFrame");
-  });
-});
-
-describe("GlassBubbles", () => {
-  it("is decoration only, with several bubbles, and 4 of them hidden on phones", () => {
-    render(<GlassBubbles />);
-    expect(screen.getByTestId("glass-bubbles")).toHaveAttribute("aria-hidden", "true");
-    const bubbles = screen.getAllByTestId("bubble");
-    expect(bubbles.length).toBeGreaterThanOrEqual(6);
-    expect(bubbles.filter((b) => !b.className.includes("hidden")).length).toBe(4);
-  });
-
-  it("uses no backdrop-filter and no WebGL (phone cost)", () => {
-    const code = readFileSync("src/components/landing/GlassBubbles.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(code).not.toMatch(/backdrop|webgl|<canvas/i);
-  });
-
-  it("parallax adds no listeners under reduced motion, and removes them when it unmounts", () => {
-    const add = vi.spyOn(window, "addEventListener");
-    reduced = true;
-    const { unmount } = render(<GlassBubbles />);
-    expect(add.mock.calls.filter(([t]) => t === "scroll" || t === "pointermove")).toHaveLength(0);
-    unmount();
-
-    reduced = false;
-    add.mockClear();
-    const remove = vi.spyOn(window, "removeEventListener");
-    const again = render(<GlassBubbles />);
-    expect(add.mock.calls.some(([t]) => t === "scroll")).toBe(true);
-    again.unmount();
-    expect(remove.mock.calls.some(([t]) => t === "scroll")).toBe(true);
-  });
-
-  it("drift and parallax use transform only", () => {
-    const css = readFileSync("src/app/globals.css", "utf8");
-    const drift = /@keyframes y2k-drift\s*\{([\s\S]*?)\n\}\n/.exec(css)![1];
-    expect(drift.replace(/transform: translate3d\([^)]*\);/g, "").replace(/[\s{}%\d,]/g, "")).toBe("");
   });
 });

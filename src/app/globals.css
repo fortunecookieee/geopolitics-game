@@ -18,20 +18,13 @@
   --color-ice: var(--ice);
   --color-silver: var(--silver);
   --color-orange: var(--orange);
-  --color-lime: var(--lime);
+  --color-phosphor: var(--phosphor);
+  --color-gold: var(--gold);
   --color-danger: var(--danger);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-control-border: var(--control-border);
   --color-on-fill: var(--on-fill);
-  /* light Y2K gloss zone (DESIGN.md 9.7) */
-  --color-sky-1: var(--sky-1);
-  --color-sky-2: var(--sky-2);
-  --color-sky-3: var(--sky-3);
-  --color-cloud: var(--cloud);
-  --color-navy: var(--navy);
-  --color-navy-soft: var(--navy-soft);
-  --color-glass-shade: var(--glass-shade);
 
   /* shadcn names, remapped. text-muted-foreground is the DESIGN.md --muted text colour. */
   --color-background: var(--bg);
@@ -53,7 +46,7 @@
   --color-input: var(--control-border);
   --color-ring: var(--ice);
 
-  --font-display: var(--font-michroma), "Arial Black", sans-serif;
+  --font-display: var(--font-vt323), ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-sans: var(--font-plex-sans), system-ui, sans-serif;
   --font-heading: var(--font-display);
@@ -70,52 +63,39 @@
   --radius-full: 0;
 }
 
+/* GeoDominion tokens: the dark 90s cyber war room (DESIGN.md section 2). */
 :root {
   color-scheme: dark;
 
-  --bg: #070a0f;
-  --surface-1: #0d121a;
-  --surface-2: #141b26;
-  --surface-3: #1c2533;
-  --text: #e9f1fa;
-  --muted: #9fb0c4;
-  --faint: #6f8196; /* non-essential only (timestamps, hints): fails AA on surface-2 and surface-3 */
+  --bg: #050a07;
+  --surface-1: #0a120d;
+  --surface-2: #101b14;
+  --surface-3: #17261c;
+  --text: #dff5e6;
+  --muted: #9db8a6;
+  --faint: #6c8574; /* non-essential only (timestamps, hints): fails AA on surface-2 and surface-3 */
+  --phosphor: #0bd937; /* the interface: primary accent, success, focus glow */
   --ice: #8fd3ff;
-  --silver: #c7d0db;
+  --silver: #cfe3d6;
   --orange: #ff7a1a;
-  --lime: #b6f23a;
+  --gold: #f0d947; /* the human player */
   --danger: #ff5a4d;
-  --line: #2a3647; /* decorative dividers only */
-  --line-strong: #4a5b73; /* panel borders */
-  --control-border: #73869f; /* inputs and buttons: 3:1 on every surface */
-  --on-fill: #05080c; /* text on any solid accent fill */
-
-  /* Light Y2K gloss zone only (DESIGN.md 9.7): landing, sign-in, victory/defeat. Never on game screens. */
-  --sky-1: #eaf4ff;
-  --sky-2: #bfe0ff;
-  --sky-3: #84b6ee;
-  --cloud: #f6f9ff;
-  --navy: #0b1f4b;
-  --navy-soft: #2a3f6e;
-  --navy-mid: #1b3f8f;
-  --navy-sheen: #2a55b0;
-  --glass-light: rgb(255 255 255 / 0.5);
-  --glass-edge: rgb(255 255 255 / 0.9);
-  --glass-shade: #8fb4e0;
-  --btn-blue-top: #1c63d6;
-  --btn-blue-bottom: #123f9e;
+  --line: #1f3a2a; /* decorative dividers only */
+  --line-strong: #3f6b52; /* panel borders */
+  --control-border: #6e9a80; /* inputs and buttons: 3:1 on every surface */
+  --on-fill: #04090a; /* text on any solid accent fill */
 
   /* Ten owner colours: slot 1 is the human. See also src/lib/ownerColors.ts. */
-  --owner-1: #b6f23a;
-  --owner-2: #5cc8ff;
-  --owner-3: #ff8a2a;
-  --owner-4: #dde6f0;
-  --owner-5: #a98bff;
-  --owner-6: #ff6fd8;
-  --owner-7: #2ee6c5;
-  --owner-8: #ffd84d;
-  --owner-9: #ff5a5a;
-  --owner-10: #4f86ff;
+  --owner-1: #f0d947;
+  --owner-2: #df6df8;
+  --owner-3: #00f9db;
+  --owner-4: #19affe;
+  --owner-5: #a39adf;
+  --owner-6: #f3a3bb;
+  --owner-7: #e7b375;
+  --owner-8: #98b224;
+  --owner-9: #9bce90;
+  --owner-10: #4ab9b2;
 }
 
 @layer base {
@@ -156,28 +136,28 @@
 @utility t-display {
   font-family: var(--font-display);
   text-transform: uppercase;
-  line-height: 1.15;
-  font-size: 2.25rem;
+  line-height: 1;
+  font-size: 3.4rem;
   @media (min-width: 768px) {
-    font-size: 3.5rem;
+    font-size: 5.25rem;
   }
 }
 @utility t-h1 {
   font-family: var(--font-display);
   text-transform: uppercase;
-  line-height: 1.15;
-  font-size: 1.75rem;
+  line-height: 1;
+  font-size: 2.6rem;
   @media (min-width: 768px) {
-    font-size: 2.25rem;
+    font-size: 3.4rem;
   }
 }
 @utility t-h2 {
   font-family: var(--font-display);
   text-transform: uppercase;
-  line-height: 1.15;
-  font-size: 1.25rem;
+  line-height: 1;
+  font-size: 1.9rem;
   @media (min-width: 768px) {
-    font-size: 1.5rem;
+    font-size: 2.25rem;
   }
 }
 @utility t-h3 {
@@ -258,11 +238,48 @@
   }
 }
 
+/*
+ * Neon hover (DESIGN.md section 5). On a mouse: the edge goes full colour and the glow spreads, one soft flicker (a
+ * single dip of 12% over 320ms), then a gentle 2.4s pulse. On a touch screen the same glow appears on press and fades
+ * out in 250ms (no sticky hover). Keyboard focus gets the glow too and always keeps the 2px ice ring. Reduced motion:
+ * no spread, flicker or pulse, just the bright edge and a static glow (see the reduce block at the bottom).
+ */
+@keyframes neon-flicker {
+  40% {
+    opacity: 0.88;
+  }
+}
+@keyframes neon-pulse {
+  50% {
+    filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 22px color-mix(in srgb, var(--glow) 40%, transparent));
+  }
+}
 @utility cut-host {
-  --glow: var(--ice);
+  --glow: var(--phosphor);
   display: inline-flex;
-  &:where(:hover, :focus-within):not(:has(:disabled, [aria-disabled="true"])) {
-    filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 35%, transparent));
+  filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent);
+  transition: filter 250ms ease-out;
+  &:active:not(:has(:disabled, [aria-disabled="true"])),
+  &:has(:focus-visible):not(:has(:disabled, [aria-disabled="true"])) {
+    --glow-on: 1;
+    filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 20px color-mix(in srgb, var(--glow) 45%, transparent));
+    transition-duration: 180ms;
+  }
+  &:active:not(:has(:disabled, [aria-disabled="true"])) [data-slot="button"],
+  &:has(:focus-visible) [data-slot="button"] {
+    --cut-border: var(--glow);
+  }
+  @media (hover: hover) {
+    &:hover:not(:has(:disabled, [aria-disabled="true"])) {
+      filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 40%, transparent));
+      transition-duration: 180ms;
+      animation:
+        neon-flicker 320ms ease-out 1,
+        neon-pulse 2.4s ease-in-out 320ms infinite;
+    }
+    &:hover:not(:has(:disabled, [aria-disabled="true"])) [data-slot="button"] {
+      --cut-border: var(--glow);
+    }
   }
   &:has(:focus-visible) {
     outline: 2px solid var(--ice);
@@ -271,7 +288,7 @@
 }
 /* Strong glow (24px): the active turn only. Put it on a wrapper, like .cut-host. */
 @utility glow-strong {
-  filter: drop-shadow(0 0 1px var(--glow, var(--ice))) drop-shadow(0 0 24px color-mix(in srgb, var(--glow, var(--ice)) 45%, transparent));
+  filter: drop-shadow(0 0 1px var(--glow, var(--phosphor))) drop-shadow(0 0 24px color-mix(in srgb, var(--glow, var(--phosphor)) 45%, transparent));
 }
 
 /* Terminal cursor and the stepping block spinner. Both stand still under reduced motion (see below). */
@@ -320,7 +337,7 @@ html[data-page-hidden] *::after {
   animation-play-state: paused !important;
 }
 
-/* 9.1 Scanlines: only on .hud-panel and the header. Off (not just still) under reduced motion. */
+/* 9.1 Scanlines: on .hud-panel, the header and the landing hero. Off (not just still) under reduced motion. */
 @utility scanlines {
   position: relative;
   &::after {
@@ -332,7 +349,7 @@ html[data-page-hidden] *::after {
     background: repeating-linear-gradient(
       to bottom,
       transparent 0 2px,
-      color-mix(in srgb, var(--ice) 3.5%, transparent) 2px 3px
+      color-mix(in srgb, var(--phosphor) 3.5%, transparent) 2px 3px
     );
   }
   @media (prefers-reduced-motion: reduce) {
@@ -342,13 +359,13 @@ html[data-page-hidden] *::after {
   }
 }
 
-/* 9.3 Glowing display titles: soft ice glow, and one word in orange or lime. */
+/* 9.3 Glowing display titles: soft phosphor glow, and one word in phosphor or orange. */
 @utility glow-title {
-  text-shadow: 0 0 12px color-mix(in srgb, var(--ice) 45%, transparent);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--phosphor) 45%, transparent);
 }
-@utility hl-lime {
-  color: var(--lime);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--lime) 45%, transparent);
+@utility hl-phosphor {
+  color: var(--phosphor);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--phosphor) 70%, transparent);
 }
 @utility hl-orange {
   color: var(--orange);
@@ -365,24 +382,24 @@ html[data-page-hidden] *::after {
   &[data-corner="tl"] {
     top: 4px;
     left: 4px;
-    border-top: 1px solid var(--tick, var(--ice));
-    border-left: 1px solid var(--tick, var(--ice));
+    border-top: 1px solid var(--tick, var(--phosphor));
+    border-left: 1px solid var(--tick, var(--phosphor));
   }
   &[data-corner="br"] {
     right: 4px;
     bottom: 4px;
-    border-right: 1px solid var(--tick, var(--ice));
-    border-bottom: 1px solid var(--tick, var(--ice));
+    border-right: 1px solid var(--tick, var(--phosphor));
+    border-bottom: 1px solid var(--tick, var(--phosphor));
   }
   &[data-corner="tr"] {
     top: 4px;
     right: 8px;
-    background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--tick, var(--ice)) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--tick, var(--phosphor)) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
   }
   &[data-corner="bl"] {
     bottom: 4px;
     left: 8px;
-    background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--tick, var(--ice)) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--tick, var(--phosphor)) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
   }
 }
 
@@ -390,7 +407,7 @@ html[data-page-hidden] *::after {
 @utility choice-marker {
   display: inline-block;
   width: 1ch;
-  color: var(--lime);
+  color: var(--phosphor);
   &::before {
     content: ">";
   }
@@ -405,7 +422,7 @@ html[data-page-hidden] *::after {
    fixed half-filled bar. */
 @keyframes seg-run {
   0% {
-    background: var(--ice);
+    background: var(--phosphor);
   }
   25%,
   100% {
@@ -417,123 +434,7 @@ html[data-page-hidden] *::after {
   animation-delay: calc(var(--i) * 0.12s);
 }
 
-/* 9.7 Light Y2K gloss zone (landing, sign-in, victory/defeat only; a test enforces it). */
-@utility y2k-sky {
-  background: linear-gradient(180deg, var(--sky-3) 0%, var(--sky-2) 45%, var(--sky-1) 100%);
-}
-@utility y2k-light {
-  /* Focus rings go navy on light backgrounds (ice on sky fails 3:1). */
-  & :focus-visible {
-    outline-color: var(--navy);
-  }
-  & .cut-host:has(:focus-visible) {
-    outline-color: var(--navy);
-  }
-}
-@utility y2k-glass {
-  /* Frosted light panel: navy text only. Re-points the text tokens so existing text classes stay readable. */
-  --text: var(--navy);
-  --muted: var(--navy-soft);
-  --cut-fill: linear-gradient(to bottom, rgb(255 255 255 / 0.35), transparent 40%), var(--glass-light);
-  --cut-border: linear-gradient(135deg, var(--glass-edge), var(--glass-shade) 60%, var(--glass-edge));
-  color: var(--navy);
-  backdrop-filter: blur(14px) saturate(1.2);
-  @supports not (backdrop-filter: blur(1px)) {
-    --cut-fill: rgb(246 249 255 / 0.85);
-  }
-}
-@keyframes y2k-sheen {
-  0%,
-  35% {
-    background-position: 130% 0, 0 0;
-  }
-  80%,
-  100% {
-    background-position: -30% 0, 0 0;
-  }
-}
-@utility y2k-title {
-  /* Navy chrome gradient clipped to the letters, with a soft lighter-blue band drifting across (9s, never flashes). */
-  color: var(--navy);
-  @supports (background-clip: text) or (-webkit-background-clip: text) {
-    background:
-      linear-gradient(100deg, transparent 38%, var(--navy-sheen) 50%, transparent 62%) 130% 0 / 250% 100% no-repeat,
-      linear-gradient(to bottom, var(--navy) 0%, var(--navy-mid) 52%, var(--navy) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: y2k-sheen 9s ease-in-out infinite;
-  }
-}
-@utility y2k-mark {
-  /* The one accent word: a solid lime marker block with navy text. */
-  --cut-fill: var(--lime);
-  --cut-border: var(--lime);
-  display: inline-block;
-  padding: 0 0.18em;
-  color: var(--navy);
-  -webkit-text-fill-color: var(--navy);
-}
-@utility y2k-button {
-  /* Glossy blue: a bright hard-edged band over the top 28% only (the label never sits under it), shimmer on hover. */
-  --cut-fill: linear-gradient(to bottom, rgb(255 255 255 / 0.45) 0 28%, transparent 28%),
-    linear-gradient(to bottom, var(--btn-blue-top), var(--btn-blue-bottom));
-  --cut-border: var(--glass-edge);
-  color: var(--cloud);
-  overflow: hidden;
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.4) 50%, transparent 65%);
-    transform: translateX(-120%);
-  }
-  &:where(:hover, :focus-visible)::after {
-    transform: translateX(120%);
-    transition: transform 600ms ease;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    &::after {
-      display: none;
-    }
-  }
-}
-
-/* Glass bubbles: the wrapper takes the parallax (set from JS), the inner span drifts and bobs. */
-@keyframes y2k-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  33% {
-    transform: translate3d(14px, -20px, 0);
-  }
-  66% {
-    transform: translate3d(-10px, -8px, 0);
-  }
-}
-@utility y2k-bubble {
-  position: absolute;
-  transform: translate3d(calc(var(--px, 0) * var(--depth, 0) * 1px), calc(var(--py, 0) * var(--depth, 0) * 1px), 0);
-  will-change: transform;
-  pointer-events: none;
-}
-@utility y2k-drift {
-  display: block;
-  animation: y2k-drift var(--dur, 20s) ease-in-out infinite;
-  animation-delay: var(--delay, 0s);
-}
-@utility y2k-cloud {
-  background:
-    radial-gradient(ellipse 22% 55% at 8% 100%, rgb(255 255 255 / 0.95), transparent 70%),
-    radial-gradient(ellipse 26% 70% at 30% 105%, rgb(246 249 255 / 0.95), transparent 70%),
-    radial-gradient(ellipse 20% 50% at 55% 100%, rgb(255 255 255 / 0.9), transparent 70%),
-    radial-gradient(ellipse 28% 75% at 80% 105%, rgb(246 249 255 / 0.95), transparent 70%),
-    radial-gradient(ellipse 18% 45% at 98% 100%, rgb(255 255 255 / 0.9), transparent 70%);
-}
-
-/* On a solid orange or lime block the focus ring is dark (ice on orange fails 3:1). */
+/* On the solid orange block the focus ring is dark (ice on orange fails 3:1). */
 @utility fill-block {
   & :focus-visible {
     outline-color: var(--on-fill);
@@ -544,16 +445,16 @@ html[data-page-hidden] *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .y2k-title,
-  .y2k-drift {
-    animation: none;
+  .cut-host {
+    animation: none !important;
+    transition: none;
   }
   .seg-run {
     animation: none;
     background: var(--surface-3);
   }
   .seg-run:nth-child(-n + 6) {
-    background: var(--ice);
+    background: var(--phosphor);
   }
   *,
   *::before,

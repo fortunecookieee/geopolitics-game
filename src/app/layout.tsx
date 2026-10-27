@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans, Michroma } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, VT323 } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
 import { AuthNav } from "@/components/auth/AuthNav";
@@ -7,8 +7,8 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { ButtonLink } from "@/components/ui/button";
 import { PageVisibility } from "@/components/hud/PageVisibility";
 
-const michroma = Michroma({
-  variable: "--font-michroma",
+const vt323 = VT323({
+  variable: "--font-vt323",
   weight: "400",
   subsets: ["latin"],
 });
@@ -33,14 +33,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${michroma.variable} ${plexMono.variable} ${plexSans.variable} h-full antialiased`}
+      className={`${vt323.variable} ${plexMono.variable} ${plexSans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <PageVisibility />
         <AuthProvider>
           <header className="scanlines flex items-center justify-between gap-4 border-b border-line-strong bg-surface-1 px-4 py-2 md:px-6 lg:px-8">
             <div className="flex items-center gap-4">
-              <Link href="/" className="font-display text-sm uppercase tracking-wide text-silver">
+              <Link href="/" className="font-display text-3xl uppercase leading-none tracking-wide text-phosphor [text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_60%,transparent)]">
                 GeoDominion
               </Link>
               {/* My games and New game join this nav when 8.3 and 8.4 exist. */}

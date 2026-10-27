@@ -31,19 +31,10 @@ const files = sourceFiles("src").map((f) => ({ f, text: readFileSync(f, "utf8") 
 const using = (needle: RegExp) => files.filter(({ text }) => needle.test(text)).map(({ f }) => f);
 
 describe("colour block (DESIGN.md 9.9)", () => {
-  it("--on-fill text passes AA on orange and lime, and light text passes on the dark button", () => {
+  it("--on-fill text passes AA on orange, and light text passes on the dark button", () => {
     expect(contrast(token("on-fill"), token("orange"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(token("on-fill"), token("lime"))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token("text"), token("on-fill"))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token("on-fill"), token("orange"))).toBeGreaterThanOrEqual(3); // button edge against the block
-  });
-
-  it("scanlines (3.5% ice) do not push muted text below AA on a panel", () => {
-    const mix = (a: string, b: string, t: number) => {
-      const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-      return "#" + [0, 1, 2].map((i) => Math.round(p(a, i) * t + p(b, i) * (1 - t)).toString(16).padStart(2, "0")).join("");
-    };
-    expect(contrast(token("muted"), mix(token("ice"), token("surface-1"), 0.035))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("'Start a campaign' is only in the orange block, not in the hero", () => {
@@ -63,32 +54,53 @@ describe("colour block (DESIGN.md 9.9)", () => {
   });
 });
 
-describe("rules for the signature details", () => {
-  it("light-zone gloss (y2k-* classes, glass panels, gloss buttons, bubbles, radar) is only used in the gloss zone", () => {
-    const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || /src[\\/]app[\\/](login|signup)[\\/]/.test(f);
-    const allowed = new Set([
-      join("src", "app", "globals.css"),
-      join("src", "components", "ui", "button.tsx"),
-      join("src", "components", "hud", "HudPanel.tsx"),
-      join("src", "components", "GradientBackdrop.tsx"),
-    ]);
-    const offenders = using(/y2k-|variant="gloss"|<GlassBubbles\b|<RadarScope\b|\bglass\b/).filter((f) => !zone(f) && !allowed.has(f));
-    expect(offenders).toEqual([]);
-    expect(using(/<GlassBubbles\b/)).toEqual([join("src", "components", "landing", "LandingHero.tsx")]);
+describe("contrast over the scanlines and the hero backdrop", () => {
+  const mix = (fg: string, bg: string, a: number) => {
+    const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+    return "#" + [0, 1, 2].map((i) => Math.round(p(fg, i) * a + p(bg, i) * (1 - a)).toString(16).padStart(2, "0")).join("");
+  };
+
+  it("scanlines (3.5% phosphor) do not push muted text below AA on a panel", () => {
+    expect(contrast(token("muted"), mix(token("phosphor"), token("surface-1"), 0.035))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("the old dark Y2K tokens and the chrome cluster are gone", () => {
-    expect(css).not.toMatch(/--y2k-/);
-    expect(using(/ChromeCluster|ChromeOrb/)).toEqual([]);
+  it("the hero text panel (surface-1 at 88%) keeps text and muted text AA even over the brightest backdrop colour", () => {
+    const worst = mix(token("surface-1"), "#eafff2", 0.88);
+    expect(contrast(token("text"), worst)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("muted"), worst)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("ice"), worst)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("phosphor"), worst)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("one look on every screen (DESIGN.md section 1)", () => {
+  it("no light-theme, sky, cloud, glass, chrome, bubble or y2k code is left in src", () => {
+    expect(using(/y2k|\bsky-\d|\bcloud\b|glass|chrome|bubble|parallax|navy|btn-blue|variant="gloss"/i)).toEqual([]);
   });
 
-  it("the landing page has no blinking cursor, and only the dark radar panel is outside the glass", () => {
-    expect(using(/<Cursor\s*\/>/).filter((f) => f.includes("landing"))).toEqual([]);
-    expect(readFileSync("src/components/hud/HudPanel.tsx", "utf8")).toMatch(/glass \? "y2k-glass" : !flat && "scanlines"/);
+  it("lime is gone: the interface is --phosphor and the human is --gold", () => {
+    expect(using(/\blime\b|--lime/)).toEqual([]);
+    expect(css).toMatch(/--phosphor: #0bd937/);
+    expect(css).toMatch(/--gold: #f0d947/);
   });
 
-  it("scanlines are only on the header and the HUD panel", () => {
-    expect(using(/\bscanlines\b/).sort()).toEqual([join("src", "app", "globals.css"), join("src", "app", "layout.tsx"), join("src", "components", "hud", "HudPanel.tsx")].sort());
+  it("the display font is VT323 (the owner's pick), not Michroma", () => {
+    const layout = readFileSync("src/app/layout.tsx", "utf8");
+    expect(layout).toContain("VT323");
+    expect(layout).not.toMatch(/Michroma/i);
+    expect(css).toContain("--font-display: var(--font-vt323)");
+  });
+
+  it("heavy WebGL (Gradient ASCII, Radar) is only used by the landing page and victory screens", () => {
+    const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || f.endsWith(join("components", "GradientBackdrop.tsx")) || f.endsWith("useCanvasTurn.ts");
+    const heavy = using(/<RadarScope\b|<GradientBackdrop\b|from "@\/components\/Radar"|from "@\/components\/GradientASCII"|GradientBackdrop"/).filter((f) => !zone(f));
+    expect(heavy).toEqual([]);
+  });
+
+  it("scanlines are on the header, the HUD panel and the landing hero, and nowhere else", () => {
+    expect(using(/\bscanlines\b/).sort()).toEqual(
+      [join("src", "app", "globals.css"), join("src", "app", "layout.tsx"), join("src", "components", "hud", "HudPanel.tsx"), join("src", "components", "landing", "LandingHero.tsx")].sort(),
+    );
   });
 
   it("scanlines are removed under reduced motion, and the texture is static and ignores clicks", () => {
@@ -98,8 +110,56 @@ describe("rules for the signature details", () => {
     expect(texture).not.toMatch(/animation|transition/);
   });
 
-  it("the Gradient ASCII cleanup never loses the WebGL context (React dev mode re-runs it on the same canvas)", () => {
-    expect(readFileSync("src/components/GradientASCII.tsx", "utf8")).not.toMatch(/\.loseContext\(\)/);
+  it("the landing page has exactly one blinking cursor and boxed > choices", () => {
+    expect(using(/<Cursor\s*\/>/).filter((f) => f.includes("landing"))).toEqual([join("src", "components", "landing", "LandingHero.tsx")]);
+    expect(readFileSync("src/components/landing/LandingHero.tsx", "utf8")).toContain("<TerminalChoice");
+  });
+
+  it("the vendor files never lose the WebGL context on cleanup (React dev mode re-runs it on the same canvas)", () => {
+    for (const f of ["GradientASCII", "Radar"]) expect(readFileSync(`src/components/${f}.tsx`, "utf8")).not.toMatch(/\.loseContext\(\)/);
+  });
+});
+
+describe("neon buttons (DESIGN.md section 5)", () => {
+  const host = /@utility cut-host \{([\s\S]*?)\n\}\n/.exec(css)![1];
+
+  it("hover glow only applies where there is a real hover; touch gets the same glow on press", () => {
+    expect(host).toMatch(/@media \(hover: hover\)[\s\S]*?&:hover/);
+    expect(host).toMatch(/&:active:not/);
+    expect(host).not.toMatch(/&:where\(:hover/); // no bare hover rule that would stick on touch
+  });
+
+  it("keyboard focus keeps the visible 2px ice ring and also gets the glow", () => {
+    expect(host).toMatch(/&:has\(:focus-visible\)\s*\{[^}]*outline: 2px solid var\(--ice\)[^}]*outline-offset: 2px/);
+    expect(host).toMatch(/:has\(:focus-visible\)[^{]*\{[^}]*drop-shadow/);
+  });
+
+  it("the edge goes to the full glow colour on hover, press and focus", () => {
+    expect((host.match(/--cut-border: var\(--glow\)/g) ?? []).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("the flicker is one soft dip of at most 15% over at most 320ms, and the pulse is slow (2.4s)", () => {
+    const flicker = /@keyframes neon-flicker \{([\s\S]*?)\n\}/.exec(css)![1];
+    expect((flicker.match(/opacity:/g) ?? []).length).toBe(1);
+    expect(Number(/opacity: ([\d.]+)/.exec(flicker)![1])).toBeGreaterThanOrEqual(0.85);
+    expect(host).toMatch(/neon-flicker 320ms ease-out 1/);
+    expect(host).toMatch(/neon-pulse 2\.4s ease-in-out 320ms infinite/);
+  });
+
+  it("reduced motion removes the spread, the flicker and the pulse", () => {
+    const reduce = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*)\n\}\s*$/.exec(css)![1];
+    expect(reduce).toMatch(/\.cut-host \{[^}]*animation: none !important[^}]*transition: none/);
+  });
+
+  it("a disabled button gets no glow", () => {
+    expect(host).toContain(':not(:has(:disabled, [aria-disabled="true"]))');
+  });
+
+  it("the glow colour follows the variant", () => {
+    const buttons = readFileSync("src/components/ui/button.tsx", "utf8");
+    expect(buttons).toContain('attack: "[--glow:var(--orange)]"');
+    expect(buttons).toContain('danger: "[--glow:var(--danger)]"');
+    expect(buttons).toContain('default: "[--glow:var(--phosphor)]"');
   });
 });
 
@@ -138,50 +198,5 @@ describe("HUD pieces", () => {
     });
     expect(document.documentElement).not.toHaveAttribute("data-page-hidden");
     unmount();
-  });
-});
-
-describe("light zone contrast (DESIGN.md 9.7)", () => {
-  const mix = (fg: string, bg: string, a: number) => {
-    const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-    return "#" + [0, 1, 2].map((i) => Math.round(p(fg, i) * a + p(bg, i) * (1 - a)).toString(16).padStart(2, "0")).join("");
-  };
-  const glassOverSky3 = mix("#ffffff", token("sky-3"), 0.5);
-  const glassOverAscii = mix("#ffffff", "#84a5db", 0.5);
-  const surfaces = ["sky-1", "sky-2", "sky-3", "cloud"].map((n) => [n, token(n)] as const);
-  const all = [...surfaces, ["glass over sky-3", glassOverSky3] as const, ["glass over the darkest ASCII colour", glassOverAscii] as const];
-
-  it("navy text passes 4.5:1 on every background it sits on, and on the lime and orange blocks", () => {
-    for (const [name, bg] of all) expect(contrast(token("navy"), bg), name).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(token("navy"), token("lime"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(token("navy"), token("orange"))).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("navy-soft passes 4.5:1 on every background it sits on", () => {
-    for (const [name, bg] of all) expect(contrast(token("navy-soft"), bg), name).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("every stop of the headline gradient, and the drifting sheen, passes 4.5:1 on the glass panel behind the headline", () => {
-    for (const stop of ["navy", "navy-mid", "navy-sheen"]) {
-      expect(contrast(token(stop), glassOverSky3), `${stop} on glass over sky-3`).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(token(stop), glassOverAscii), `${stop} on glass over ascii`).toBeGreaterThanOrEqual(4.5);
-    }
-    expect(contrast(token("navy-mid"), token("sky-3"))).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("the cloud-white button label passes 4.5:1 on both button blues, and the highlight band stays above the label", () => {
-    expect(contrast(token("cloud"), token("btn-blue-top"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(token("cloud"), token("btn-blue-bottom"))).toBeGreaterThanOrEqual(4.5);
-    expect(css).toMatch(/rgb\(255 255 255 \/ 0\.45\) 0 28%/);
-  });
-
-  it("the accent word is a lime block with navy text, never lime text on a light background", () => {
-    expect(/@utility y2k-mark[\s\S]*?--cut-fill: var\(--lime\)[\s\S]*?color: var\(--navy\)/.test(css)).toBe(true);
-  });
-
-  it("the button shimmer and the headline sheen are off under reduced motion, and nothing flashes (sheen 9s, shimmer 600ms once)", () => {
-    expect(/@utility y2k-button[\s\S]*?prefers-reduced-motion: reduce[\s\S]*?display: none/.test(css)).toBe(true);
-    expect(css).toMatch(/\.y2k-title,\s*\.y2k-drift\s*\{\s*animation: none/);
-    expect(css).toContain("animation: y2k-sheen 9s");
   });
 });

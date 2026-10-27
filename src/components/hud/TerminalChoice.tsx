@@ -4,19 +4,19 @@ import { cn } from "cn";
 
 /**
  * DESIGN.md 9.5: a bordered option with a leading ">" marker. A link when it has an href, otherwise a button.
- * The primary choice has a lime border. Hover and focus turn the marker into a block and the border ice.
+ * The primary choice has a phosphor border. Hover and focus turn the marker into a block, the border full phosphor and the neon glow spreads.
  */
 type Common = { primary?: boolean; selected?: boolean; children: ReactNode; className?: string };
 
 const base =
-  "terminal-choice cut-sm flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left font-mono text-sm font-medium uppercase tracking-[0.06em] text-text outline-none [--cut-fill:var(--surface-2)] hover:[--cut-border:var(--ice)] focus-visible:[--cut-border:var(--ice)]";
+  "terminal-choice cut-sm flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left font-mono text-sm font-medium uppercase tracking-[0.06em] text-text outline-none [--cut-fill:var(--surface-2)] hover:[--cut-border:var(--phosphor)] focus-visible:[--cut-border:var(--phosphor)]";
 
 export function TerminalChoice(props: Common & ({ href: string } & Omit<ComponentProps<typeof Link>, "className" | "children">)): ReactNode;
 export function TerminalChoice(props: Common & ({ href?: undefined } & Omit<ComponentProps<"button">, "className" | "children">)): ReactNode;
 export function TerminalChoice({ primary, selected, children, className, ...rest }: Common & Record<string, unknown>) {
   const cls = cn(
     base,
-    primary ? "[--cut-border:var(--lime)]" : "[--cut-border:var(--control-border)]",
+    primary ? "[--cut-border:var(--phosphor)]" : "[--cut-border:var(--control-border)]",
     selected && "[--cut-border:var(--ice)]",
     className,
   );

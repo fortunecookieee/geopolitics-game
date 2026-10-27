@@ -15,9 +15,10 @@ import { useCanvasTurn } from "@/components/useCanvasTurn";
  * `--bg` colour behind it (static fallback).
  *
  * Colours are passed as hex because the component draws on a canvas and cannot read CSS variables. The props are the
- * owner's own for the light sky hero (DESIGN.md 9.7), exactly as given; a test keeps them equal to DESIGN.md.
+ * owner's own (DESIGN.md 9.7), exactly as given; a test keeps them equal to DESIGN.md. On the near-black page the
+ * glyphs draw as additive light; without WebGL2 nothing is drawn and the dark page shows.
  */
-export const BACKDROP_COLORS = ["#84a5db", "#f6f8ff", "#a5d8ff", "#94a3b8"] as const;
+export const BACKDROP_COLORS = ["#5fae8a", "#eafff2", "#8fe8b4", "#8fa89a"] as const;
 
 const QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -73,7 +74,7 @@ export function GradientBackdrop({ className }: { className?: string }) {
       aria-hidden="true"
       data-testid="gradient-backdrop"
       data-motion={reduced ? "still" : "animated"}
-      className={["y2k-sky pointer-events-none absolute inset-0 -z-10 overflow-hidden", className].filter(Boolean).join(" ")}
+      className={["pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-bg", className].filter(Boolean).join(" ")}
     >
       {supported ? (
         <GradientASCII

@@ -1,13 +1,13 @@
 type State = "ok" | "working" | "fault";
 
-const DOT: Record<State, string> = { ok: "text-lime", working: "text-orange", fault: "text-danger" };
+const DOT: Record<State, string> = { ok: "text-phosphor", working: "text-orange", fault: "text-danger" };
 const MARK: Record<State, string> = { ok: "●", working: "◐", fault: "▲" };
 
 /** A small status line such as "SYS · ONLINE". Always a dot (or shape) plus a word, never colour alone. Only show real state. */
-export function StatusLine({ system, word, state = "ok", onLight }: { system: string; word: string; state?: State; onLight?: boolean }) {
+export function StatusLine({ system, word, state = "ok" }: { system: string; word: string; state?: State }) {
   return (
     <p className="t-micro flex items-center gap-2 uppercase tracking-[0.08em] text-muted-foreground">
-      <span aria-hidden="true" className={onLight ? "text-navy" : DOT[state]}>
+      <span aria-hidden="true" className={DOT[state]}>
         {MARK[state]}
       </span>
       <span>
