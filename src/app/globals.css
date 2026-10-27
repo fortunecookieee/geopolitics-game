@@ -19,6 +19,8 @@
   --color-orange: var(--orange);
   --color-phosphor: var(--phosphor);
   --color-gold: var(--gold);
+  --color-amber: var(--amber);
+  --color-lime: var(--lime);
   --color-danger: var(--danger);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
@@ -80,6 +82,8 @@
   --phosphor: #0bd937; /* the player and everything interactive */
   --orange: #c86019; /* attacks, warnings, the system voice */
   --gold: #f0d947; /* functional exception: the human player and the winner's row only */
+  --amber: #ffb000; /* decorative accent: landing and victory screens only, never meaning */
+  --lime: #b6f23a; /* decorative accent: landing and victory screens only, never meaning */
   --danger: #ff5a4d; /* functional exception: errors and losses only */
   --line: #2d2f2e; /* decorative dividers only */
   --line-strong: #696b69; /* panel borders (3:1 or better on all four surfaces) */
@@ -368,6 +372,10 @@ html[data-page-hidden] *::after {
   color: var(--phosphor);
   text-shadow: 0 0 16px color-mix(in srgb, var(--phosphor) 70%, transparent);
 }
+@utility hl-amber {
+  color: var(--amber);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--amber) 55%, transparent);
+}
 @utility hl-orange {
   color: var(--orange);
   text-shadow: 0 0 12px color-mix(in srgb, var(--orange) 45%, transparent);
@@ -435,6 +443,39 @@ html[data-page-hidden] *::after {
   animation-delay: calc(var(--i) * 0.12s);
 }
 
+/* Boot screen (DESIGN.md 9.11): lines type in with a stepped width, the bar fills one segment at a time. Pure CSS, so the
+   global rules pause it when the tab is hidden and the reduced-motion block below removes it. The lines are fully typed
+   at rest; the animations only run "from" an empty state, so removing them leaves the finished screen. */
+@keyframes boot-type {
+  from {
+    width: 0;
+  }
+}
+@keyframes boot-seg {
+  from {
+    background-color: var(--surface-3);
+  }
+}
+@utility boot-line {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  width: calc(var(--n) * (1ch + 0.08em));
+  animation: boot-type calc(var(--n) * 30ms) steps(var(--n), end) var(--d) backwards;
+}
+@utility boot-bar {
+  & [role="progressbar"] > span {
+    animation: boot-seg 70ms steps(1, end) calc(var(--bar-d, 1s) + var(--i) * 70ms) backwards;
+  }
+}
+@utility boot-overlay {
+  &[data-leaving] {
+    opacity: 0;
+    transition: opacity 450ms ease-out;
+  }
+}
+
 /* On the solid orange block the focus ring is dark (grey on orange fails 3:1). */
 @utility fill-block {
   & :focus-visible {
@@ -448,6 +489,13 @@ html[data-page-hidden] *::after {
 @media (prefers-reduced-motion: reduce) {
   .cut-host {
     animation: none !important;
+    transition: none;
+  }
+  .boot-line,
+  .boot-bar [role="progressbar"] > span {
+    animation: none !important;
+  }
+  .boot-overlay[data-leaving] {
     transition: none;
   }
   .seg-run {

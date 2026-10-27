@@ -13,18 +13,18 @@ export function HowItWorks() {
     <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-4">
       <div className="mx-auto w-full max-w-[1280px] px-4 pb-20 pt-4 md:px-6 lg:px-8">
         <h2 id="how-title" className="t-h1 glow-title mb-10 text-text">
-          How it <span className="hl-orange">works</span>
+          How it <span className="hl-amber">works</span>
         </h2>
         <div className="grid gap-8 md:grid-cols-[1.1fr_1fr] md:items-stretch">
           <div className="flex flex-col gap-8">
             {STEPS.map((s) => (
-              <HudPanel key={s.label} label={s.label}>
+              <HudPanel key={s.label} label={s.label} className="[--tag:var(--lime)] [--tick:var(--lime)]">
                 <h3 className="t-h3 mb-2 text-grey">{s.title}</h3>
                 <p className="text-muted-foreground">{s.body}</p>
               </HudPanel>
             ))}
           </div>
-          <HudPanel label="SCAN · 10 NATIONS" className="min-h-80">
+          <HudPanel label="SCAN · 10 NATIONS" className="min-h-80 [--tag:var(--lime)] [--tick:var(--lime)]">
             <RadarScope className="aspect-square w-full" />
           </HudPanel>
         </div>

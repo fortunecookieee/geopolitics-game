@@ -6,8 +6,8 @@ import { useCanvasTurn } from "@/components/useCanvasTurn";
 import { hasWebGL2, useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
 
 /**
- * The hero background (DESIGN.md 9.7): the React Bits Dither, phosphor-green waves on the page black. Landing page and
- * victory/defeat screen only, never behind the board, forms or the log.
+ * The hero background (DESIGN.md 9.7): the React Bits Dither on the page black. Landing page and victory/defeat screen
+ * only, never behind the board, forms or the log.
  *
  * What the React Bits file already does: it stops when the tab is hidden and when scrolled off screen, and draws a
  * single still frame when the user prefers reduced motion. What it does NOT do: re-read that preference after mount, so
@@ -15,13 +15,17 @@ import { hasWebGL2, useNarrowScreen, usePrefersReducedMotion } from "@/component
  * waves with `disableAnimation` while the Radar is the canvas on screen. Without WebGL2 nothing is drawn and the dark
  * page shows.
  *
- * Colours are hex because the canvas cannot read CSS variables: `DITHER_WAVE` is the DESIGN.md --phosphor value and
- * `DITHER_BACKGROUND` is --bg (a test keeps them equal). Every other prop is the owner's usage example.
+ * Colours are hex because the canvas cannot read CSS variables. The palette runs from dark to light (the component
+ * maps the waves onto it): it starts at --bg and ends at one decorative accent (--amber or --lime, landing and victory
+ * only). A test keeps those ends equal to the tokens. Every other prop is the owner's usage example.
  */
-export const DITHER_WAVE = "#0bd937";
-export const DITHER_BACKGROUND = "#070707";
+/** A: deep, desaturated greens with grey-green, and a little amber on the peaks. */
+export const DITHER_PALETTE_A = ["#070707", "#0a1f13", "#0e3a22", "#17613a", "#17613a", "#6f8a78", "#ffb000"] as const;
+/** B: grey-greens with lime highlights on the peaks. */
+export const DITHER_PALETTE_B = ["#070707", "#0f1713", "#1d2b24", "#34493d", "#34493d", "#6f8577", "#b6f23a"] as const;
+export const DITHER_PALETTE = DITHER_PALETTE_A;
 
-export function DitherBackdrop({ className }: { className?: string }) {
+export function DitherBackdrop({ className, palette = DITHER_PALETTE }: { className?: string; palette?: readonly string[] }) {
   const reduced = usePrefersReducedMotion();
   const narrow = useNarrowScreen();
   const ref = useRef<HTMLDivElement>(null);
@@ -44,8 +48,9 @@ export function DitherBackdrop({ className }: { className?: string }) {
       {supported ? (
         <Dither
           key={reduced ? "still" : "animated"}
-          waveColor={DITHER_WAVE}
-          backgroundColor={DITHER_BACKGROUND}
+          palette={[...palette]}
+          waveColor={palette[palette.length - 1]}
+          backgroundColor={palette[0]}
           ditherMode="bayer"
           colorNum={4}
           pixelSize={2}

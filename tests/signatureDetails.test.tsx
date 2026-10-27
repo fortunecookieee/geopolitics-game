@@ -78,8 +78,8 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
     expect(using(/y2k|\bsky-\d|\bcloud\b|glass|chrome|bubble|parallax|navy|btn-blue|variant="gloss"/i)).toEqual([]);
   });
 
-  it("lime is gone: the interface is --phosphor and the human is --gold", () => {
-    expect(using(/\blime\b|--lime/)).toEqual([]);
+  it("the interface is --phosphor and the human is --gold; lime and amber exist only as decorative landing/victory accents", () => {
+    expect(using(/\blime\b|--lime|\bamber\b|--amber/).filter((f) => !/components[\\/](landing|victory)[\\/]/.test(f) && !f.endsWith("globals.css") && !f.endsWith("DitherBackdrop.tsx"))).toEqual([]);
     expect(css).toMatch(/--phosphor: #0bd937/);
     expect(css).toMatch(/--gold: #f0d947/);
   });
@@ -99,7 +99,7 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
 
   it("scanlines are on the header, the HUD panel and the landing hero, and nowhere else", () => {
     expect(using(/\bscanlines\b/).sort()).toEqual(
-      [join("src", "app", "globals.css"), join("src", "app", "layout.tsx"), join("src", "components", "hud", "HudPanel.tsx"), join("src", "components", "landing", "LandingHero.tsx")].sort(),
+      [join("src", "app", "globals.css"), join("src", "app", "layout.tsx"), join("src", "components", "hud", "HudPanel.tsx"), join("src", "components", "landing", "LandingHero.tsx"), join("src", "components", "landing", "BootScreen.tsx")].sort(),
     );
   });
 
@@ -110,9 +110,18 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
     expect(texture).not.toMatch(/animation|transition/);
   });
 
-  it("the landing page has exactly one blinking cursor and boxed > choices", () => {
-    expect(using(/<Cursor\s*\/>/).filter((f) => f.includes("landing"))).toEqual([join("src", "components", "landing", "LandingHero.tsx")]);
-    expect(readFileSync("src/components/landing/LandingHero.tsx", "utf8")).toContain("<TerminalChoice");
+  it("the landing page has one blinking cursor in the hero (and one on the boot screen, which covers the page while it is open)", () => {
+    expect(using(/<Cursor\s*\/>/).filter((f) => f.includes("landing")).sort()).toEqual(
+      [join("src", "components", "landing", "BootScreen.tsx"), join("src", "components", "landing", "LandingHero.tsx")].sort(),
+    );
+  });
+
+  it("the hero has one boxed > choice, How it works; the duplicate Log in choice is gone (the header has Log in and Sign up)", () => {
+    const hero = readFileSync("src/components/landing/LandingHero.tsx", "utf8");
+    expect(hero).toContain("<TerminalChoice");
+    expect(hero).toContain('href="#how-it-works"');
+    expect(hero.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/href="\/login"|Log in/);
+    expect((hero.match(/<TerminalChoice/g) ?? []).length).toBe(1);
   });
 
   it("the vendor files never lose the WebGL context on cleanup (React dev mode re-runs it on the same canvas)", () => {

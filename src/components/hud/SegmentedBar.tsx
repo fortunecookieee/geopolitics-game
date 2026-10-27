@@ -22,7 +22,7 @@ export function SegmentedBar({
 }) {
   const indeterminate = value === undefined;
   const filled = indeterminate ? 0 : Math.round((Math.min(Math.max(value, 0), max) / max) * segments);
-  const fill = { phosphor: "bg-phosphor", grey: "bg-grey", orange: "bg-orange" }[tone];
+  const fill = { phosphor: "bg-[var(--bar,var(--phosphor))]", grey: "bg-grey", orange: "bg-orange" }[tone];
   return (
     <div className="flex items-center gap-3">
       <div

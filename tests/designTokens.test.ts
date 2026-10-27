@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OWNER_COLORS, ownerColor } from "@/lib/ownerColors";
-import { DITHER_BACKGROUND, DITHER_WAVE } from "@/components/DitherBackdrop";
+import { DITHER_PALETTE, DITHER_PALETTE_A, DITHER_PALETTE_B } from "@/components/DitherBackdrop";
 import { RADAR_COLOR } from "@/components/landing/RadarScope";
 import { colourDistance, contrast } from "./helpers/contrast";
 
@@ -87,10 +87,26 @@ describe("colour tokens (DESIGN.md section 2)", () => {
     for (const bg of SURFACES) expect(contrast(token("line-strong"), token(bg)), bg).toBeGreaterThanOrEqual(3);
   });
 
-  it("the Dither backdrop waves are --phosphor on --bg, as written in DESIGN.md 9.7", () => {
-    expect(DITHER_WAVE).toBe(token("phosphor"));
-    expect(DITHER_BACKGROUND).toBe(token("bg"));
-    expect(readFileSync("DESIGN.md", "utf8")).toContain('waveColor="#0bd937"');
+  it("the Dither palette runs from --bg to one decorative accent (A: amber, B: lime), and the page uses A", () => {
+    expect(DITHER_PALETTE).toBe(DITHER_PALETTE_A);
+    for (const p of [DITHER_PALETTE_A, DITHER_PALETTE_B]) {
+      expect(p[0]).toBe(token("bg"));
+      expect(p.length).toBeGreaterThanOrEqual(2);
+      expect(p.length).toBeLessThanOrEqual(8);
+    }
+    expect(DITHER_PALETTE_A[DITHER_PALETTE_A.length - 1]).toBe(token("amber"));
+    expect(DITHER_PALETTE_B[DITHER_PALETTE_B.length - 1]).toBe(token("lime"));
+    // dark to light
+    for (const p of [DITHER_PALETTE_A, DITHER_PALETTE_B]) {
+      for (let i = 1; i < p.length; i++) expect(contrast(p[i], token("bg")), p[i]).toBeGreaterThanOrEqual(contrast(p[i - 1], token("bg")) - 0.001);
+    }
+  });
+
+  it("amber and lime (decorative accents) pass AA text contrast on all four surfaces, and --on-fill passes on them", () => {
+    for (const name of ["amber", "lime"]) {
+      for (const bg of SURFACES) expect(contrast(token(name), token(bg)), `${name} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token("on-fill"), token(name)), name).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("the radar colour is the --phosphor token", () => {

@@ -6,6 +6,7 @@ import { AuthNav } from "@/components/auth/AuthNav";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { ButtonLink } from "@/components/ui/button";
 import { PageVisibility } from "@/components/hud/PageVisibility";
+import { SoundToggle } from "@/components/SoundToggle";
 
 const vt323 = VT323({
   variable: "--font-vt323",
@@ -38,9 +39,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <PageVisibility />
         <AuthProvider>
-          <header className="scanlines flex items-center justify-between gap-4 border-b border-line-strong bg-surface-1 px-4 py-2 md:px-6 lg:px-8">
-            <div className="flex items-center gap-4">
-              <Link href="/" className="font-display text-3xl uppercase leading-none tracking-wide text-phosphor [text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_60%,transparent)]">
+          <header className="scanlines flex items-center justify-between gap-2 border-b border-line-strong bg-surface-1 px-3 py-2 md:px-6 lg:px-8">
+            <div className="flex items-center gap-2 sm:gap-4">
+              <Link href="/" className="font-display text-2xl uppercase leading-none sm:text-3xl tracking-wide text-phosphor [text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_60%,transparent)]">
                 GeoDominion
               </Link>
               {/* My games and New game join this nav when 8.3 and 8.4 exist. */}
@@ -50,7 +51,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </ButtonLink>
               </nav>
             </div>
-            <AuthNav />
+            <div className="flex items-center gap-0 sm:gap-3">
+              <SoundToggle />
+              <AuthNav />
+            </div>
           </header>
           {children}
         </AuthProvider>

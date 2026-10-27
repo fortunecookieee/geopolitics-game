@@ -21,7 +21,7 @@ export function HudPanel({
     <section aria-labelledby={id} className={cn("relative mt-3", className)}>
       <span
         id={id}
-        className="cut-sm t-micro absolute -top-3 left-4 z-10 px-2 py-0.5 uppercase tracking-[0.08em] text-phosphor [--cut-border:var(--phosphor)] [--cut-fill:var(--bg)]"
+        className="cut-sm t-micro absolute -top-3 left-4 z-10 px-2 py-0.5 uppercase tracking-[0.08em] text-[var(--tag,var(--phosphor))] [--cut-border:var(--tag,var(--phosphor))] [--cut-fill:var(--bg)]"
       >
         {label}
       </span>
