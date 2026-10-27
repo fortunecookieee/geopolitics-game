@@ -18,7 +18,7 @@ describe("the page background", () => {
     const hero = readFileSync("src/components/landing/LandingHero.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     expect(hero).not.toMatch(/DitherBackdrop|<Dither\b|BackgroundDither/);
     expect(hero).toContain("scanlines");
-    expect(hero).toContain('data-testid="hero-vignette"');
+    expect(hero).not.toMatch(/hero-vignette|radial-gradient|linear-gradient/); // no hero vignette: it made a visible seam
   });
 
   it("one background canvas for the whole landing page, with the fade overlay inside <main>", () => {
@@ -34,20 +34,29 @@ describe("the page background", () => {
     for (const c of ["pointer-events-none", "absolute", "h-full"]) expect(fade.className.split(" ")).toContain(c);
     expect(fade.className).not.toMatch(/\bfixed\b/);
     const bg = fade.style.background;
-    expect(bg).toMatch(/linear-gradient\(to bottom, transparent 0(px)?, transparent 70vh/);
-    expect(bg).toMatch(/var\(--bg\) 90%, transparent\) 200vh/); // nearly solid about two screens down
-    expect(bg).not.toMatch(/var\(--bg\) 100%/); // a faint hint stays near the footer
+    expect(bg).toMatch(/linear-gradient\(to bottom, transparent 0(px)?, transparent 40vh/); // one continuous gradient from the top
+    expect(bg).toMatch(/var\(--bg\) 30%, transparent\) 130vh/); // about a third dark one screen down
+    const darkest = Math.max(...Array.from(bg.matchAll(/var\(--bg\) (\d+)%/g), (m) => Number(m[1])));
+    expect(darkest).toBeLessThan(80); // never solid: the dither stays visible to the footer
     expect(readFileSync("src/components/landing/PageFade.tsx", "utf8")).not.toMatch(/use client|addEventListener|onScroll/);
   });
 
-  it("--bg-strength keeps every text colour on the background at 4.5:1 over the brightest wave pixel", () => {
+  it("the background is bright (--bg-strength 0.9, the owner found 0.35 too dark), and no text sits directly on it: amber text keeps 4.5:1 on the 97% plates over the brightest pixel", () => {
     const strength = Number(/--bg-strength:\s*([\d.]+)/.exec(root)![1]);
-    expect(strength).toBe(0.35);
+    expect(strength).toBe(0.9);
     const mix = (fg: string, bg: string, a: number) =>
       "#" + [1, 3, 5].map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * a + parseInt(bg.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, "0")).join("");
     const brightest = mix(token("dither-wave"), token("bg"), strength);
-    for (const t of ["text", "muted", "grey", "phosphor"]) expect(contrast(token(t), brightest), t).toBeGreaterThanOrEqual(4.5);
+    const plate = mix(token("surface-1"), brightest, 0.97);
+    for (const t of ["text", "muted", "grey", "phosphor", "orange"]) expect(contrast(token(t), plate), t).toBeGreaterThanOrEqual(4.5);
+    // the same over the brightest metal behind the campaign card's 98% plate
+    expect(contrast(token("orange"), mix(token("surface-1"), "#ffffff", 0.98))).toBeGreaterThanOrEqual(4.5);
+    // the plates really are 97% / 98% in the components that put text over the background
+    expect(readFileSync("src/components/landing/LandingHero.tsx", "utf8")).toContain("var(--surface-1)_97%");
+    expect(readFileSync("src/components/landing/HowItWorks.tsx", "utf8")).toContain("var(--surface-1)_97%");
+    expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toContain("var(--surface-1)_98%");
   });
+;
 
   it("no blend modes or backdrop filters on the background pieces", () => {
     for (const f of ["src/components/BackgroundDither.tsx", "src/components/landing/PageFade.tsx"]) {

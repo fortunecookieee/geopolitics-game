@@ -124,14 +124,15 @@ describe("no extra accent colours (owner decision 2026-10-27)", () => {
     expect(green / coloured).toBeLessThanOrEqual(0.36);
   });
 
-  it("on the landing page orange is only the HOW IT WORKS label tags (no orange button, no orange block)", () => {
+  it("on the landing page amber is the voice (headings, tags, labels), never a button or a panel", () => {
     const landing = [...files.filter(({ f }) => zone(f)), { f: "src/app/page.tsx", text: readFileSync("src/app/page.tsx", "utf8") }];
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-    const users = landing.filter(({ text }) => /variant="attack"|\b(text|bg|border)-orange\b|var\(--orange\)|hl-orange/.test(strip(text))).map(({ f }) => f);
-    expect(users).toEqual([join("src", "components", "landing", "HowItWorks.tsx")]);
-    const how = strip(readFileSync("src/components/landing/HowItWorks.tsx", "utf8"));
-    expect(how).toContain('const TAG = "[--tag:var(--orange)] tag-glow"');
-    expect((how.match(/className=\{(TAG|`min-h-80 \$\{TAG\}`)\}/g) ?? []).length).toBe(2); // the step panels (mapped) and the radar panel
+    const text = landing.map(({ text }) => strip(text)).join("\n");
+    expect(text).not.toMatch(/variant="attack"/); // no orange button
+    expect(text).not.toMatch(/\[--cut-fill:var\(--orange\)\]|\bbg-orange\b/); // no orange panel or fill
+    expect((text.match(/glow-orange/g) ?? []).length).toBeGreaterThanOrEqual(3); // hero title, campaign title, section title
+    expect((text.match(/\btext-orange\b/g) ?? []).length).toBeGreaterThanOrEqual(5); // eyebrow, labels, step titles, tag
+    expect(strip(readFileSync("src/components/landing/HowItWorks.tsx", "utf8"))).toContain('const TAG = "[--tag:var(--orange)] tag-glow"');
   });
 
   it("the orange tags are readable, and light up on hover: orange on --bg at rest, --on-fill on orange when lit, with a glow", () => {

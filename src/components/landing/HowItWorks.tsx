@@ -8,8 +8,10 @@ const STEPS = [
 ] as const;
 
 /**
- * Three HUD step panels beside one radar scope (DESIGN.md 9.7). Their label tags are the landing page's orange (owner,
- * 2026-10-27) and light up when the panel is hovered (`tag-glow` in globals.css).
+ * Three HUD step panels beside one radar scope (DESIGN.md 9.7). Amber is the landing page's voice (owner, 2026-10-27, the
+ * 03 terminal reference): the section title, the step titles and the label tags are amber, the tags light up when the
+ * panel is hovered (`tag-glow`), and the body copy stays near-white. The title sits on a dark plate, since the bright
+ * Dither background runs behind the whole page and no text sits directly on it.
  */
 const TAG = "[--tag:var(--orange)] tag-glow";
 
@@ -17,15 +19,17 @@ export function HowItWorks() {
   return (
     <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-[var(--header-h)]">
       <div className="mx-auto w-full max-w-[1280px] px-4 pb-20 pt-4 md:px-6 lg:px-8">
-        <h2 id="how-title" className="t-h1 glow-title mb-10 text-text">
-          How it <span className="hl-phosphor">works</span>
-        </h2>
+        <div className="cut-md mb-10 inline-block max-w-full px-5 py-3 [--cut-border:var(--line-strong)] [--cut-fill:color-mix(in_srgb,var(--surface-1)_97%,transparent)]">
+          <h2 id="how-title" className="t-h1 glow-orange">
+            How it <span className="hl-phosphor">works</span>
+          </h2>
+        </div>
         <div className="grid gap-8 md:grid-cols-[1.1fr_1fr] md:items-stretch">
           <div className="flex flex-col gap-8">
             {STEPS.map((s) => (
               <HudPanel key={s.label} label={s.label} className={TAG}>
-                <h3 className="t-h3 mb-2 text-grey">{s.title}</h3>
-                <p className="text-muted-foreground">{s.body}</p>
+                <h3 className="t-h3 mb-2 text-orange">{s.title}</h3>
+                <p className="text-text">{s.body}</p>
               </HudPanel>
             ))}
           </div>

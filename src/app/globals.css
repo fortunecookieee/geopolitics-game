@@ -70,10 +70,10 @@
      padding so a section scrolled to (e.g. #how-it-works) is not hidden under the header. */
   --header-h: 112px;
 
-  /* The page background (DESIGN.md 9.8): the strength of the full-page Dither. 0.35 keeps every text colour that sits
-     directly on it at 4.5:1 or more over its brightest pixel (muted 4.55:1, the weakest). Raise it only if no text sits
-     directly on the background. */
-  --bg-strength: 0.35;
+  /* The page background (DESIGN.md 9.8): the strength of the full-page Dither. 0.9 is bright (the owner found 0.35 too
+     dark), so no text sits directly on it: every heading, label and paragraph is on a dark plate (97% --surface-1), over
+     which orange text keeps 4.6:1 (the weakest pair) even over the brightest wave pixel. */
+  --bg-strength: 0.9;
 
   /* Four colours: black backgrounds and grey structure, phosphor green for the player and everything interactive,
      orange for attacks, warnings and the system voice. Two functional exceptions: danger red (errors and losses only)
@@ -376,6 +376,11 @@ html[data-page-hidden] *::after {
 @utility hl-phosphor {
   color: var(--phosphor);
   text-shadow: 0 0 16px color-mix(in srgb, var(--phosphor) 70%, transparent);
+}
+/* Amber headings on the landing page (the owner's 03 reference): the same soft glow as glow-title, in orange. */
+@utility glow-orange {
+  color: var(--orange);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--orange) 45%, transparent);
 }
 @utility hl-orange {
   color: var(--orange);

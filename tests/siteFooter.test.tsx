@@ -15,7 +15,7 @@ vi.mock("next/link", async () => {
   return { default: (props: { href: string; children: React.ReactNode }) => React.createElement("a", props) };
 });
 
-import { footerHidden, FOOTER_HIDDEN_ON, LINKEDIN_URL, RESOURCES, SiteFooter, TECH_STACK } from "@/components/footer/SiteFooter";
+import { footerHidden, FOOTER_HIDDEN_ON, LINKEDIN_URL, RESOURCES, SiteFooter } from "@/components/footer/SiteFooter";
 
 beforeEach(() => {
   nav.pathname = "/";
@@ -45,7 +45,7 @@ describe("the site footer", () => {
     expect(within(footer).getByText("GeoDominion")).toBeInTheDocument();
     expect(within(footer).getByText(/ten nations\. one world\./i)).toBeInTheDocument();
     expect(within(footer).getByText("A single-player geopolitics strategy game against nine AI rivals.")).toBeInTheDocument();
-    for (const h of ["Quick links", "Resources", "Connect", "Tech stack"]) expect(within(footer).getByText(h)).toBeInTheDocument();
+    for (const h of ["Quick links", "Resources", "Connect"]) expect(within(footer).getByText(h)).toBeInTheDocument();
   });
 
   it("quick links go to the right places", () => {
@@ -113,17 +113,20 @@ describe("the site footer", () => {
     expect(footer.textContent).not.toMatch(/newsletter|instagram|twitter|facebook|discord/i);
   });
 
-  it("the stack tags render, and every name is used in this project", () => {
+  it("has no TECH STACK section any more (removed by the owner, 2026-10-27), and no stack tags", () => {
     const footer = renderFooter();
-    const list = within(footer).getByRole("list", { name: "Tech stack" });
-    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual([...TECH_STACK]);
-    expect(within(footer).getByText(/rules enforced server-side\. ai rivals play by the same rules as you\./i)).toBeInTheDocument();
-    const pkg = readFileSync("package.json", "utf8");
-    for (const dep of ["next", "typescript", "tailwindcss", "firebase", "vitest"]) expect(pkg).toContain(`"${dep}"`);
-    expect(readFileSync("components.json", "utf8")).toContain("shadcn");
-    expect(readFileSync("src/services/GeminiRestClient.ts", "utf8")).toMatch(/gemini/i);
-    expect(readFileSync("vercel.json", "utf8").length).toBeGreaterThan(0);
+    expect(within(footer).queryByText(/tech stack/i)).not.toBeInTheDocument();
+    expect(within(footer).queryByRole("list", { name: /tech stack/i })).not.toBeInTheDocument();
+    expect(footer.textContent).not.toMatch(/rules enforced server-side|next\.js|typescript|tailwind|shadcn|firestore/i);
+    expect(readFileSync("src/components/footer/SiteFooter.tsx", "utf8")).not.toMatch(/TECH_STACK/);
   });
+
+  it("the tag and the column headings are amber (the system voice), not green", () => {
+    const footer = renderFooter();
+    expect(within(footer).getByText(/\[ sys \] footer/i).className).toContain("text-orange");
+    for (const h of ["Quick links", "Resources", "Connect"]) expect(within(footer).getByText(h).className).toContain("text-orange");
+  });
+;
 
   it("the bottom bar: computed year, commentary credit, flags and effects credits, back to top, and the typed signature with the cursor", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -171,7 +174,6 @@ describe("the site footer", () => {
   it("layout: 4 columns on desktop, 2 on tablets, 1 on phones; no horizontal scroll at 360px; 44px links; no heavy animation", () => {
     const src = readFileSync("src/components/footer/SiteFooter.tsx", "utf8");
     expect(src).toMatch(/grid gap-8 md:grid-cols-2 lg:grid-cols-4/);
-    expect(src).toMatch(/flex flex-wrap gap-2/); // the stack tags wrap
     expect(src).toMatch(/break-words/);
     expect(src).toMatch(/min-w-0/);
     expect(src).not.toMatch(/(^|[\s"])(w|min-w)-\[\d{3,}px\]|whitespace-nowrap|overflow-x/); // nothing forced wider than a phone (max-w is fine)

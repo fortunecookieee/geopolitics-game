@@ -10,10 +10,10 @@ import { BUILD_TAG } from "@/lib/buildInfo";
 import { cn } from "cn";
 
 /**
- * The site footer (DESIGN.md 9.12), built from our own HUD pieces: black, a grey top border with a green
- * "[ SYS ] FOOTER" tag, four columns on desktop (two on tablets, one on phones), a TECH STACK row of boxed tags, then a
- * bottom bar. 14px near-white mono, cut corners, links with 44px click areas, the neon hover and the grey focus ring,
- * no animation except the blinking cursor (still under reduced motion). No packages, no icon library: the one icon is
+ * The site footer (DESIGN.md 9.12), built from our own HUD pieces: black, a grey top border with an amber
+ * "[ SYS ] FOOTER" tag on it, amber column headings, four columns on desktop (two on tablets, one on phones), then a
+ * bottom bar. 14px near-white mono, cut corners, links with 44px click areas, the neon hover and the grey focus ring, no
+ * animation except the blinking cursor (still under reduced motion). No packages, no icon library: the one icon is
  * drawn in-house (PixelBadgeIcon). It is a normal block after the page content (src/app/layout.tsx).
  *
  * Turning it off on a screen: add that screen's path prefix to FOOTER_HIDDEN_ON below (for example "/games/" for the
@@ -36,13 +36,10 @@ export const RESOURCES: readonly { label: string; href?: string }[] = [
   { label: "Leaderboard" },
 ];
 
-/** Every name here is used in this project (a test keeps the list honest). */
-export const TECH_STACK = ["Next.js", "TypeScript", "Tailwind", "shadcn/ui", "Firebase Auth", "Firestore", "Gemini", "Vercel", "Vitest"] as const;
-
 export const LINKEDIN_URL = "https://www.linkedin.com/in/daneen-fortune/";
 
 const small = "font-mono text-sm uppercase tracking-[0.08em]";
-const heading = "font-mono text-sm uppercase tracking-[0.08em] text-muted-foreground mb-2";
+const heading = "font-mono text-sm uppercase tracking-[0.08em] text-orange mb-2";
 /** Real external links inside text: green, underlined, a neon glow on hover; the global grey focus ring applies. */
 const textLink =
   "text-phosphor underline decoration-1 underline-offset-4 hover:[text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_70%,transparent)]";
@@ -96,7 +93,7 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
 
   return (
     <footer className="relative mt-16 border-t border-line-strong bg-bg">
-      <span className="cut-sm absolute -top-3.5 left-4 inline-block px-2 py-0.5 font-mono text-sm uppercase tracking-[0.08em] text-phosphor [--cut-border:var(--phosphor)] [--cut-fill:var(--bg)] md:left-6 lg:left-8">
+      <span className="cut-sm absolute -top-3.5 left-4 inline-block px-2 py-0.5 font-mono text-sm uppercase tracking-[0.08em] text-orange [--cut-border:var(--orange)] [--cut-fill:var(--bg)] md:left-6 lg:left-8">
         [ SYS ] Footer
       </span>
 
@@ -175,21 +172,6 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
               </a>
             </span>
           </Column>
-        </div>
-
-        <div className="mt-8 border-t border-line pt-6">
-          <p className={heading}>Tech stack</p>
-          <ul aria-label="Tech stack" className="flex flex-wrap gap-2">
-            {TECH_STACK.map((name) => (
-              <li
-                key={name}
-                className="cut-sm px-2 py-1 font-mono text-sm uppercase tracking-[0.08em] text-text [--cut-border:var(--line-strong)] [--cut-fill:var(--surface-1)]"
-              >
-                {name}
-              </li>
-            ))}
-          </ul>
-          <p className={cn(small, "mt-3 text-muted-foreground")}>Rules enforced server-side. AI rivals play by the same rules as you.</p>
         </div>
 
         <div className="mt-8 grid gap-3 border-t border-line pt-6 font-mono text-sm uppercase tracking-[0.08em] md:grid-cols-2 lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-6">

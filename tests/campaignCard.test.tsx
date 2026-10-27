@@ -73,7 +73,8 @@ describe("the metal campaign card is the Start a campaign block", () => {
   it("the card is the Start a campaign block itself: no orange panel and no orange button (owner removed it)", () => {
     renderBlock(false);
     const block = readFileSync("src/components/landing/StartBlock.tsx", "utf8");
-    expect(block).not.toMatch(/--cut-fill:var\(--orange\)|fill-block|variant="attack"/);
+    expect(block).not.toMatch(/--cut-fill:var\(--orange\)|fill-block|variant="attack"/); // no orange panel, no orange button
+    expect(screen.getByRole("heading", { name: /start a campaign/i }).className).toContain("glow-orange"); // an amber heading
     expect(screen.getByRole("heading", { name: /start a campaign/i })).toBeInTheDocument();
     expect(screen.getByText(/mission 01 · campaign · open/i)).toBeInTheDocument();
     expect(screen.getByText(/10 nations · 1 winner/i)).toBeInTheDocument();
@@ -130,16 +131,16 @@ describe("the metal campaign card is the Start a campaign block", () => {
     expect(screen.getByTestId("campaign-card")).toHaveAttribute("data-motion", "still");
   });
 
-  it("its text sits on a dark plate that keeps AA even if the light band behind is white", () => {
-    // the plate is --surface-1 at 85% over whatever the metal shows; worst case is white
+  it("its text sits on a 98% dark plate that keeps AA, amber heading included, even if the light band behind is white", () => {
     const mix = (fg: string, bg: string, a: number) => {
       const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
       return "#" + [0, 1, 2].map((i) => Math.round(p(fg, i) * a + p(bg, i) * (1 - a)).toString(16).padStart(2, "0")).join("");
     };
-    const worst = mix("#0d0e0e", "#ffffff", 0.85);
-    for (const text of ["#e8eae9", "#a8aba9"]) expect(contrast(text, worst), text).toBeGreaterThanOrEqual(4.5);
-    expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toContain("color-mix(in_srgb,var(--surface-1)_85%,transparent)");
+    const worst = mix("#0d0e0e", "#ffffff", 0.98);
+    for (const text of ["#e8eae9", "#a8aba9", "#c86019"]) expect(contrast(text, worst), text).toBeGreaterThanOrEqual(4.5);
+    expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toContain("color-mix(in_srgb,var(--surface-1)_98%,transparent)");
   });
+;
 });
 
 describe("the ReflectiveCard vendor file and its rules", () => {
