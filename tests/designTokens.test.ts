@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OWNER_COLORS, ownerColor } from "@/lib/ownerColors";
 import { BACKDROP_COLORS } from "@/components/GradientBackdrop";
+import { RADAR_COLOR } from "@/components/landing/RadarScope";
 import { contrast } from "./helpers/contrast";
 
 const css = readFileSync("src/app/globals.css", "utf8");
@@ -59,8 +60,13 @@ describe("colour tokens (DESIGN.md section 2)", () => {
     expect(contrast(token("faint"), token("surface-2"))).toBeLessThan(4.5);
   });
 
-  it("the Gradient ASCII backdrop colours are the ice, y2k-ice and y2k-silver tokens", () => {
-    expect([...BACKDROP_COLORS]).toEqual([token("ice"), token("y2k-ice"), token("y2k-silver")]);
+  it("the Gradient ASCII backdrop colours are the owner's four, as written in DESIGN.md 9.7", () => {
+    expect([...BACKDROP_COLORS]).toEqual(["#84a5db", "#f6f8ff", "#a5d8ff", "#94a3b8"]);
+    expect(readFileSync("DESIGN.md", "utf8")).toContain('colors=["#84a5db","#f6f8ff","#a5d8ff","#94a3b8"]');
+  });
+
+  it("the radar colour is the --ice token", () => {
+    expect(RADAR_COLOR).toBe(token("ice"));
   });
 
   it("nothing rounded: every radius token is 0", () => {

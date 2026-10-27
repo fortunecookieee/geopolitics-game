@@ -30,6 +30,8 @@ export interface GradientASCIIProps extends Omit<HTMLAttributes<HTMLDivElement>,
   lightMode?: boolean;
   fontFamily?: string;
   dpr?: number;
+  /** Holds the current frame (added for the one-canvas-at-a-time rule, DESIGN.md 9.7). */
+  paused?: boolean;
   style?: CSSProperties;
 }
 
@@ -56,6 +58,7 @@ type Settings = {
   intro: boolean;
   lightMode: boolean;
   fontFamily: string;
+  paused: boolean;
   dpr?: number;
 };
 
@@ -515,6 +518,7 @@ const GradientASCII = ({
   lightMode = false,
   fontFamily = DEFAULT_FONT,
   dpr,
+  paused = false,
   className = '',
   style,
   ...rest
@@ -546,6 +550,7 @@ const GradientASCII = ({
     intro,
     lightMode,
     fontFamily: fontFamily || DEFAULT_FONT,
+    paused,
     dpr
   };
   const settingsRef = useRef(settings);
@@ -607,6 +612,7 @@ const GradientASCII = ({
     let glyphTime = 0;
     let introClock = settingsRef.current.intro && !reduce ? 0 : 1;
     let frameSeed = 0;
+    let heldFrame = false;
     let grainClock = 0;
     let raf = 0;
     let last = 0;
@@ -795,6 +801,16 @@ const GradientASCII = ({
       raf = 0;
       if (disposed || !visible || document.hidden) return;
       const s = settingsRef.current;
+      if (s.paused) {
+        // Hold the current picture, but draw it once so a canvas that starts paused is never blank.
+        if (!heldFrame) {
+          heldFrame = true;
+          draw();
+        }
+        last = 0;
+        return;
+      }
+      heldFrame = false;
       const dt = last ? clamp((now - last) / 1000, 0.001, 0.05) : 1 / 60;
       last = now;
       if (!reduce) {

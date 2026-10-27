@@ -45,7 +45,7 @@ const hostGlow: Record<Variant, string> = {
   secondary: "[--glow:var(--silver)]",
   danger: "[--glow:var(--danger)]",
   ghost: "[--glow:var(--ice)]",
-  gloss: "[--glow:var(--y2k-ice)]",
+  gloss: "[--glow:var(--btn-blue-top)]",
   dark: "[--glow:var(--on-fill)]",
 }
 

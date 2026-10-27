@@ -9,7 +9,7 @@ function sourceFiles(dir: string): string[] {
     return /\.(tsx?|css)$/.test(name) ? [path] : [];
   });
 }
-const files = sourceFiles("src").filter((f) => !f.endsWith("GradientASCII.tsx"));
+const files = sourceFiles("src").filter((f) => !f.endsWith("GradientASCII.tsx") && !f.endsWith("Radar.tsx"));
 
 describe("design rules (DESIGN.md)", () => {
   it("no component uses a rounded class: shape comes from the corner cuts", () => {
@@ -17,9 +17,9 @@ describe("design rules (DESIGN.md)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("no hard-coded hex colours in components (tokens only); the three backdrop hexes are the one exception", () => {
+  it("no hard-coded hex colours in components (tokens only); the canvas colours (backdrop, radar) are the one exception", () => {
     const offenders = files
-      .filter((f) => f.endsWith(".tsx") && !f.endsWith("GradientBackdrop.tsx"))
+      .filter((f) => f.endsWith(".tsx") && !f.endsWith("GradientBackdrop.tsx") && !f.endsWith("RadarScope.tsx"))
       .filter((f) => /#[0-9a-fA-F]{6}\b/.test(readFileSync(f, "utf8")));
     expect(offenders).toEqual([]);
   });

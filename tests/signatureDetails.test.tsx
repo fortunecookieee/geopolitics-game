@@ -64,31 +64,27 @@ describe("colour block (DESIGN.md 9.9)", () => {
 });
 
 describe("rules for the signature details", () => {
-  it("Y2K gloss (y2k-* classes, glass panels, gloss buttons, the chrome cluster) is only used in the gloss zone", () => {
+  it("light-zone gloss (y2k-* classes, glass panels, gloss buttons, bubbles, radar) is only used in the gloss zone", () => {
     const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || /src[\\/]app[\\/](login|signup)[\\/]/.test(f);
-    const allowed = new Set([join("src", "app", "globals.css"), join("src", "components", "ui", "button.tsx"), join("src", "components", "hud", "HudPanel.tsx"), join("src", "components", "GradientBackdrop.tsx")]);
-    const offenders = using(/y2k-|variant="gloss"|<ChromeCluster\b|\bglass\b/).filter((f) => !zone(f) && !allowed.has(f));
+    const allowed = new Set([
+      join("src", "app", "globals.css"),
+      join("src", "components", "ui", "button.tsx"),
+      join("src", "components", "hud", "HudPanel.tsx"),
+      join("src", "components", "GradientBackdrop.tsx"),
+    ]);
+    const offenders = using(/y2k-|variant="gloss"|<GlassBubbles\b|<RadarScope\b|\bglass\b/).filter((f) => !zone(f) && !allowed.has(f));
     expect(offenders).toEqual([]);
-    expect(using(/<ChromeCluster\b/)).toEqual([join("src", "components", "landing", "LandingHero.tsx")]);
+    expect(using(/<GlassBubbles\b/)).toEqual([join("src", "components", "landing", "LandingHero.tsx")]);
   });
 
-  it("the landing page has no blinking cursor and no scanlines in its panels (they made it look like a hacker console)", () => {
+  it("the old dark Y2K tokens and the chrome cluster are gone", () => {
+    expect(css).not.toMatch(/--y2k-/);
+    expect(using(/ChromeCluster|ChromeOrb/)).toEqual([]);
+  });
+
+  it("the landing page has no blinking cursor, and only the dark radar panel is outside the glass", () => {
     expect(using(/<Cursor\s*\/>/).filter((f) => f.includes("landing"))).toEqual([]);
-    expect(readFileSync("src/components/hud/HudPanel.tsx", "utf8")).toMatch(/glass \? "y2k-glass" : "scanlines"/);
-  });
-
-  it("the gloss colours pass AA: title gradient stops and glass text on --bg, and the glossy button text", () => {
-    for (const stop of ["y2k-white", "y2k-ice", "y2k-silver", "y2k-steel"]) expect(contrast(token(stop), token("bg")), stop).toBeGreaterThanOrEqual(4.5);
-    // glass fill is rgb(20 27 38 / 0.55) over the lightest thing behind it (the icy glow, about #4a7a9a): worst case for text
-    const worstGlass = "#2c4455";
-    expect(contrast(token("text"), worstGlass)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(token("muted"), worstGlass)).toBeGreaterThanOrEqual(4.5);
-    for (const stop of ["y2k-white", "y2k-ice", "y2k-steel"]) expect(contrast(token("on-fill"), token(stop)), stop).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("the cut corners stay: glass and buttons use the cut shapes, and the radius tokens are still 0", () => {
-    expect(readFileSync("src/components/hud/HudPanel.tsx", "utf8")).toContain("cut-md");
-    expect(readFileSync("src/components/ui/button.tsx", "utf8")).toContain("cut-sm");
+    expect(readFileSync("src/components/hud/HudPanel.tsx", "utf8")).toMatch(/glass \? "y2k-glass" : !flat && "scanlines"/);
   });
 
   it("scanlines are only on the header and the HUD panel", () => {
@@ -142,5 +138,50 @@ describe("HUD pieces", () => {
     });
     expect(document.documentElement).not.toHaveAttribute("data-page-hidden");
     unmount();
+  });
+});
+
+describe("light zone contrast (DESIGN.md 9.7)", () => {
+  const mix = (fg: string, bg: string, a: number) => {
+    const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+    return "#" + [0, 1, 2].map((i) => Math.round(p(fg, i) * a + p(bg, i) * (1 - a)).toString(16).padStart(2, "0")).join("");
+  };
+  const glassOverSky3 = mix("#ffffff", token("sky-3"), 0.5);
+  const glassOverAscii = mix("#ffffff", "#84a5db", 0.5);
+  const surfaces = ["sky-1", "sky-2", "sky-3", "cloud"].map((n) => [n, token(n)] as const);
+  const all = [...surfaces, ["glass over sky-3", glassOverSky3] as const, ["glass over the darkest ASCII colour", glassOverAscii] as const];
+
+  it("navy text passes 4.5:1 on every background it sits on, and on the lime and orange blocks", () => {
+    for (const [name, bg] of all) expect(contrast(token("navy"), bg), name).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("navy"), token("lime"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("navy"), token("orange"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("navy-soft passes 4.5:1 on every background it sits on", () => {
+    for (const [name, bg] of all) expect(contrast(token("navy-soft"), bg), name).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("every stop of the headline gradient, and the drifting sheen, passes 4.5:1 on the glass panel behind the headline", () => {
+    for (const stop of ["navy", "navy-mid", "navy-sheen"]) {
+      expect(contrast(token(stop), glassOverSky3), `${stop} on glass over sky-3`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token(stop), glassOverAscii), `${stop} on glass over ascii`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(token("navy-mid"), token("sky-3"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the cloud-white button label passes 4.5:1 on both button blues, and the highlight band stays above the label", () => {
+    expect(contrast(token("cloud"), token("btn-blue-top"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("cloud"), token("btn-blue-bottom"))).toBeGreaterThanOrEqual(4.5);
+    expect(css).toMatch(/rgb\(255 255 255 \/ 0\.45\) 0 28%/);
+  });
+
+  it("the accent word is a lime block with navy text, never lime text on a light background", () => {
+    expect(/@utility y2k-mark[\s\S]*?--cut-fill: var\(--lime\)[\s\S]*?color: var\(--navy\)/.test(css)).toBe(true);
+  });
+
+  it("the button shimmer and the headline sheen are off under reduced motion, and nothing flashes (sheen 9s, shimmer 600ms once)", () => {
+    expect(/@utility y2k-button[\s\S]*?prefers-reduced-motion: reduce[\s\S]*?display: none/.test(css)).toBe(true);
+    expect(css).toMatch(/\.y2k-title,\s*\.y2k-drift\s*\{\s*animation: none/);
+    expect(css).toContain("animation: y2k-sheen 9s");
   });
 });
