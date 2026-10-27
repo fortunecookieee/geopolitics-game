@@ -5,7 +5,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 
 /**
  * DESIGN.md 9.9: the large solid orange block, the only place on the landing page with "Start a campaign".
- * Text is --on-fill (about 5:1 on the muted amber orange); the button is dark with light text; focus rings are dark (fill-block).
+ * Text is --on-fill (about 5:1 on the muted orange); the button is dark with light text; focus rings are dark (fill-block).
  */
 export function StartBlock() {
   const { state } = useAuth();

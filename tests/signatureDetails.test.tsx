@@ -78,8 +78,8 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
     expect(using(/y2k|\bsky-\d|\bcloud\b|glass|chrome|bubble|parallax|navy|btn-blue|variant="gloss"/i)).toEqual([]);
   });
 
-  it("the interface is --phosphor and the human is --gold; lime and amber exist only as decorative landing/victory accents", () => {
-    expect(using(/\blime\b|--lime|\bamber\b|--amber/).filter((f) => !/components[\\/](landing|victory)[\\/]/.test(f) && !f.endsWith("globals.css") && !f.endsWith("DitherBackdrop.tsx"))).toEqual([]);
+  it("the interface is --phosphor and the human is --gold; there is no amber and no lime", () => {
+    expect(using(/--lime|--amber|\b(text|bg|border)-(lime|amber)\b/)).toEqual([]);
     expect(css).toMatch(/--phosphor: #0bd937/);
     expect(css).toMatch(/--gold: #f0d947/);
   });

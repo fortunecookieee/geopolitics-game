@@ -1,8 +1,10 @@
 /**
  * Sound for the whole app (DESIGN.md 6 and 9.11), generated with the Web Audio API: no files, no packages.
- * Rules: sound only ever plays after the visitor has chosen it (a click is what allows audio, and the choice is saved);
- * the volume is low (the master gain never exceeds MAX_GAIN); and nothing here ever throws, because browsers may block
- * audio or storage. This is the base for task 8.12 (game sound effects).
+ * Rules: a short entry tone is attempted once per session and never loops; the header toggle controls everything (OFF
+ * means sound is never even attempted); the volume is low (the master gain never exceeds MAX_GAIN); and nothing here
+ * ever throws or logs. Browsers block audio until the visitor has interacted with the page, and some print a console
+ * warning if an AudioContext is merely created before that, so no context is created until the browser reports an
+ * interaction (`audioAllowed`). Nothing is ever queued for later. This is the base for task 8.12 (game sound effects).
  */
 export const MAX_GAIN = 0.15;
 const MASTER_GAIN = 0.12;
@@ -10,18 +12,17 @@ export const SOUND_KEY = "geodominion:sound";
 
 export type SoundPref = "on" | "off";
 
-// --- the saved choice (localStorage, never throws; a visitor who has not chosen is "off") ---
+// --- the saved choice (localStorage, never throws; a visitor who has not chosen is "on", meaning "if allowed") ---
 let listeners: Array<() => void> = [];
-let memoryPref: SoundPref = "off";
+let memoryPref: SoundPref | null = null;
 
 export function readSoundPref(): SoundPref {
   try {
     const stored = window.localStorage.getItem(SOUND_KEY);
-    if (stored === "on" || stored === "off") return stored;
+    return stored === "off" ? "off" : "on"; // nothing saved yet means ON-if-allowed
   } catch {
-    return memoryPref;
+    return memoryPref ?? "on"; // storage blocked: the choice made on this page, if any
   }
-  return memoryPref === "on" ? "on" : "off";
 }
 
 export function writeSoundPref(pref: SoundPref): void {
@@ -60,6 +61,21 @@ export interface AudioContextLike {
   createOscillator(): OscLike;
 }
 type Factory = () => AudioContextLike;
+
+/**
+ * True only when the browser says audio may start: the visitor has interacted with this page (User Activation API), or
+ * the autoplay policy allows audio contexts. Where neither API exists we do not try, so no warning is ever printed.
+ */
+type NavigatorAudio = { userActivation?: { hasBeenActive?: boolean }; getAutoplayPolicy?: (kind: string) => string };
+export function audioAllowed(): boolean {
+  try {
+    const nav = (typeof navigator === "undefined" ? undefined : navigator) as NavigatorAudio | undefined;
+    if (nav?.userActivation?.hasBeenActive === true) return true;
+    return nav?.getAutoplayPolicy?.("audiocontext") === "allowed";
+  } catch {
+    return false;
+  }
+}
 
 const realFactory: Factory = () => {
   const Ctor = (window as unknown as { AudioContext?: new () => AudioContextLike; webkitAudioContext?: new () => AudioContextLike }).AudioContext ??
@@ -116,18 +132,25 @@ function play(tones: Tone[]): boolean {
   }
 }
 
-/** The boot beeps and a short rising tone (about 0.9 seconds). Call it from the click that chose sound. Never throws. */
-export function playBootSequence(): boolean {
-  return play([
-    { freq: 660, at: 0, dur: 0.07 },
-    { freq: 660, at: 0.11, dur: 0.07 },
-    { freq: 990, at: 0.22, dur: 0.09 },
-    { freq: 220, to: 880, at: 0.4, dur: 0.45, type: "sine" },
-  ]);
+/** True when a sound may be attempted now: the toggle is on and the browser allows audio. */
+export function canAttemptSound(): boolean {
+  return readSoundPref() === "on" && audioAllowed();
 }
 
-/** A tiny confirmation blip, only if the saved choice is "on". Never throws. */
+/** Beeps for the boot screen's typed lines (at the given seconds from now). Silent unless allowed. Never throws. */
+export function playTypingBeeps(at: readonly number[]): boolean {
+  if (!canAttemptSound()) return false;
+  return play(at.map((t, i) => ({ freq: i === at.length - 1 ? 990 : 660, at: t, dur: 0.06 })));
+}
+
+/** The short rising entry tone, when the boot screen ends. Silent unless allowed. Never throws. */
+export function playEntryTone(): boolean {
+  if (!canAttemptSound()) return false;
+  return play([{ freq: 220, to: 880, at: 0, dur: 0.45, type: "sine" }]);
+}
+
+/** The header toggle's confirmation blip (the click is an interaction, so audio may start). Never throws. */
 export function playBlip(): boolean {
-  if (readSoundPref() !== "on") return false;
+  if (!canAttemptSound()) return false;
   return play([{ freq: 1200, at: 0, dur: 0.04 }]);
 }

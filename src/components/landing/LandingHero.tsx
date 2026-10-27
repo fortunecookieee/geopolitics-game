@@ -9,8 +9,8 @@ import { TerminalChoice } from "@/components/hud/TerminalChoice";
 
 /**
  * Landing hero (DESIGN.md 9.7): the Dither backdrop with a soft dark vignette at the edges and bottom, and the text on a
- * dark panel so contrast never depends on the backdrop. Amber eyebrow, lime on the briefing panel, a glowing title, one
- * boxed `>` choice (the header already has the account links), a blinking cursor.
+ * dark panel so contrast never depends on the backdrop. Grey eyebrow, plain values on the briefing panel, a glowing title,
+ * one boxed `>` choice (the header already has the account links), a blinking cursor.
  */
 export function LandingHero() {
   const { state } = useAuth();
@@ -31,7 +31,7 @@ export function LandingHero() {
       />
       <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-12 md:grid-cols-[1.5fr_1fr] md:px-6 md:py-20 lg:px-8">
         <div className="cut-lg p-6 [--cut-fill:color-mix(in_srgb,var(--surface-1)_88%,transparent)] md:p-10">
-          <p className="t-h3 mb-4 text-amber">GeoDominion · world conquest</p>
+          <p className="t-h3 mb-4 text-grey">GeoDominion · world conquest</p>
           <h1 id="hero-title" className="t-display glow-title text-balance break-words text-text">
             Ten nations. One <span className="hl-phosphor">world.</span>
           </h1>
@@ -44,7 +44,7 @@ export function LandingHero() {
               How it works
             </TerminalChoice>
           </div>
-          <p className="t-small mt-6 font-mono uppercase tracking-[0.08em] text-amber">
+          <p className="t-small mt-6 font-mono uppercase tracking-[0.08em] text-muted-foreground">
             &gt; Awaiting orders
             <Cursor />
           </p>
@@ -53,16 +53,15 @@ export function LandingHero() {
           <div className="w-full max-w-xs">
             <HudPanel
               label="[ 00 ] Briefing"
-              className="[--tag:var(--lime)] [--tick:var(--lime)]"
               status={<StatusLine system="Session" word={session.word} state={session.state} />}
             >
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 font-mono text-sm uppercase tracking-[0.06em]">
                 <dt className="text-muted-foreground">Nations</dt>
-                <dd className="text-right text-lime">10</dd>
+                <dd className="text-right text-text">10</dd>
                 <dt className="text-muted-foreground">Players</dt>
-                <dd className="text-right text-lime">1 human, 9 AI</dd>
+                <dd className="text-right text-text">1 human, 9 AI</dd>
                 <dt className="text-muted-foreground">Goal</dt>
-                <dd className="text-right text-lime">Hold all ten</dd>
+                <dd className="text-right text-text">Hold all ten</dd>
               </dl>
             </HudPanel>
           </div>

@@ -98,40 +98,34 @@ describe("the four-colour rule", () => {
   });
 });
 
-describe("the two decorative accents, --amber and --lime (DESIGN.md: third documented exception)", () => {
+describe("no extra accent colours (owner decision 2026-10-27)", () => {
   const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f);
 
-  it("exist as tokens, are not blue, and carry no meaning in the game", () => {
-    expect(tokens.amber).toBe("#ffb000");
-    expect(tokens.lime).toBe("#b6f23a");
+  it("there is no --amber and no --lime token, and nothing in src uses either name", () => {
+    expect(tokens).not.toHaveProperty("amber");
+    expect(tokens).not.toHaveProperty("lime");
+    expect(css).not.toMatch(/--amber|--lime|color-amber|color-lime/);
+    expect(using(/--amber|--lime|\b(text|bg|border)-(amber|lime)\b|hl-amber|hl-lime/)).toEqual([]);
   });
 
-  it("are used only by landing and victory components (and the stylesheet and the hero background palette that define them)", () => {
-    const allowed = (f: string) => zone(f) || f.endsWith("globals.css") || f.endsWith("DitherBackdrop.tsx");
-    const offenders = using(/\b(amber|lime)\b|--amber|--lime/).filter((f) => !allowed(f));
-    expect(offenders).toEqual([]);
+  it("DESIGN.md lists only the two functional exceptions (danger and gold), with no amber or lime token", () => {
+    const design = readFileSync("DESIGN.md", "utf8");
+    expect(design).not.toMatch(/`--amber`|`--lime`/);
+    expect(design).not.toMatch(/third[^\n]*exception/i);
+    expect(design).toMatch(/no other exceptions/i);
   });
 
-  it("the shared HUD pieces never name them: they take a colour variable from the page that uses them", () => {
-    for (const f of ["src/components/hud/HudPanel.tsx", "src/components/hud/SegmentedBar.tsx", "src/components/hud/StatusLine.tsx", "src/components/ui/button.tsx"]) {
-      expect(readFileSync(f, "utf8"), f).not.toMatch(/\b(amber|lime)\b/);
-    }
-  });
-
-  it("bright green (--phosphor) is at most about a third of the landing page's accent colours, so the page does not read as one colour", () => {
+  it("bright green is at most about a third of the landing page's coloured elements", () => {
     const landing = files.filter(({ f }) => zone(f));
     const count = (re: RegExp) => landing.reduce((n, { text }) => n + (text.match(re) ?? []).length, 0);
-    const green = count(/\bphosphor\b/g);
-    const others = count(/\b(amber|lime|orange)\b/g);
+    const green = count(/\b(text|border|bg)-phosphor\b|hl-phosphor|var\(--phosphor\)/g);
+    const coloured = green + count(/\b(text|border|bg)-(grey|muted-foreground|orange|on-fill|text)\b|var\(--orange\)/g);
     expect(green).toBeGreaterThan(0);
-    expect(green / (green + others)).toBeLessThanOrEqual(0.4);
+    expect(green / coloured).toBeLessThanOrEqual(0.36);
   });
 
-  it("DESIGN.md documents them as a third exception: decorative, landing and victory only, never on game screens", () => {
-    const design = readFileSync("DESIGN.md", "utf8");
-    expect(design).toMatch(/third[^\n]*exception/i);
-    expect(design).toMatch(/--amber/);
-    expect(design).toMatch(/--lime/);
-    expect(design).toMatch(/decorative[^\n]*landing and victory/i);
+  it("the orange block is the only orange on the landing page", () => {
+    const landing = files.filter(({ f }) => zone(f) && !f.endsWith("StartBlock.tsx"));
+    expect(landing.filter(({ text }) => /orange/.test(text)).map(({ f }) => f)).toEqual([]);
   });
 });

@@ -16,14 +16,10 @@ import { hasWebGL2, useNarrowScreen, usePrefersReducedMotion } from "@/component
  * page shows.
  *
  * Colours are hex because the canvas cannot read CSS variables. The palette runs from dark to light (the component
- * maps the waves onto it): it starts at --bg and ends at one decorative accent (--amber or --lime, landing and victory
- * only). A test keeps those ends equal to the tokens. Every other prop is the owner's usage example.
+ * maps the waves onto it): it starts at --bg, then deep and desaturated greens, then greys and one near-white for the
+ * peaks. No bright phosphor and no orange (DESIGN.md 9.7). Every other prop is the owner's usage example.
  */
-/** A: deep, desaturated greens with grey-green, and a little amber on the peaks. */
-export const DITHER_PALETTE_A = ["#070707", "#0a1f13", "#0e3a22", "#17613a", "#17613a", "#6f8a78", "#ffb000"] as const;
-/** B: grey-greens with lime highlights on the peaks. */
-export const DITHER_PALETTE_B = ["#070707", "#0f1713", "#1d2b24", "#34493d", "#34493d", "#6f8577", "#b6f23a"] as const;
-export const DITHER_PALETTE = DITHER_PALETTE_A;
+export const DITHER_PALETTE = ["#070707", "#0b1510", "#11241a", "#183526", "#183526", "#2f4a3b", "#6b7d72", "#d9e0db"] as const;
 
 export function DitherBackdrop({ className, palette = DITHER_PALETTE }: { className?: string; palette?: readonly string[] }) {
   const reduced = usePrefersReducedMotion();

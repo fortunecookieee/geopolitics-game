@@ -19,8 +19,6 @@
   --color-orange: var(--orange);
   --color-phosphor: var(--phosphor);
   --color-gold: var(--gold);
-  --color-amber: var(--amber);
-  --color-lime: var(--lime);
   --color-danger: var(--danger);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
@@ -82,8 +80,6 @@
   --phosphor: #0bd937; /* the player and everything interactive */
   --orange: #c86019; /* attacks, warnings, the system voice */
   --gold: #f0d947; /* functional exception: the human player and the winner's row only */
-  --amber: #ffb000; /* decorative accent: landing and victory screens only, never meaning */
-  --lime: #b6f23a; /* decorative accent: landing and victory screens only, never meaning */
   --danger: #ff5a4d; /* functional exception: errors and losses only */
   --line: #2d2f2e; /* decorative dividers only */
   --line-strong: #696b69; /* panel borders (3:1 or better on all four surfaces) */
@@ -372,10 +368,6 @@ html[data-page-hidden] *::after {
   color: var(--phosphor);
   text-shadow: 0 0 16px color-mix(in srgb, var(--phosphor) 70%, transparent);
 }
-@utility hl-amber {
-  color: var(--amber);
-  text-shadow: 0 0 14px color-mix(in srgb, var(--amber) 55%, transparent);
-}
 @utility hl-orange {
   color: var(--orange);
   text-shadow: 0 0 12px color-mix(in srgb, var(--orange) 45%, transparent);
@@ -472,7 +464,7 @@ html[data-page-hidden] *::after {
 @utility boot-overlay {
   &[data-leaving] {
     opacity: 0;
-    transition: opacity 450ms ease-out;
+    transition: opacity 300ms ease-out;
   }
 }
 

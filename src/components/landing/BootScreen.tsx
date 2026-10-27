@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Cursor } from "@/components/hud/Cursor";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
-import { TerminalChoice } from "@/components/hud/TerminalChoice";
 import { usePrefersReducedMotion } from "@/components/webgl";
-import { playBootSequence, writeSoundPref } from "@/lib/sound";
+import { playEntryTone, playTypingBeeps } from "@/lib/sound";
 
 /**
- * The start-up screen (DESIGN.md 9.11): a full-screen terminal dialog on the first visit of each session, landing page only.
- * A click on a choice is what lets the browser play audio, so the choices are there from the first frame and never wait
- * for the typing. It is rendered only after the page has loaded (so search engines and a slow page are never blocked),
- * traps focus while open, and puts the rest of the page out of reach (`inert`) until it closes.
+ * The start-up screen (DESIGN.md 9.11): a full-screen terminal dialog on the first landing-page visit of each session.
+ * It plays by itself and fades into the landing page in under 3 seconds; a click or tap anywhere, Esc, or Skip ends it
+ * at once. It is rendered only after the page has loaded (never in the server HTML), so search engines and a slow page
+ * are never blocked; while open, the page behind it is inert. Under reduced motion it is not shown at all.
+ *
+ * Sound follows the header toggle and the browser: beeps while the lines type and a rising entry tone as it ends, each
+ * attempted only if allowed at that moment (see src/lib/sound.ts). Nothing is queued: a blocked boot stays silent.
  */
 const SEEN_KEY = "geodominion:boot-seen";
 let seenInMemory = false;
@@ -37,7 +39,7 @@ export function resetBootForTests(): void {
   seenInMemory = false;
 }
 
-/** The typing timeline in seconds. The whole animation is under 3 seconds (a test checks BOOT_TOTAL_MS). */
+/** The timeline in seconds. Typing, a short hold, then the fade: all of it under 3 seconds (a test checks). */
 const LINES = [
   { text: "> INITIALISING GEODOMINION", delay: 0.1 },
   { text: "> LOADING 10 NATIONS", delay: 0.95 },
@@ -47,69 +49,69 @@ const BAR_START = 1.0;
 const BAR_SEGMENTS = 10;
 const BAR_STEP = 0.07;
 const CHAR_SECONDS = 0.03;
-export const BOOT_TOTAL_MS = Math.round(
-  Math.max(...LINES.map((l) => l.delay + l.text.length * CHAR_SECONDS), BAR_START + BAR_SEGMENTS * BAR_STEP) * 1000,
-);
-
-const FADE_MS = 450;
+const TYPED = Math.max(...LINES.map((l) => l.delay + l.text.length * CHAR_SECONDS), BAR_START + BAR_SEGMENTS * BAR_STEP);
+const HOLD = 0.25;
+export const FADE_MS = 300;
+/** When the fade starts (ms after opening) and when the screen is gone. */
+export const BOOT_FADE_AT_MS = Math.round((TYPED + HOLD) * 1000);
+export const BOOT_TOTAL_MS = BOOT_FADE_AT_MS + FADE_MS;
 
 export function BootScreen() {
   const reduced = usePrefersReducedMotion();
   const [phase, setPhase] = useState<"closed" | "open" | "leaving">("closed");
   const ref = useRef<HTMLDivElement>(null);
+  const ended = useRef(false);
 
   useEffect(() => {
     // After mount only, so the server HTML and the first paint never contain the dialog.
+    if (hasSeen()) return;
+    markSeen();
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      playEntryTone(); // no boot screen at all; the entry tone still follows the toggle
+      return;
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!hasSeen()) setPhase("open");
+    setPhase("open");
+    playTypingBeeps(LINES.map((l) => l.delay));
   }, []);
 
-  const choose = (sound: boolean) => {
-    if (phase !== "open") return;
-    markSeen();
-    writeSoundPref(sound ? "on" : "off");
-    if (sound) playBootSequence(); // inside the click, which is what allows audio
+  /** Ends the boot once: the entry tone is attempted now (never later), then the screen fades or closes. */
+  const end = useCallback(() => {
+    if (ended.current) return;
+    ended.current = true;
+    playEntryTone();
     setPhase(reduced ? "closed" : "leaving");
-  };
-  const chooseRef = useRef(choose);
-  useEffect(() => {
-    chooseRef.current = choose;
-  });
+  }, [reduced]);
 
-  // Leaving: close when the fade ends (a timer as a fallback for browsers that skip the transition event).
+  // It plays by itself: the fade starts when the typing is done.
+  useEffect(() => {
+    if (phase !== "open") return undefined;
+    const id = window.setTimeout(end, BOOT_FADE_AT_MS);
+    return () => window.clearTimeout(id);
+  }, [phase, end]);
+
   useEffect(() => {
     if (phase !== "leaving") return undefined;
-    const id = window.setTimeout(() => setPhase("closed"), FADE_MS + 100);
+    const id = window.setTimeout(() => setPhase("closed"), FADE_MS);
     return () => window.clearTimeout(id);
   }, [phase]);
 
-  // While open: the page behind is inert and does not scroll, Esc enters silent, and Tab stays inside.
+  // While it is on screen: the page behind is inert and does not scroll, Esc ends it, focus starts on Skip.
+  const showing = phase !== "closed";
   useEffect(() => {
-    if (phase === "closed") return undefined;
-    const behind = Array.from(document.querySelectorAll<HTMLElement>("body > header, body > main, main")).filter(
-      (el, i, all) => all.indexOf(el) === i,
-    );
+    if (!showing) return undefined;
+    const behind = Array.from(new Set(document.querySelectorAll<HTMLElement>("body > header, main")));
     behind.forEach((el) => el.setAttribute("inert", ""));
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        chooseRef.current(false);
-        return;
-      }
-      if (e.key !== "Tab" || !ref.current) return;
-      const items = Array.from(ref.current.querySelectorAll<HTMLElement>("button"));
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      if (e.shiftKey && (active === first || !ref.current.contains(active))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (active === last || !ref.current.contains(active))) {
-        e.preventDefault();
-        first.focus();
+        end();
+      } else if (e.key === "Tab") {
+        e.preventDefault(); // Skip is the only control
+        ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
       }
     };
     document.addEventListener("keydown", onKey);
@@ -118,9 +120,9 @@ export function BootScreen() {
       behind.forEach((el) => el.removeAttribute("inert"));
       document.body.style.overflow = previousOverflow;
     };
-  }, [phase === "closed"]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [showing, end]);
 
-  if (phase === "closed") return null;
+  if (!showing) return null;
 
   return (
     <div
@@ -130,42 +132,37 @@ export function BootScreen() {
       aria-labelledby="boot-title"
       data-testid="boot-screen"
       data-leaving={phase === "leaving" ? "" : undefined}
-      className="boot-overlay scanlines fixed inset-0 z-50 flex flex-col overflow-y-auto bg-bg"
+      onPointerDown={end}
+      className="boot-overlay scanlines fixed inset-0 z-50 flex cursor-pointer flex-col overflow-y-auto bg-bg"
     >
       <h2 id="boot-title" className="sr-only">
-        GeoDominion start-up. Choose to enter with sound or silent. Escape enters silent.
+        GeoDominion is starting. Press Escape or Skip to go straight to the page.
       </h2>
       <div className="flex justify-end p-4">
-        <Button variant="secondary" size="sm" onClick={() => choose(false)}>
+        <Button variant="secondary" size="sm" onClick={end}>
           Skip
         </Button>
       </div>
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-4 pb-16 font-mono text-sm uppercase tracking-[0.08em]">
-        <p className="text-amber">
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-4 pb-16 font-mono text-sm uppercase tracking-[0.08em] text-muted-foreground">
+        <p>
           <span className="boot-line" style={{ "--n": LINES[0].text.length, "--d": `${LINES[0].delay}s` } as React.CSSProperties}>
             {LINES[0].text}
           </span>
         </p>
-        <div className="boot-bar [--bar:var(--lime)]" style={{ "--bar-d": `${BAR_START}s` } as React.CSSProperties}>
-          <p className="mb-2 text-amber">
+        <div className="boot-bar" style={{ "--bar-d": `${BAR_START}s` } as React.CSSProperties}>
+          <p className="mb-2">
             <span className="boot-line" style={{ "--n": LINES[1].text.length, "--d": `${LINES[1].delay}s` } as React.CSSProperties}>
               {LINES[1].text}
             </span>
           </p>
           <SegmentedBar label="Loading nations" value={BAR_SEGMENTS} max={BAR_SEGMENTS} segments={BAR_SEGMENTS} valueText="10/10" />
         </div>
-        <p className="text-lime">
+        <p className="text-text">
           <span className="boot-line" style={{ "--n": LINES[2].text.length, "--d": `${LINES[2].delay}s` } as React.CSSProperties}>
             {LINES[2].text}
           </span>
           <Cursor />
         </p>
-        <div className="mt-4 flex max-w-sm flex-col gap-3">
-          <TerminalChoice primary autoFocus onClick={() => choose(true)}>
-            Enter with sound
-          </TerminalChoice>
-          <TerminalChoice onClick={() => choose(false)}>Enter silent</TerminalChoice>
-        </div>
       </div>
     </div>
   );

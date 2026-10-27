@@ -2,183 +2,181 @@
 import "./helpers/dom";
 import { renderToString } from "react-dom/server";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BOOT_TOTAL_MS, BootScreen, resetBootForTests } from "@/components/landing/BootScreen";
-import { readSoundPref, setAudioFactoryForTests, writeSoundPref, type AudioContextLike } from "@/lib/sound";
-
-let created = 0;
-const factory = (): AudioContextLike => {
-  created += 1;
-  const param = { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} };
-  return {
-    currentTime: 0,
-    destination: {},
-    createGain: () => ({ gain: { ...param }, connect() {} }),
-    createOscillator: () => ({ type: "square", frequency: { ...param }, connect() {}, start() {}, stop() {} }),
-  };
-};
+import { BOOT_FADE_AT_MS, BOOT_TOTAL_MS, BootScreen, FADE_MS, resetBootForTests } from "@/components/landing/BootScreen";
+import { setAudioFactoryForTests, writeSoundPref } from "@/lib/sound";
+import { fakeAudio, setUserActivation } from "./helpers/fakeAudio";
 
 let reduced = false;
+let audio: ReturnType<typeof fakeAudio>;
+let errors: ReturnType<typeof vi.spyOn>;
+let warnings: ReturnType<typeof vi.spyOn>;
+
 beforeEach(() => {
-  created = 0;
+  vi.useFakeTimers();
   reduced = false;
   window.sessionStorage.clear();
   window.localStorage.clear();
-  writeSoundPref("off");
   resetBootForTests();
-  setAudioFactoryForTests(factory);
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: reduced && query.includes("reduce"),
-    addEventListener() {},
-    removeEventListener() {},
-  }));
+  audio = fakeAudio();
+  setAudioFactoryForTests(audio.factory);
+  setUserActivation(false);
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduced && query.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
   document.body.innerHTML = "";
+  errors = vi.spyOn(console, "error");
+  warnings = vi.spyOn(console, "warn");
 });
 afterEach(() => {
+  expect(errors).not.toHaveBeenCalled();
+  expect(warnings).not.toHaveBeenCalled();
   setAudioFactoryForTests(null);
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
-function mountWithPage() {
-  const header = document.createElement("header");
-  const main = document.createElement("main");
-  document.body.append(header, main);
-  const view = render(<BootScreen />);
-  return { header, main, ...view };
-}
+const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 
 describe("the boot screen", () => {
   it("is not in the server HTML, so search engines and a slow page are never blocked", () => {
     expect(renderToString(<BootScreen />)).toBe("");
   });
 
-  it("opens on the first visit as a modal dialog with a title for screen readers, and focuses the first choice", () => {
+  it("opens after load as a modal dialog with a screen-reader title, focus on Skip", () => {
     render(<BootScreen />);
-    const dialog = screen.getByRole("dialog", { name: /GeoDominion start-up/i });
+    const dialog = screen.getByRole("dialog", { name: /GeoDominion is starting/i });
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(screen.getByRole("button", { name: /enter with sound/i })).toHaveFocus();
+    expect(screen.getByRole("button", { name: /skip/i })).toHaveFocus();
   });
 
-  it("has both choices and Skip from the first frame (they never wait for the typing)", () => {
-    render(<BootScreen />);
-    for (const name of [/enter with sound/i, /enter silent/i, /skip/i]) expect(screen.getByRole("button", { name })).toBeVisible();
-  });
-
-  it("makes no sound before a click", () => {
-    render(<BootScreen />);
-    expect(created).toBe(0);
-  });
-
-  it("the whole animation is under 3 seconds", () => {
+  it("fades out into the landing page by itself, with no click, in under 3 seconds", () => {
     expect(BOOT_TOTAL_MS).toBeLessThan(3000);
-  });
-
-  it("Enter with sound: saves the choice, plays the boot sequence inside the click, fades out, and closes", async () => {
-    vi.useFakeTimers();
     render(<BootScreen />);
-    fireEvent.click(screen.getByRole("button", { name: /enter with sound/i }));
-    expect(created).toBe(1);
-    expect(readSoundPref()).toBe("on");
+    advance(BOOT_FADE_AT_MS);
     expect(screen.getByTestId("boot-screen")).toHaveAttribute("data-leaving");
-    act(() => void vi.advanceTimersByTime(700));
+    advance(FADE_MS);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("Enter silent: saves off and plays nothing", async () => {
-    const user = userEvent.setup();
+  it("Skip ends it at once", () => {
     render(<BootScreen />);
-    await user.click(screen.getByRole("button", { name: /enter silent/i }));
-    expect(created).toBe(0);
-    expect(readSoundPref()).toBe("off");
+    fireEvent.click(screen.getByRole("button", { name: /skip/i }));
+    expect(screen.getByTestId("boot-screen")).toHaveAttribute("data-leaving");
+    advance(FADE_MS);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("Esc enters silent", async () => {
-    writeSoundPref("on");
+  it("Esc ends it at once", () => {
     render(<BootScreen />);
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(created).toBe(0);
-    expect(readSoundPref()).toBe("off");
     expect(screen.getByTestId("boot-screen")).toHaveAttribute("data-leaving");
   });
 
-  it("Skip enters silent", async () => {
-    const user = userEvent.setup();
+  it("a click or tap anywhere ends it at once", () => {
     render(<BootScreen />);
-    await user.click(screen.getByRole("button", { name: /skip/i }));
-    expect(created).toBe(0);
-    expect(readSoundPref()).toBe("off");
+    fireEvent.pointerDown(screen.getByTestId("boot-screen"));
+    expect(screen.getByTestId("boot-screen")).toHaveAttribute("data-leaving");
   });
 
-  it("is shown once per session: after a choice it does not open again", async () => {
-    const user = userEvent.setup();
+  it("makes no sound before the attempt, and on a cold visit (no interaction yet) stays silent without creating audio", () => {
+    render(<BootScreen />);
+    advance(BOOT_TOTAL_MS);
+    expect(audio.log.contexts).toBe(0);
+  });
+
+  it("does not play late sounds on a later click after a silent boot", () => {
+    render(<BootScreen />);
+    advance(BOOT_TOTAL_MS);
+    setUserActivation(true);
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    advance(5000);
+    expect(audio.log.contexts).toBe(0);
+  });
+
+  it("when audio is allowed and ON: beeps while typing and the entry tone when it ends", () => {
+    setUserActivation(true);
+    render(<BootScreen />);
+    expect(audio.log.oscillators).toBe(3); // three beeps, scheduled with the lines
+    advance(BOOT_FADE_AT_MS);
+    expect(audio.log.oscillators).toBe(4); // plus the entry tone
+  });
+
+  it("ending it with a click (an interaction) lets the entry tone play then", () => {
+    render(<BootScreen />);
+    setUserActivation(true);
+    fireEvent.pointerDown(screen.getByTestId("boot-screen"));
+    expect(audio.log.oscillators).toBe(1);
+  });
+
+  it("is silent when the toggle is OFF: it never attempts sound", () => {
+    writeSoundPref("off");
+    setUserActivation(true);
+    render(<BootScreen />);
+    advance(BOOT_TOTAL_MS);
+    expect(audio.log.contexts).toBe(0);
+  });
+
+  it("never throws or logs when audio is blocked", () => {
+    setUserActivation(true);
+    setAudioFactoryForTests(() => {
+      throw new Error("NotAllowedError");
+    });
+    render(<BootScreen />);
+    expect(() => fireEvent.click(screen.getByRole("button", { name: /skip/i }))).not.toThrow();
+  });
+
+  it("is shown once per session", () => {
     const first = render(<BootScreen />);
-    await user.click(screen.getByRole("button", { name: /enter silent/i }));
     expect(window.sessionStorage.getItem("geodominion:boot-seen")).toBe("1");
+    advance(BOOT_TOTAL_MS);
     first.unmount();
     render(<BootScreen />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("does not open when this session has already seen it", () => {
-    window.sessionStorage.setItem("geodominion:boot-seen", "1");
-    render(<BootScreen />);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("still shows once per page load when sessionStorage is blocked, and never throws", async () => {
+  it("still shows only once per page load when sessionStorage is blocked", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    const user = userEvent.setup();
     const first = render(<BootScreen />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /enter silent/i }));
     first.unmount();
     render(<BootScreen />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("never throws when audio is blocked: it still enters the page", () => {
-    setAudioFactoryForTests(() => {
-      throw new Error("NotAllowedError");
-    });
-    render(<BootScreen />);
-    expect(() => fireEvent.click(screen.getByRole("button", { name: /enter with sound/i }))).not.toThrow();
-    expect(screen.getByTestId("boot-screen")).toHaveAttribute("data-leaving");
-  });
-
-  it("reduced motion: no fade, it closes at once, and the typing animations are removed in CSS", () => {
+  it("reduced motion skips it entirely; the entry tone still follows the toggle", () => {
     reduced = true;
+    setUserActivation(true);
     render(<BootScreen />);
-    fireEvent.click(screen.getByRole("button", { name: /enter silent/i }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(audio.log.oscillators).toBe(1);
   });
 
-  it("puts the page behind it out of reach while open (inert, no scrolling) and restores it after", () => {
-    reduced = true; // closes at once, so no timers are needed
-    const { header, main } = mountWithPage();
+  it("reduced motion with the toggle OFF: no screen and no sound", () => {
+    reduced = true;
+    setUserActivation(true);
+    writeSoundPref("off");
+    render(<BootScreen />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(audio.log.contexts).toBe(0);
+  });
+
+  it("puts the page behind out of reach while open (inert, no scrolling), and restores it", () => {
+    const header = document.createElement("header");
+    const main = document.createElement("main");
+    document.body.append(header, main);
+    render(<BootScreen />);
     expect(header).toHaveAttribute("inert");
     expect(main).toHaveAttribute("inert");
     expect(document.body.style.overflow).toBe("hidden");
-    fireEvent.keyDown(document, { key: "Escape" });
+    advance(BOOT_FADE_AT_MS);
+    advance(FADE_MS);
     expect(header).not.toHaveAttribute("inert");
     expect(main).not.toHaveAttribute("inert");
     expect(document.body.style.overflow).not.toBe("hidden");
-  });
-
-  it("keeps Tab inside the dialog", async () => {
-    render(<BootScreen />);
-    const skip = screen.getByRole("button", { name: /skip/i });
-    const silent = screen.getByRole("button", { name: /enter silent/i });
-    silent.focus();
-    fireEvent.keyDown(document, { key: "Tab" });
-    expect(skip).toHaveFocus();
-    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(silent).toHaveFocus();
   });
 });

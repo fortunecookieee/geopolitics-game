@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RadarScope } from "@/components/landing/RadarScope";
-import { DITHER_PALETTE_A, DitherBackdrop } from "@/components/DitherBackdrop";
+import { DITHER_PALETTE, DitherBackdrop } from "@/components/DitherBackdrop";
 
 // The canvases draw with WebGL; here they are stand-ins that record how they were mounted and told to pause.
 const seen = vi.hoisted(() => ({ radar: [] as Record<string, unknown>[], dither: [] as Record<string, unknown>[], radarMounts: 0, ditherMounts: 0 }));
@@ -136,7 +136,7 @@ describe("Dither backdrop (the owner's component, phosphor waves on the page bla
   it("uses the owner's usage-example props, with our two colours", () => {
     render(<DitherBackdrop />);
     expect(last(seen.dither)).toMatchObject({
-      palette: [...DITHER_PALETTE_A],
+      palette: [...DITHER_PALETTE],
       backgroundColor: "#070707",
       ditherMode: "bayer",
       colorNum: 4,

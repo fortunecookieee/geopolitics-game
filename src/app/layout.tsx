@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, VT323 } from "next/font/google";
 import "./globals.css";
-import Link from "next/link";
 import { AuthNav } from "@/components/auth/AuthNav";
 import { AuthProvider } from "@/components/auth/AuthProvider";
-import { ButtonLink } from "@/components/ui/button";
+import { HomeLogo } from "@/components/HomeLogo";
 import { PageVisibility } from "@/components/hud/PageVisibility";
 import { SoundToggle } from "@/components/SoundToggle";
 
@@ -40,17 +39,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PageVisibility />
         <AuthProvider>
           <header className="scanlines flex items-center justify-between gap-2 border-b border-line-strong bg-surface-1 px-3 py-2 md:px-6 lg:px-8">
-            <div className="flex items-center gap-2 sm:gap-4">
-              <Link href="/" className="font-display text-2xl uppercase leading-none sm:text-3xl tracking-wide text-phosphor [text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_60%,transparent)]">
-                GeoDominion
-              </Link>
-              {/* My games and New game join this nav when 8.3 and 8.4 exist. */}
-              <nav aria-label="Main" className="hidden sm:block">
-                <ButtonLink href="/" variant="ghost" size="sm">
-                  Home
-                </ButtonLink>
-              </nav>
-            </div>
+            {/* The name is the way home (no separate Home link). My games and New game join the header in 8.3 and 8.4. */}
+            <HomeLogo />
             <div className="flex items-center gap-0 sm:gap-3">
               <SoundToggle />
               <AuthNav />

@@ -1,0 +1,30 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+/**
+ * The header's GEODOMINION name is the way home (DESIGN.md 9.8b): a real link to "/", named "GeoDominion, home", with the
+ * same grey focus ring and neon hover as the other header links (both from `cut-host`). On the landing page it scrolls
+ * to the top instead of navigating, so the page (and its once-per-session boot screen) is not reloaded.
+ */
+export function HomeLogo() {
+  const pathname = usePathname();
+  return (
+    <span className="cut-host [--glow:var(--phosphor)]">
+      <Link
+        href="/"
+        aria-label="GeoDominion, home"
+        onClick={(e) => {
+          if (pathname !== "/") return;
+          e.preventDefault();
+          const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        }}
+        className="font-display text-2xl uppercase leading-none tracking-wide text-phosphor outline-none [text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_60%,transparent)] sm:text-3xl"
+      >
+        GeoDominion
+      </Link>
+    </span>
+  );
+}
