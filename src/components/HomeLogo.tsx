@@ -15,13 +15,14 @@ export function HomeLogo() {
       <Link
         href="/"
         aria-label="GeoDominion, home"
+        aria-current={pathname === "/" ? "page" : undefined}
         onClick={(e) => {
           if (pathname !== "/") return;
           e.preventDefault();
           const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
           window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
         }}
-        className="font-display text-2xl uppercase leading-none tracking-wide text-phosphor outline-none [text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_60%,transparent)] sm:text-3xl"
+        className="inline-flex min-h-11 items-center font-display text-2xl uppercase leading-none tracking-wide text-phosphor outline-none decoration-phosphor decoration-2 underline-offset-[6px] [text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_60%,transparent)] hover:underline focus-visible:underline sm:text-3xl"
       >
         GeoDominion
       </Link>

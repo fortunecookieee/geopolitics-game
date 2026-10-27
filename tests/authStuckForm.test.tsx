@@ -13,6 +13,7 @@ import { TOO_SLOW_MESSAGE, WRONG_LOGIN_MESSAGE } from "@/lib/authErrors";
 // These tests reproduce that exact sequence, in a harness that keeps hidden pages the way Next.js does.
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
   useRouter: () => ({ push: (p: string) => nav.go(p), replace: (p: string) => nav.go(p) }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));

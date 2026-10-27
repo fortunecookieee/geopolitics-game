@@ -104,7 +104,7 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
 
   it("scanlines are on the header, the HUD panel and the landing hero, and nowhere else", () => {
     expect(using(/\bscanlines\b/).sort()).toEqual(
-      [join("src", "app", "globals.css"), join("src", "app", "layout.tsx"), join("src", "components", "hud", "HudPanel.tsx"), join("src", "components", "landing", "LandingHero.tsx"), join("src", "components", "landing", "BootScreen.tsx")].sort(),
+      [join("src", "app", "globals.css"), join("src", "components", "header", "SiteHeader.tsx"), join("src", "components", "hud", "HudPanel.tsx"), join("src", "components", "landing", "LandingHero.tsx"), join("src", "components", "landing", "BootScreen.tsx")].sort(),
     );
   });
 

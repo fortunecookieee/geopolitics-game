@@ -66,6 +66,10 @@
 :root {
   color-scheme: dark;
 
+  /* The sticky header's height (DESIGN.md 9.8b): two rows on phones, one row of 56px from 768px. Used as scroll
+     padding so a section scrolled to (e.g. #how-it-works) is not hidden under the header. */
+  --header-h: 112px;
+
   /* Four colours: black backgrounds and grey structure, phosphor green for the player and everything interactive,
      orange for attacks, warnings and the system voice. Two functional exceptions: danger red (errors and losses only)
      and gold (the human and the winner's row only). No blue anywhere (DESIGN.md section 1). */
@@ -103,7 +107,13 @@
   * {
     border-color: var(--line-strong);
   }
+  @media (min-width: 768px) {
+    :root {
+      --header-h: 64px;
+    }
+  }
   html {
+    scroll-padding-top: var(--header-h);
     font-family: var(--font-sans);
     line-height: 1.5;
   }
@@ -468,26 +478,16 @@ html[data-page-hidden] *::after {
   }
 }
 
-/* On the solid orange block the focus ring is dark (grey on orange fails 3:1). */
-@utility fill-block {
-  & :focus-visible:not(.reflective-card *) {
-    outline-color: var(--on-fill);
-  }
-  & .cut-host:has(:focus-visible):not(.reflective-card *) {
-    outline-color: var(--on-fill);
-  }
-}
-
 /* The metal campaign card (DESIGN.md 9.9): no rounded corners (the cut-lg shape instead), and a slow shine that drifts
    across it, about 6 seconds a pass. One soft grey band moved with transform only (cheap, no WebGL). It sits under the
    card's text (z-index 1, before the content in paint order), pauses off screen and when the tab is hidden, and is
    removed under reduced motion. */
 @keyframes card-shine {
   from {
-    transform: translateX(-160%) skewX(-12deg);
+    transform: translateX(-100%);
   }
   to {
-    transform: translateX(260%) skewX(-12deg);
+    transform: translateX(100%);
   }
 }
 @utility campaign-card {
@@ -498,13 +498,11 @@ html[data-page-hidden] *::after {
   & .reflective-card__body::before {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     z-index: 1;
-    width: 45%;
     pointer-events: none;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--grey) 14%, transparent) 50%, transparent);
+    /* the band is about a third of the card wide, whatever the card's width, and crosses all of it each pass */
+    background: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--grey) 14%, transparent) 50%, transparent 65%);
     animation: card-shine 6s linear infinite;
   }
   &[data-offscreen] .reflective-card__body::before {

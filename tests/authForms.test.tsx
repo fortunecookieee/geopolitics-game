@@ -11,6 +11,7 @@ import { deferred, fakeAuthService } from "./helpers/fakeAuth";
 
 const nav = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), search: "" }));
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
   useRouter: () => ({ replace: nav.replace, push: nav.push }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));

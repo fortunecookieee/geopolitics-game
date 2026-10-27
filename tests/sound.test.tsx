@@ -116,14 +116,14 @@ describe("the header SOUND ON/OFF toggle", () => {
     setAudioFactoryForTests(factory);
     const user = userEvent.setup();
     render(<SoundToggle />);
-    expect(screen.getByRole("button", { name: /sound is on/i })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /sound: on/i })).toHaveAttribute("aria-pressed", "true");
 
-    await user.click(screen.getByRole("button", { name: /sound is on/i }));
+    await user.click(screen.getByRole("button", { name: /sound: on/i }));
     expect(window.localStorage.getItem(SOUND_KEY)).toBe("off");
     expect(log.oscillators).toBe(0); // turning off is silent
 
     setUserActivation(true); // the click is an interaction
-    await user.click(screen.getByRole("button", { name: /sound is off/i }));
+    await user.click(screen.getByRole("button", { name: /sound: off/i }));
     expect(window.localStorage.getItem(SOUND_KEY)).toBe("on");
     expect(log.oscillators).toBe(1);
     expect(log.resumed).toBe(1);
@@ -132,6 +132,6 @@ describe("the header SOUND ON/OFF toggle", () => {
   it("follows a change made elsewhere", () => {
     render(<SoundToggle />);
     act(() => writeSoundPref("off"));
-    expect(screen.getByRole("button", { name: /sound is off/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /sound: off/i })).toBeInTheDocument();
   });
 });

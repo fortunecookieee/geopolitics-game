@@ -48,8 +48,9 @@ describe("the header name is the way home", () => {
   });
 
   it("the header uses it and has no separate Home link", () => {
-    const layout = readFileSync("src/app/layout.tsx", "utf8");
-    expect(layout).toContain("<HomeLogo />");
-    expect(layout).not.toMatch(/>\s*Home\s*</);
+    const header = readFileSync("src/components/header/SiteHeader.tsx", "utf8");
+    expect(header).toContain("<HomeLogo />");
+    expect(header).not.toMatch(/>\s*Home\s*</);
+    expect(readFileSync("src/app/layout.tsx", "utf8")).toContain("<SiteHeader />");
   });
 });

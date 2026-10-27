@@ -11,6 +11,7 @@ import { createEmulatorAuth, type EmulatorAuth } from "../../scripts/lib/authEmu
 // (never your real project): sign in, sign out, arrive at /login and /signup, and each form must be empty and usable.
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
   useRouter: () => ({ push: (p: string) => nav.go(p), replace: (p: string) => nav.go(p) }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));

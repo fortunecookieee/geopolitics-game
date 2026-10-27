@@ -1,26 +1,30 @@
 "use client";
 
+import { headerText } from "@/components/header/HeaderLink";
 import { useSoundPref } from "@/components/useSoundPref";
 import { playBlip, writeSoundPref } from "@/lib/sound";
+import { cn } from "cn";
 
-/** The header's SOUND ON/OFF switch (DESIGN.md 9.11). Turning it on is a click, so a confirmation blip may play. */
-export function SoundToggle() {
+/**
+ * The header's SOUND: ON / SOUND: OFF switch (DESIGN.md 9.11): a text button with a pressed state (aria-pressed), the
+ * same size and contrast as the other header links. Turning it on is a click, so a confirmation blip may play.
+ */
+export function SoundToggle({ className }: { className?: string }) {
   const pref = useSoundPref();
   const on = pref === "on";
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={on ? "Sound is on. Turn sound off" : "Sound is off. Turn sound on"}
-      onClick={() => {
-        writeSoundPref(on ? "off" : "on");
-        if (!on) playBlip();
-      }}
-      className="t-micro min-h-11 whitespace-nowrap px-1 font-mono sm:px-2 uppercase tracking-[0.08em] text-muted-foreground outline-none hover:text-text"
-    >
-      <span className="sm:hidden">SND </span>
-      <span className="hidden sm:inline">Sound </span>
-      <span className={on ? "text-phosphor" : "text-muted-foreground"}>{on ? "ON" : "OFF"}</span>
-    </button>
+    <span className="cut-host">
+      <button
+        type="button"
+        aria-pressed={on}
+        onClick={() => {
+          writeSoundPref(on ? "off" : "on");
+          if (!on) playBlip();
+        }}
+        className={cn(headerText, "whitespace-nowrap", className)}
+      >
+        Sound: {on ? "On" : "Off"}
+      </button>
+    </span>
   );
 }

@@ -1,14 +1,21 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { useAuth } from "./AuthProvider";
 
-/** The little "Log in / Sign up" or "name, Log out" strip at the top of every page. It never shows an email address. */
+/**
+ * The account strip in the header (DESIGN.md 9.8b): "Log in" (a grey outlined box, so it looks clickable) and "Sign up"
+ * (a green box with black text), or the signed-in name and "Log out". 14px, at least 44px tall, 16px apart; on phones it
+ * is the header's second row, the two items side by side. It never shows an email address.
+ */
+const label = "text-sm font-normal";
+
 export function AuthNav() {
   const { state, getService } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [leaving, setLeaving] = useState(false);
 
   async function logOut() {
@@ -23,17 +30,22 @@ export function AuthNav() {
 
   if (state.status === "loading") {
     return (
-      <div aria-busy="true" aria-label="Checking whether you are signed in" className="h-11 w-40 animate-pulse bg-surface-2" />
+      <div aria-busy="true" aria-label="Checking whether you are signed in" className="h-11 w-full animate-pulse bg-surface-2 md:w-48" />
     );
   }
 
   if (state.status === "signedOut") {
     return (
-      <nav aria-label="Account" className="flex items-center gap-2">
-        <ButtonLink href="/login" variant="ghost" size="sm">
+      <nav aria-label="Account" className="grid grid-cols-2 gap-4 md:flex md:items-center">
+        <ButtonLink
+          href="/login"
+          variant="secondary"
+          className={`${label} px-4 text-text`}
+          aria-current={pathname === "/login" ? "page" : undefined}
+        >
           Log in
         </ButtonLink>
-        <ButtonLink href="/signup" size="sm">
+        <ButtonLink href="/signup" className={`${label} px-4`} aria-current={pathname === "/signup" ? "page" : undefined}>
           Sign up
         </ButtonLink>
       </nav>
@@ -41,11 +53,11 @@ export function AuthNav() {
   }
 
   return (
-    <nav aria-label="Account" className="flex items-center gap-3">
-      <span className="hidden max-w-[10rem] truncate font-mono text-sm sm:inline" title={state.user.displayName}>
-        Signed in as <strong>{state.user.displayName}</strong>
+    <nav aria-label="Account" className="flex items-center justify-between gap-4 md:justify-end">
+      <span className="min-w-0 truncate font-mono text-sm uppercase tracking-[0.08em] text-text" title={state.user.displayName}>
+        Signed in as <strong className="font-medium">{state.user.displayName}</strong>
       </span>
-      <Button type="button" variant="secondary" size="sm" onClick={logOut} disabled={leaving}>
+      <Button type="button" variant="secondary" className={`${label} px-4 text-text`} onClick={logOut} disabled={leaving}>
         {leaving ? "Logging out…" : "Log out"}
       </Button>
     </nav>

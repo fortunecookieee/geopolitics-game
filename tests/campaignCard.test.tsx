@@ -69,23 +69,31 @@ function showCard(area: number) {
   });
 }
 
-describe("the campaign card inside the orange block", () => {
-  it("keeps the orange block, with the card holding the call to action: Start a campaign leads to sign-up", () => {
+describe("the metal campaign card is the Start a campaign block", () => {
+  it("the card is the Start a campaign block itself (no orange panel); its one orange button leads to sign-up", () => {
     renderBlock(false);
-    expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toContain("[--cut-fill:var(--orange)]");
-    expect(screen.getByTestId("reflective-card")).toContainElement(screen.getByRole("link", { name: "Start a campaign" }));
-    expect(screen.getByRole("link", { name: "Start a campaign" })).toHaveAttribute("href", "/signup");
+    const block = readFileSync("src/components/landing/StartBlock.tsx", "utf8");
+    expect(block).not.toMatch(/--cut-fill:var\(--orange\)|fill-block/);
+    expect(screen.getByRole("heading", { name: /start a campaign/i })).toBeInTheDocument();
+    expect(screen.getByText(/mission 01 · campaign · open/i)).toBeInTheDocument();
+    expect(screen.getByText(/10 nations · 1 winner/i)).toBeInTheDocument();
+    const cta = screen.getByRole("link", { name: "Start a campaign" });
+    expect(screen.getByTestId("reflective-card")).toContainElement(cta);
+    expect(cta).toHaveAttribute("href", "/signup");
+    expect(cta.className).toContain("[--cut-fill:var(--orange)]");
+    expect(cta.parentElement?.className).toContain("[--glow:var(--orange)]");
   });
 
   it("for a signed-in user shows a disabled CONTINUE with the note CAMPAIGNS OPEN SOON", () => {
     renderBlock(true);
     expect(screen.getByRole("button", { name: /continue/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /continue/i }).className).not.toMatch(/orange/);
     expect(screen.getByText(/campaigns open soon/i)).toBeInTheDocument();
   });
 
   it("uses the owner's props, square corners, no webcam and no video", () => {
     renderBlock(false);
-    expect(last()).toMatchObject({ theme: "dark", webcam: false, tint: "#ffffff", metalness: 1, roughness: 0.3, blurStrength: 6, shine: 1, radius: 0 });
+    expect(last()).toMatchObject({ theme: "dark", webcam: false, tint: "#ffffff", metalness: 1, roughness: 0.3, blurStrength: 6, shine: 1, radius: 0, width: "100%", height: "auto", tiltStrength: 4 });
     expect(last().videoSrc).toBeUndefined();
   });
 
@@ -134,7 +142,7 @@ describe("the campaign card inside the orange block", () => {
     };
     const worst = mix("#0d0e0e", "#ffffff", 0.85);
     for (const text of ["#e8eae9", "#a8aba9"]) expect(contrast(text, worst), text).toBeGreaterThanOrEqual(4.5);
-    expect(readFileSync("src/components/landing/CampaignCard.tsx", "utf8")).toContain("color-mix(in_srgb,var(--surface-1)_85%,transparent)");
+    expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toContain("color-mix(in_srgb,var(--surface-1)_85%,transparent)");
   });
 });
 

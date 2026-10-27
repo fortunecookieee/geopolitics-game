@@ -10,7 +10,7 @@ const STEPS = [
 /** Three HUD step panels beside one radar scope (DESIGN.md 9.7). */
 export function HowItWorks() {
   return (
-    <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-4">
+    <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-[var(--header-h)]">
       <div className="mx-auto w-full max-w-[1280px] px-4 pb-20 pt-4 md:px-6 lg:px-8">
         <h2 id="how-title" className="t-h1 glow-title mb-10 text-text">
           How it <span className="hl-phosphor">works</span>

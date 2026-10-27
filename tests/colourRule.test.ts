@@ -124,8 +124,12 @@ describe("no extra accent colours (owner decision 2026-10-27)", () => {
     expect(green / coloured).toBeLessThanOrEqual(0.36);
   });
 
-  it("the orange block is the only orange on the landing page", () => {
-    const landing = files.filter(({ f }) => zone(f) && !f.endsWith("StartBlock.tsx"));
-    expect(landing.filter(({ text }) => /orange/.test(text)).map(({ f }) => f)).toEqual([]);
+  it("the landing page has exactly one orange element: the START A CAMPAIGN call-to-action button", () => {
+    const landing = [...files.filter(({ f }) => zone(f)), { f: "src/app/page.tsx", text: readFileSync("src/app/page.tsx", "utf8") }];
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    const count = (re: RegExp) => landing.reduce((n, { text }) => n + (strip(text).match(re) ?? []).length, 0);
+    expect(count(/variant="attack"/g)).toBe(1);
+    expect(count(/\b(text|bg|border)-orange\b|var\(--orange\)|hl-orange/g)).toBe(0);
+    expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toMatch(/variant="attack"[^>]*>\s*Start a campaign/);
   });
 });
