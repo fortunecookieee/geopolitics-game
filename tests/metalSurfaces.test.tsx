@@ -179,7 +179,7 @@ describe("metal panels in use, opt-in", () => {
     expect(panel.querySelector(".metal-sheen")).not.toBeNull();
   });
 
-  it("the landing and footer blocks are metal: hero panel, briefing, three step cards, radar frame, section title, four footer columns", () => {
+  it("the landing blocks are metal: hero panel, briefing, three step cards, radar frame, section title; the footer stays plain black (owner, 2026-10-27)", () => {
     const read = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const hero = read("src/components/landing/LandingHero.tsx");
     expect(hero).toMatch(/<MetalPanel cut="lg"/);
@@ -187,7 +187,10 @@ describe("metal panels in use, opt-in", () => {
     const how = read("src/components/landing/HowItWorks.tsx");
     expect((how.match(/<MetalPanel/g) ?? []).length).toBe(1); // the section title
     expect((how.match(/\bmetal\b/g) ?? []).length).toBe(2); // the step cards (mapped) and the radar frame
-    expect(read("src/components/footer/SiteFooter.tsx")).toMatch(/<MetalPanel index=\{index\}/);
+    const footer = read("src/components/footer/SiteFooter.tsx");
+    expect(footer).not.toMatch(/MetalPanel|metal-panel|\bmetal\b|LabelChip/); // plain black, amber headings straight on it
+    expect(footer).toContain("bg-bg");
+    expect(footer).toMatch(/text-orange mb-2/); // amber headings on the black footer (4.9:1)
   });
 });
 

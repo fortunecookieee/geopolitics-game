@@ -86,27 +86,58 @@ function show(testId: string, width: number, height: number) {
 }
 const last = (list: Record<string, unknown>[]) => list[list.length - 1];
 
-describe("one WebGL canvas animates at a time", () => {
-  it("the radar sweeps whenever any part of it is on screen, and the hero pauses meanwhile", () => {
+describe("one heavy animation at a time: the radar has priority, the background yields by slowing, never by stopping", () => {
+  // the background's frame rate: undefined = full speed (30 on phones); 15 = yielding to the radar
+  const bgFps = () => last(seen.dither).maxFps;
+
+  it("at the top only the background is on screen: it runs at full speed", () => {
     render(
       <>
         <BackgroundDither />
         <RadarScope />
       </>,
     );
-    // at the top: only the hero is on screen
     show("background-dither", 1280, 700);
     show("radar-scope", 0, 0);
+    expect(bgFps()).toBeUndefined();
     expect(last(seen.dither).disableAnimation).toBe(false);
     expect(last(seen.radar).paused).toBe(true);
-
-    // a small corner of the radar comes into view while most of the hero is still visible: the radar wins
-    show("radar-scope", 300, 40);
-    expect(last(seen.radar).paused).toBe(false);
-    expect(last(seen.dither).disableAnimation).toBe(true);
   });
 
-  it("the hero resumes when the radar leaves the screen", () => {
+  it("the radar sweeps whenever any part of it is on screen, and the background slows to 15 frames a second meanwhile (it never freezes)", () => {
+    render(
+      <>
+        <BackgroundDither />
+        <RadarScope />
+      </>,
+    );
+    show("background-dither", 1280, 700);
+    show("radar-scope", 300, 40); // a small corner of the radar comes into view: the radar wins
+    expect(last(seen.radar).paused).toBe(false);
+    expect(bgFps()).toBe(15);
+    expect(last(seen.dither).disableAnimation).toBe(false); // the background keeps moving
+  });
+
+  it("a large screen shows the radar from the first moment: the background still moves (the bug: it used to freeze)", () => {
+    render(
+      <>
+        <BackgroundDither />
+        <RadarScope />
+      </>,
+    );
+    show("background-dither", 2000, 1150);
+    show("radar-scope", 560, 560);
+    expect(last(seen.dither).disableAnimation).toBe(false);
+    expect(last(seen.dither).maxFps).toBe(15);
+    // and it is never given the freeze flag in any combination of what is on screen
+    for (const [a, b] of [[1000, 0], [0, 400], [900, 900], [10, 20], [0, 0]] as const) {
+      show("background-dither", a, 1);
+      show("radar-scope", b, 1);
+      expect(last(seen.dither).disableAnimation).toBe(false);
+    }
+  });
+
+  it("the background speeds back up when the radar leaves the screen", () => {
     render(
       <>
         <BackgroundDither />
@@ -115,10 +146,25 @@ describe("one WebGL canvas animates at a time", () => {
     );
     show("background-dither", 1280, 100);
     show("radar-scope", 560, 560);
-    expect(last(seen.dither).disableAnimation).toBe(true);
+    expect(bgFps()).toBe(15);
     show("radar-scope", 0, 0);
-    expect(last(seen.dither).disableAnimation).toBe(false);
+    expect(bgFps()).toBeUndefined();
     expect(last(seen.radar).paused).toBe(true);
+  });
+
+  it("on a phone the yielding background is still capped to 15 and the running one to 30", () => {
+    narrow = true;
+    render(
+      <>
+        <BackgroundDither />
+        <RadarScope />
+      </>,
+    );
+    show("background-dither", 360, 700);
+    show("radar-scope", 0, 0);
+    expect(bgFps()).toBe(30);
+    show("radar-scope", 300, 300);
+    expect(bgFps()).toBe(15);
   });
 
   it("the radar pauses when it is off screen, even with nothing else on screen", () => {
@@ -142,7 +188,7 @@ describe("one WebGL canvas animates at a time", () => {
     expect(last(seen.radar).paused).toBe(false);
   });
 
-  it("never has both canvases unpaused at once", () => {
+  it("never runs both canvases at full speed at once", () => {
     render(
       <>
         <BackgroundDither />
@@ -152,7 +198,9 @@ describe("one WebGL canvas animates at a time", () => {
     for (const [a, b] of [[1000, 0], [0, 400], [900, 900], [10, 20], [0, 0]] as const) {
       show("background-dither", a, 1);
       show("radar-scope", b, 1);
-      expect(Number(last(seen.dither).disableAnimation === false) + Number(last(seen.radar).paused === false)).toBeLessThanOrEqual(1);
+      const bgFull = last(seen.dither).maxFps === undefined || last(seen.dither).maxFps === 30;
+      const radarRuns = last(seen.radar).paused === false;
+      expect(bgFull && radarRuns).toBe(false);
     }
   });
 
@@ -189,7 +237,6 @@ describe("the full-page Dither background", () => {
       scale: 0.75,
       enableMouseInteraction: true,
       dpr: 1.5,
-      maxFps: undefined,
     });
   });
 
@@ -205,6 +252,7 @@ describe("the full-page Dither background", () => {
     narrow = true;
     fine = false;
     render(<BackgroundDither />);
+    show("background-dither", 360, 700); // it has the turn (the radar is off screen): 30 frames a second
     expect(last(seen.dither)).toMatchObject({ pixelSize: 3, dpr: 1, maxFps: 30, enableMouseInteraction: false });
   });
 

@@ -17,13 +17,20 @@ import { hasWebGL2, useFinePointer, useNarrowScreen, usePrefersReducedMotion } f
  *   trackpad), never on touch, and never under reduced motion; the vendor listens on window, so the canvas itself
  *   ignores the pointer.
  * - Limits: pixel ratio 1 on phones and 1.5 on desktop; at most 30 frames a second on phones; it stops when the tab is
- *   hidden; it holds its last frame while the radar is on screen (the radar has priority, useCanvasTurn) and resumes
- *   after; reduced motion = one still frame.
+ *   hidden; while the radar is on screen (the radar has priority, useCanvasTurn) it slows to 15 frames a second instead of
+ *   stopping, and speeds up again after; reduced motion = one still frame.
  * - Failure: if WebGL2 cannot be created, a shader fails or the context is lost, the vendor reports it (`onFailure`,
  *   silent) and this shows the static CSS dither (`bg-dither-fallback`) instead, so the page is never plain.
  */
 export const DITHER_WAVE = "#9cae86";
 export const DITHER_BACKGROUND = "#070707";
+
+/**
+ * While the radar is on screen it has priority (useCanvasTurn): the background does not stop, it slows to this many frames a
+ * second, so the radar gets the GPU and the waves keep moving. (It used to freeze completely, and on a large screen the
+ * radar is in view from the first moment, so the background never moved except under the mouse. Owner, 2026-10-27.)
+ */
+export const YIELD_FPS = 15;
 
 export function BackgroundDither() {
   const reduced = usePrefersReducedMotion();
@@ -69,8 +76,8 @@ export function BackgroundDither() {
             scale={0.75}
             intro={!reduced}
             dpr={narrow ? 1 : 1.5}
-            maxFps={narrow ? 30 : undefined}
-            disableAnimation={!reduced && !myTurn}
+            maxFps={myTurn ? (narrow ? 30 : undefined) : YIELD_FPS}
+            disableAnimation={false}
             onFailure={() => setFailed(true)}
           />
         </div>

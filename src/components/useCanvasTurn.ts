@@ -4,14 +4,15 @@ import { useEffect, useState, type RefObject } from "react";
 
 /**
  * The one-heavy-animation-at-a-time rule (DESIGN.md 6 and 9.7). Each continuously animated canvas registers its element
- * here with a priority and is told whether it may animate; the others hold a still frame.
+ * here with a priority and is told whether it has the turn; the others yield (the radar's background slows to 15 frames a
+ * second rather than stopping, so it never looks frozen).
  *
  * The winner is the canvas with the highest priority that is on screen at all (ties: the larger visible area, then the
  * first registered). "On screen" is IntersectionObserver's isIntersecting, which flips exactly when the element enters
  * or leaves, so it is never stale. (An earlier version compared visible areas, which the observer only reports at a few
  * thresholds: the stale numbers could keep the radar paused while it was on screen.)
  *
- * Today: the radar (2) beats the hero background (1), so the hero pauses while the radar is on screen and resumes when
+ * Today: the radar (2) beats the background (1), so the background slows while the radar is on screen and speeds up when
  * it leaves. Without IntersectionObserver (old browsers, tests) everything counts as on screen.
  */
 export const CANVAS_PRIORITY = { hero: 1, radar: 2 } as const;
