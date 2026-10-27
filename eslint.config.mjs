@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Third-party React Bits file, kept exactly as published so it can be updated by re-running the shadcn command.
     "src/components/Dither.tsx",
+    "src/components/ReflectiveCard.tsx",
     "src/components/Radar.tsx",
   ]),
 ]);

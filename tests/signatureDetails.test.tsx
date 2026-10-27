@@ -12,6 +12,11 @@ import { StartBlock } from "@/components/landing/StartBlock";
 import { contrast } from "./helpers/contrast";
 import { fakeAuthService } from "./helpers/fakeAuth";
 
+// The metal card draws with WebGL; a stand-in that renders its children is enough here.
+vi.mock("@/components/ReflectiveCard", async () => {
+  const React = await import("react");
+  return { default: (props: { children?: React.ReactNode }) => React.createElement("div", null, props.children) };
+});
 vi.mock("next/link", async () => {
   const React = await import("react");
   return { default: (props: { href: string; children: React.ReactNode }) => React.createElement("a", props) };
@@ -42,7 +47,7 @@ describe("colour block (DESIGN.md 9.9)", () => {
     expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toMatch(/Start a campaign/);
   });
 
-  it("the block sends a signed-out visitor to sign-up with a dark button", () => {
+  it("the block sends a signed-out visitor to sign-up from the campaign card", () => {
     const fake = fakeAuthService();
     render(
       <AuthProvider service={fake.service}>
@@ -91,9 +96,9 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
     expect(css).toContain("--font-display: var(--font-vt323)");
   });
 
-  it("heavy WebGL (Dither, Radar) is only used by the landing page and victory screens", () => {
+  it("heavy WebGL (Dither, Radar, ReflectiveCard) is only used by the landing page and victory screens", () => {
     const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || f.endsWith(join("components", "DitherBackdrop.tsx")) || f.endsWith("useCanvasTurn.ts") || f.endsWith(join("components", "webgl.ts"));
-    const heavy = using(/<RadarScope\b|<DitherBackdrop\b|from "@\/components\/Radar"|from "@\/components\/Dither"|DitherBackdrop"/).filter((f) => !zone(f));
+    const heavy = using(/<RadarScope\b|<DitherBackdrop\b|<CampaignCard\b|from "@\/components\/Radar"|from "@\/components\/Dither"|from "@\/components\/ReflectiveCard"|DitherBackdrop"/).filter((f) => !zone(f));
     expect(heavy).toEqual([]);
   });
 
@@ -125,7 +130,7 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
   });
 
   it("the vendor files never lose the WebGL context on cleanup (React dev mode re-runs it on the same canvas)", () => {
-    for (const f of ["Dither", "Radar"]) expect(readFileSync(`src/components/${f}.tsx`, "utf8")).not.toMatch(/\.loseContext\(\)/);
+    for (const f of ["Dither", "Radar", "ReflectiveCard"]) expect(readFileSync(`src/components/${f}.tsx`, "utf8")).not.toMatch(/\.loseContext\(\)/);
   });
 });
 

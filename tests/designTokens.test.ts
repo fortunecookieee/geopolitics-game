@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OWNER_COLORS, ownerColor } from "@/lib/ownerColors";
-import { DITHER_PALETTE } from "@/components/DitherBackdrop";
+import { DITHER_BACKGROUND, DITHER_WAVE } from "@/components/DitherBackdrop";
 import { RADAR_COLOR } from "@/components/landing/RadarScope";
 import { colourDistance, contrast } from "./helpers/contrast";
 
@@ -87,19 +87,11 @@ describe("colour tokens (DESIGN.md section 2)", () => {
     for (const bg of SURFACES) expect(contrast(token("line-strong"), token(bg)), bg).toBeGreaterThanOrEqual(3);
   });
 
-  it("the Dither palette runs dark to light from --bg through deep greens and greys to one near-white, with no bright accent", () => {
-    expect(DITHER_PALETTE[0]).toBe(token("bg"));
-    expect(DITHER_PALETTE.length).toBeGreaterThanOrEqual(2);
-    expect(DITHER_PALETTE.length).toBeLessThanOrEqual(8);
-    for (let i = 1; i < DITHER_PALETTE.length; i++) {
-      expect(contrast(DITHER_PALETTE[i], token("bg")), DITHER_PALETTE[i]).toBeGreaterThanOrEqual(contrast(DITHER_PALETTE[i - 1], token("bg")) - 0.001);
-    }
-    for (const name of ["phosphor", "orange", "gold", "danger"]) expect(DITHER_PALETTE).not.toContain(token(name));
-    // no saturated colour: every entry is a deep green, a grey or near-white (channels within 40 of each other)
-    for (const hex of DITHER_PALETTE) {
-      const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-      expect(Math.max(...v) - Math.min(...v), hex).toBeLessThanOrEqual(40);
-    }
+  it("the Dither waves are the owner's olive #8fb655 on --bg, with no bright phosphor or orange in the background", () => {
+    expect(DITHER_WAVE).toBe("#8fb655");
+    expect(DITHER_BACKGROUND).toBe(token("bg"));
+    for (const name of ["phosphor", "orange", "gold", "danger"]) expect(DITHER_WAVE).not.toBe(token(name));
+    expect(readFileSync("DESIGN.md", "utf8")).toContain('waveColor="#8fb655"');
   });
 
   it("the radar colour is the --phosphor token", () => {

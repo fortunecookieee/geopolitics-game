@@ -470,11 +470,19 @@ html[data-page-hidden] *::after {
 
 /* On the solid orange block the focus ring is dark (grey on orange fails 3:1). */
 @utility fill-block {
-  & :focus-visible {
+  & :focus-visible:not(.reflective-card *) {
     outline-color: var(--on-fill);
   }
-  & .cut-host:has(:focus-visible) {
+  & .cut-host:has(:focus-visible):not(.reflective-card *) {
     outline-color: var(--on-fill);
+  }
+}
+
+/* The metal campaign card (DESIGN.md 9.9): no rounded corners; the cut-lg shape instead. */
+@utility campaign-card {
+  & .reflective-card__body {
+    border-radius: 0;
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
   }
 }
 

@@ -15,13 +15,14 @@ import { hasWebGL2, useNarrowScreen, usePrefersReducedMotion } from "@/component
  * waves with `disableAnimation` while the Radar is the canvas on screen. Without WebGL2 nothing is drawn and the dark
  * page shows.
  *
- * Colours are hex because the canvas cannot read CSS variables. The palette runs from dark to light (the component
- * maps the waves onto it): it starts at --bg, then deep and desaturated greens, then greys and one near-white for the
- * peaks. No bright phosphor and no orange (DESIGN.md 9.7). Every other prop is the owner's usage example.
+ * Colours are hex because the canvas cannot read CSS variables. They are the owner's (2026-10-27): olive waves
+ * `#8fb655` on the page black (--bg; the owner agreed to it in place of the example's tinted `#120f17`, so there is no
+ * seam with the page). Every other prop is the owner's usage example.
  */
-export const DITHER_PALETTE = ["#070707", "#0b1510", "#11241a", "#183526", "#183526", "#2f4a3b", "#6b7d72", "#d9e0db"] as const;
+export const DITHER_WAVE = "#8fb655";
+export const DITHER_BACKGROUND = "#070707";
 
-export function DitherBackdrop({ className, palette = DITHER_PALETTE }: { className?: string; palette?: readonly string[] }) {
+export function DitherBackdrop({ className }: { className?: string }) {
   const reduced = usePrefersReducedMotion();
   const narrow = useNarrowScreen();
   const ref = useRef<HTMLDivElement>(null);
@@ -44,9 +45,8 @@ export function DitherBackdrop({ className, palette = DITHER_PALETTE }: { classN
       {supported ? (
         <Dither
           key={reduced ? "still" : "animated"}
-          palette={[...palette]}
-          waveColor={palette[palette.length - 1]}
-          backgroundColor={palette[0]}
+          waveColor={DITHER_WAVE}
+          backgroundColor={DITHER_BACKGROUND}
           ditherMode="bayer"
           colorNum={4}
           pixelSize={2}
