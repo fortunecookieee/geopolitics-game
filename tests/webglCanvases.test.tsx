@@ -5,6 +5,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RadarScope } from "@/components/landing/RadarScope";
 import { DitherBackdrop } from "@/components/DitherBackdrop";
+import { resetWebGL2CheckForTests } from "@/components/webgl";
 
 // The canvases draw with WebGL; here they are stand-ins that record how they were mounted and told to pause.
 const seen = vi.hoisted(() => ({ radar: [] as Record<string, unknown>[], dither: [] as Record<string, unknown>[], radarMounts: 0, ditherMounts: 0 }));
@@ -39,6 +40,7 @@ type Io = { cb: IntersectionObserverCallback; el: Element };
 let observers: Io[] = [];
 
 beforeEach(() => {
+  resetWebGL2CheckForTests();
   reduced = false;
   seen.radar = [];
   seen.dither = [];
@@ -150,7 +152,7 @@ describe("one WebGL canvas animates at a time", () => {
     }
   });
 
-  it("under reduced motion both are a single still frame and neither is held paused", () => {
+  it("under reduced motion the hero is one still frame and the radar is the still SVG radar (no WebGL)", () => {
     reduced = true;
     render(
       <>
@@ -159,9 +161,11 @@ describe("one WebGL canvas animates at a time", () => {
       </>,
     );
     expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-motion", "still");
-    expect(last(seen.radar).paused).toBe(false);
-    expect(last(seen.radar).intro).toBe(false);
+    expect(screen.getByTestId("radar-fallback")).toHaveAttribute("data-still");
+    expect(seen.radar).toHaveLength(0);
+    expect(last(seen.dither).disableAnimation).toBe(false);
   });
+;
 });
 
 describe("Dither backdrop (the owner's component, phosphor waves on the page black)", () => {
@@ -224,23 +228,26 @@ describe("RadarScope", () => {
     expect(["sweep", "pulse"]).toContain(p.mode);
   });
 
-  it("re-mounts as a single still frame when reduced motion is switched on while the page is open", () => {
+  it("switches to the still SVG radar when reduced motion is switched on while the page is open", () => {
     render(<RadarScope />);
-    expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-motion", "animated");
+    expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-mode", "webgl");
     expect(seen.radarMounts).toBe(1);
     act(() => {
       reduced = true;
       mq.forEach((fn) => fn());
     });
-    expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-motion", "still");
-    expect(seen.radarMounts).toBe(2);
+    expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-mode", "fallback");
+    expect(screen.getByTestId("radar-fallback")).toHaveAttribute("data-still");
   });
+;
 
-  it("draws nothing (the dark panel stays flat) without WebGL2", () => {
+  it("shows the SVG radar (with a gentle CSS sweep) when WebGL2 cannot be created", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     render(<RadarScope />);
     expect(screen.queryByTestId("radar-canvas")).not.toBeInTheDocument();
+    expect(screen.getByTestId("radar-fallback")).not.toHaveAttribute("data-still");
   });
+;
 
   it("the vendor file still pauses when hidden or off screen, and never loses the WebGL context on cleanup", () => {
     const source = readFileSync("src/components/Radar.tsx", "utf8");

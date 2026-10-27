@@ -30,7 +30,7 @@ export function HowItWorks() {
             ))}
           </div>
           <HudPanel label="SCAN · 10 NATIONS" className={`min-h-80 ${TAG}`}>
-            <RadarScope className="aspect-square w-full" />
+            <RadarScope />
           </HudPanel>
         </div>
       </div>

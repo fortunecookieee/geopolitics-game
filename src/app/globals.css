@@ -499,6 +499,24 @@ html[data-page-hidden] *::after {
   }
 }
 
+/* The radar drawn without WebGL (DESIGN.md 9.7): one sweep layer turning gently, transform only, 6 seconds a turn.
+   Paused off screen (data-offscreen on the radar box) and when the tab is hidden; still under reduced motion. */
+@keyframes radar-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@utility radar-sweep {
+  transform-origin: 50% 50%;
+  animation: radar-sweep 6s linear infinite;
+  [data-offscreen] & {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* The metal campaign card (DESIGN.md 9.9): no rounded corners (the cut-lg shape instead), and a slow shine that drifts
    across it, about 6 seconds a pass. One soft grey band moved with transform only (cheap, no WebGL). It sits under the
    card's text (z-index 1, before the content in paint order), pauses off screen and when the tab is hidden, and is

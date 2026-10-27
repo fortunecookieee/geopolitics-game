@@ -31,6 +31,12 @@ export interface RadarProps extends HTMLAttributes<HTMLDivElement> {
   lightMode?: boolean;
   paused?: boolean;
   dpr?: number;
+  /**
+   * Added for GeoDominion (not in the React Bits original): called once, with no console output, when the radar cannot
+   * draw: no WebGL2 context, a shader that does not compile or link (stricter on Safari), or a lost context. The page
+   * then shows its static fallback.
+   */
+  onFailure?: (reason: 'context' | 'shader' | 'lost') => void;
 }
 
 type Settings = {
@@ -491,12 +497,15 @@ export default function Radar({
   lightMode = false,
   paused = false,
   dpr,
+  onFailure,
   className = '',
   ...rest
 }: RadarProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
+  const failRef = useRef(onFailure);
+  failRef.current = onFailure;
   const settings: Settings = {
     color: String(color),
     backgroundColor: String(backgroundColor),
@@ -538,10 +547,16 @@ export default function Radar({
       depth: false,
       stencil: false
     });
-    if (!container || !canvas || !gl) return undefined;
+    if (!container || !canvas) return undefined;
+    if (!gl || gl.isContextLost()) {
+      failRef.current?.('context');
+      return undefined;
+    }
 
-    const floatTargets = !!gl.getExtension('EXT_color_buffer_float');
-    const range = floatTargets ? 1 : 0.25;
+    // Float render targets give the bloom; where the browser offers the extension but cannot actually render to a
+    // half-float texture (seen on some Safari/iOS GPUs), fall back to 8-bit targets instead of drawing nothing.
+    let floatTargets = !!gl.getExtension('EXT_color_buffer_float');
+    let range = floatTargets ? 1 : 0.25;
     const programs = {
       scene: link(gl, QUAD_VERTEX, SCENE, ['aPosition']),
       sprite: link(gl, SPRITE_VERTEX, SPRITE_FRAGMENT, ['aCorner', 'aSprite', 'aStyle']),
@@ -549,7 +564,10 @@ export default function Radar({
       up: link(gl, QUAD_VERTEX, UP, ['aPosition']),
       composite: link(gl, QUAD_VERTEX, COMPOSITE, ['aPosition'])
     } as Record<string, Program>;
-    if (Object.values(programs).some(entry => !entry)) return undefined;
+    if (Object.values(programs).some(entry => !entry)) {
+      failRef.current?.('shader');
+      return undefined;
+    }
 
     const quadBuffer = gl.createBuffer();
     const quadVao = gl.createVertexArray();
@@ -597,6 +615,13 @@ export default function Radar({
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target.texture, 0);
+      if (floatTargets && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+        floatTargets = false;
+        range = 0.25;
+        target.width = 0;
+        target.height = 0;
+        sizeTarget(target, width, height);
+      }
     };
     const scene = createTarget();
     const down = Array.from({ length: BLOOM_LEVELS + 1 }, createTarget);
@@ -643,6 +668,7 @@ export default function Radar({
     };
     const instances = new Float32Array(8 * 160);
     let raf = 0;
+    let lost = false;
     let last = 0;
     let visible = true;
 
@@ -872,7 +898,7 @@ export default function Radar({
 
     const frame = (now: number) => {
       raf = 0;
-      if (!visible || document.hidden) return;
+      if (lost || !visible || document.hidden) return;
       const s = settingsRef.current;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
@@ -941,6 +967,14 @@ export default function Radar({
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      lost = true;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      failRef.current?.('lost');
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
     const intersection = new IntersectionObserver(entries => {
       visible = entries.some(entry => entry.isIntersecting);
       if (visible) {
@@ -973,6 +1007,7 @@ export default function Radar({
       window.removeEventListener('pointermove', onPointerMove);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('webglcontextlost', onLost);
       for (const target of [scene, ...down, ...up]) {
         gl.deleteTexture(target.texture);
         gl.deleteFramebuffer(target.framebuffer);
