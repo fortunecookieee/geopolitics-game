@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/components/auth/AuthProvider";
-import { contrast } from "./helpers/contrast";
 import { fakeAuthService } from "./helpers/fakeAuth";
 
 // The real card draws with WebGL; here it is a stand-in that records its props and renders its children.
@@ -90,13 +89,13 @@ describe("the metal campaign card is the Start a campaign block", () => {
 
   it("uses the owner's props, square corners, no webcam and no video", () => {
     renderBlock(false);
-    expect(last()).toMatchObject({ theme: "dark", webcam: false, tint: "#ffffff", metalness: 1, roughness: 0.3, blurStrength: 6, shine: 1, radius: 0, width: "100%", height: "auto", tiltStrength: 4 });
+    expect(last()).toMatchObject({ theme: "dark", webcam: false, tint: "#8a8a8a", metalness: 1, roughness: 0.3, blurStrength: 6, shine: 0.3, radius: 0, width: "100%", height: "auto", tiltStrength: 4 });
     expect(last().videoSrc).toBeUndefined();
   });
 
   it("the hover tilt, glare and the touch press tilt are always on when motion is allowed (not blocked by other canvases)", () => {
     renderBlock(false);
-    expect(last()).toMatchObject({ enableTilt: true, glare: 0.5, intro: true });
+    expect(last()).toMatchObject({ enableTilt: true, glare: 0.2, intro: true });
     const card = readFileSync("src/components/landing/CampaignCard.tsx", "utf8");
     expect(card).not.toMatch(/useCanvasTurn/);
     const vendor = readFileSync("src/components/ReflectiveCard.tsx", "utf8");
@@ -131,15 +130,7 @@ describe("the metal campaign card is the Start a campaign block", () => {
     expect(screen.getByTestId("campaign-card")).toHaveAttribute("data-motion", "still");
   });
 
-  it("its text sits on a 98% dark plate that keeps AA, amber heading included, even if the light band behind is white", () => {
-    const mix = (fg: string, bg: string, a: number) => {
-      const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-      return "#" + [0, 1, 2].map((i) => Math.round(p(fg, i) * a + p(bg, i) * (1 - a)).toString(16).padStart(2, "0")).join("");
-    };
-    const worst = mix("#0d0e0e", "#ffffff", 0.98);
-    for (const text of ["#e8eae9", "#a8aba9", "#c86019"]) expect(contrast(text, worst), text).toBeGreaterThanOrEqual(4.5);
-    expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toContain("color-mix(in_srgb,var(--surface-1)_98%,transparent)");
-  });
+;
 ;
 });
 

@@ -132,9 +132,10 @@ describe("no extra accent colours (owner decision 2026-10-27)", () => {
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     const text = landing.map(({ text }) => strip(text)).join("\n");
     expect(text).not.toMatch(/variant="attack"/); // no orange button
-    expect(text).not.toMatch(/\[--cut-fill:var\(--orange\)\]|\bbg-orange\b/); // no orange panel or fill
+    expect(text.replace(/<LabelChip[\s\S]*?<\/LabelChip>/g, "")).not.toMatch(/\[--cut-fill:var\(--orange\)\]|\bbg-orange\b/); // no orange panel or fill
     expect(text).not.toMatch(/glow-orange/); // the titles are the warm off-white (owner, 2026-10-27), with green highlighted words
-    expect((text.match(/\btext-orange\b/g) ?? []).length).toBeGreaterThanOrEqual(4); // eyebrow, the three briefing labels, the campaign tag
+    expect((text.match(/\btext-orange\b/g) ?? []).length).toBeGreaterThanOrEqual(2); // the label chip and the campaign tag
+    expect((text.match(/<LabelChip/g) ?? []).length).toBeGreaterThanOrEqual(4); // the eyebrow and the three briefing labels, each on a black chip
     expect(strip(readFileSync("src/components/landing/HowItWorks.tsx", "utf8"))).toContain('const TAG = "[--tag:var(--orange)] tag-glow"');
   });
 

@@ -515,6 +515,70 @@ html[data-page-hidden] *::after {
   opacity: var(--bg-strength);
 }
 
+/*
+ * Metal panels (DESIGN.md 9.13, owner 2026-10-27): a CSS-only look-alike of the campaign card's metal for the landing
+ * page's and footer's blocks. A dark brushed-graphite surface (a gradient from --surface-2 to --surface-1 plus a fine
+ * repeating-linear-gradient grain), a polished bevelled edge (a gradient ring and a 1px inset highlight), a slow sheen that
+ * drifts across (8 seconds, a transform), and a glare that follows the pointer (--mx and --my, set on pointermove or
+ * press by MetalGlare; no loop). No WebGL, no canvas, no mix-blend-mode, no backdrop-filter. Cut corners and the notches
+ * stay (the panel keeps cut-md or cut-lg and the HUD ticks).
+ *
+ * Readability: the highest overlay values are grain 1.5%, sheen 3% and glare 5% (white) over a base no lighter than
+ * --surface-2, so the brightest the surface can get is 43/255 (L 0.025): off-white 9.6:1, muted 6.0:1, green 4.7:1.
+ * Amber text (3.4:1 there) never sits on the metal: it goes on black label chips. A test recomputes these.
+ */
+@keyframes metal-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@utility metal-panel {
+  position: relative;
+  isolation: isolate;
+  --cut-fill:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.015) 0 1px, transparent 1px 3px),
+    linear-gradient(135deg, var(--surface-2) 0%, var(--surface-1) 52%, var(--surface-2) 100%);
+  --cut-border: linear-gradient(135deg, color-mix(in srgb, var(--grey) 55%, transparent), var(--line-strong) 45%, color-mix(in srgb, var(--grey) 30%, transparent));
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.07), inset -1px -1px 0 rgb(0 0 0 / 0.5);
+}
+@utility metal-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.03) 50%, transparent 65%);
+    transform: translateX(-100%);
+    animation: metal-sheen 8s linear infinite;
+    animation-delay: calc(var(--i, 0) * -2.3s);
+  }
+  [data-offscreen] > &::before {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+@utility metal-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--glare, 0);
+  transition: opacity 200ms ease-out;
+  background: radial-gradient(circle 180px at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.05), transparent 70%);
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
 /* The radar drawn without WebGL (DESIGN.md 9.7): one sweep layer turning gently, transform only, 6 seconds a turn.
    Paused off screen (data-offscreen on the radar box) and when the tab is hidden; still under reduced motion. */
 @keyframes radar-sweep {

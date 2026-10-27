@@ -5,13 +5,15 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { HeaderLink, headerText } from "@/components/header/HeaderLink";
 import { Cursor } from "@/components/hud/Cursor";
+import { MetalPanel } from "@/components/hud/MetalPanel";
+import { LabelChip } from "@/components/landing/LabelChip";
 import { PixelBadgeIcon } from "@/components/PixelBadgeIcon";
 import { BUILD_TAG } from "@/lib/buildInfo";
 import { cn } from "cn";
 
 /**
  * The site footer (DESIGN.md 9.12), built from our own HUD pieces: black, a grey top border with an amber
- * "[ SYS ] FOOTER" tag on it, amber column headings, four columns on desktop (two on tablets, one on phones), then a
+ * "[ SYS ] FOOTER" tag on it, four metal-card columns with amber headings on black chips on desktop (two on tablets, one on phones), then a
  * bottom bar. 14px near-white mono, cut corners, links with 44px click areas, the neon hover and the grey focus ring, no
  * animation except the blinking cursor (still under reduced motion). No packages, no icon library: the one icon is
  * drawn in-house (PixelBadgeIcon). It is a normal block after the page content (src/app/layout.tsx).
@@ -39,7 +41,6 @@ export const RESOURCES: readonly { label: string; href?: string }[] = [
 export const LINKEDIN_URL = "https://www.linkedin.com/in/daneen-fortune/";
 
 const small = "font-mono text-sm uppercase tracking-[0.08em]";
-const heading = "font-mono text-sm uppercase tracking-[0.08em] text-orange mb-2";
 /** Real external links inside text: green, underlined, a neon glow on hover; the global grey focus ring applies. */
 const textLink =
   "text-phosphor underline decoration-1 underline-offset-4 hover:[text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_70%,transparent)]";
@@ -53,12 +54,13 @@ function useYear(): number | null {
   return useSyncExternalStore(noSubscribe, () => new Date().getFullYear(), () => null);
 }
 
-function Column({ title, children }: { title?: string; children: ReactNode }) {
+/** One footer column: a metal card (DESIGN.md 9.13) with its amber heading on a black chip (amber cannot sit on metal). */
+function Column({ title, children, index }: { title?: string; children: ReactNode; index: number }) {
   return (
-    <div className="min-w-0">
-      {title ? <p className={heading}>{title}</p> : null}
+    <MetalPanel index={index} className="min-w-0 p-4">
+      {title ? <LabelChip className="mb-3">{title}</LabelChip> : null}
       {children}
-    </div>
+    </MetalPanel>
   );
 }
 
@@ -99,13 +101,13 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
 
       <div className="mx-auto max-w-[1280px] px-4 pb-6 pt-10 md:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-          <Column>
+          <Column index={0}>
             <p className="font-display text-3xl uppercase leading-none tracking-wide text-phosphor">GeoDominion</p>
             <p className={cn(small, "mt-3 text-text")}>Ten nations. One world.</p>
             <p className="mt-2 font-mono text-sm text-muted-foreground">A single-player geopolitics strategy game against nine AI rivals.</p>
           </Column>
 
-          <Column title="Quick links">
+          <Column title="Quick links" index={1}>
             <nav aria-label="Quick links" className="flex flex-col items-start">
               <HeaderLink href="/#how-it-works" onClick={howItWorks} className="px-0">
                 How it works
@@ -135,7 +137,7 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
             </nav>
           </Column>
 
-          <Column title="Resources">
+          <Column title="Resources" index={2}>
             <ul className="flex flex-col items-start">
               {RESOURCES.map((r) =>
                 r.href ? (
@@ -158,7 +160,7 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
             </ul>
           </Column>
 
-          <Column title="Connect">
+          <Column title="Connect" index={3}>
             <span className="cut-host">
               <a
                 href={LINKEDIN_URL}
