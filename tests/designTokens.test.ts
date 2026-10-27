@@ -104,12 +104,18 @@ describe("colour tokens (DESIGN.md section 2)", () => {
     for (const name of ["phosphor", "orange", "gold", "danger"]) expect(DITHER_WAVE).not.toBe(token(name));
   });
 
-  it("the radar colour is the --phosphor token", () => {
-    expect(RADAR_COLOR).toBe(token("phosphor"));
+  it("the radar keeps its original bright green #0bd937 (not the calmer interface green)", () => {
+    expect(RADAR_COLOR).toBe("#0bd937");
+    expect(RADAR_COLOR).not.toBe(token("phosphor"));
   });
 
-  it("the interface green is the owner's #0bd937", () => {
-    expect(token("phosphor")).toBe("#0bd937");
+  it("the interface green is the calmer terminal green #1bac3d (owner, 2026-10-27; it was #0bd937)", () => {
+    expect(token("phosphor")).toBe("#1bac3d");
+  });
+
+  it("the calmer green keeps 4.5:1 as text on black and on every surface, and black text on a green SIGN UP button is 4.5:1 or better", () => {
+    for (const bg of SURFACES) expect(contrast(token("phosphor"), token(bg)), bg).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("on-fill"), token("phosphor"))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("nothing rounded: every radius token is 0", () => {

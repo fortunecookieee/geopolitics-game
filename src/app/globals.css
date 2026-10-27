@@ -86,7 +86,7 @@
   --muted: #a8aba9;
   --faint: #777a78; /* non-essential only (timestamps, hints): fails AA on surface-2 and surface-3 */
   --grey: #c5c8c6; /* structure: headings, secondary buttons, focus ring, text selection, the defender's dice */
-  --phosphor: #0bd937; /* the player and everything interactive */
+  --phosphor: #1bac3d; /* the player and everything interactive: a calmer, deeper terminal green (owner, 2026-10-27; was #0bd937) */
   --orange: #c86019; /* attacks, warnings, the system voice */
   --gold: #f0d947; /* functional exception: the human player and the winner's row only */
   --danger: #ff5a4d; /* functional exception: errors and losses only */
@@ -261,7 +261,7 @@
 }
 @keyframes neon-pulse {
   50% {
-    filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 22px color-mix(in srgb, var(--glow) 40%, transparent));
+    filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 16px color-mix(in srgb, var(--glow) 30%, transparent));
   }
 }
 @utility cut-host {
@@ -272,7 +272,7 @@
   &:active:not(:has(:disabled, [aria-disabled="true"])),
   &:has(:focus-visible):not(:has(:disabled, [aria-disabled="true"])) {
     --glow-on: 1;
-    filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 20px color-mix(in srgb, var(--glow) 45%, transparent));
+    filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 32%, transparent));
     transition-duration: 180ms;
   }
   &:active:not(:has(:disabled, [aria-disabled="true"])) [data-slot="button"],
@@ -281,7 +281,7 @@
   }
   @media (hover: hover) {
     &:hover:not(:has(:disabled, [aria-disabled="true"])) {
-      filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 40%, transparent));
+      filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 13px color-mix(in srgb, var(--glow) 28%, transparent));
       transition-duration: 180ms;
       animation:
         neon-flicker 320ms ease-out 1,
@@ -298,7 +298,7 @@
 }
 /* Strong glow (24px): the active turn only. Put it on a wrapper, like .cut-host. */
 @utility glow-strong {
-  filter: drop-shadow(0 0 1px var(--glow, var(--phosphor))) drop-shadow(0 0 24px color-mix(in srgb, var(--glow, var(--phosphor)) 45%, transparent));
+  filter: drop-shadow(0 0 1px var(--glow, var(--phosphor))) drop-shadow(0 0 20px color-mix(in srgb, var(--glow, var(--phosphor)) 34%, transparent));
 }
 
 /* Terminal cursor and the stepping block spinner. Both stand still under reduced motion (see below). */
@@ -371,11 +371,11 @@ html[data-page-hidden] *::after {
 
 /* 9.3 Glowing display titles: soft phosphor glow, and one word in phosphor or orange. */
 @utility glow-title {
-  text-shadow: 0 0 12px color-mix(in srgb, var(--phosphor) 45%, transparent);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--phosphor) 32%, transparent);
 }
 @utility hl-phosphor {
   color: var(--phosphor);
-  text-shadow: 0 0 16px color-mix(in srgb, var(--phosphor) 70%, transparent);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--phosphor) 42%, transparent);
 }
 /* Amber headings on the landing page (the owner's 03 reference): the same soft glow as glow-title, in orange. */
 @utility glow-orange {

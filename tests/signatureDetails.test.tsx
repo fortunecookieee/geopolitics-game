@@ -87,7 +87,7 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
 
   it("the interface is --phosphor and the human is --gold; there is no amber and no lime", () => {
     expect(using(/--lime|--amber|\b(text|bg|border)-(lime|amber)\b/)).toEqual([]);
-    expect(css).toMatch(/--phosphor: #0bd937/);
+    expect(css).toMatch(/--phosphor: #1bac3d/);
     expect(css).toMatch(/--gold: #f0d947/);
   });
 

@@ -8,8 +8,8 @@ import { RadarFallback } from "./RadarFallback";
 
 /**
  * The radar in "How it works" (DESIGN.md 9.7). It always shows something:
- * - the React Bits Radar (WebGL) when it can draw and motion is allowed. `RADAR_COLOR` is the DESIGN.md --phosphor
- *   value (a test keeps them equal; the canvas cannot read CSS variables). It has the highest priority in the
+ * - the React Bits Radar (WebGL) when it can draw and motion is allowed. `RADAR_COLOR` is the radar's own original green
+ *   (a test pins it; it is no longer the --phosphor token, since the interface green became calmer). It has the highest priority in the
  *   one-heavy-animation rule (useCanvasTurn): it sweeps whenever any part of it is on screen, and the hero pauses.
  * - the static SVG radar (RadarFallback) before WebGL has been checked, when WebGL2 is missing, when the radar reports
  *   a failure (no context, a shader that does not compile, a lost context; the vendor file's `onFailure`), if it throws
@@ -17,7 +17,7 @@ import { RadarFallback } from "./RadarFallback";
  * The box is square from its width with a minimum height, so it is never zero-sized on a phone; the canvas pixel ratio
  * is capped at 1.5 on phones.
  */
-export const RADAR_COLOR = "#0bd937";
+export const RADAR_COLOR = "#0bd937"; // the radar keeps its original brighter green (owner, 2026-10-27: the calmer interface green does not touch it)
 
 /** Catches a render error in the vendor radar and switches to the fallback (no console output of its own). */
 class RadarBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {

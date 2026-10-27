@@ -31,7 +31,9 @@ Define as CSS variables in `globals.css` and map them into Tailwind v4 `@theme`.
 | `--muted` | `#A8ABA9` | secondary text |
 | `--faint` | `#777A78` | **non-essential only** (timestamps, hints). Fails AA on surface-2/3, so never for anything needed to play |
 | `--grey` | `#C5C8C6` | structure: headings, secondary buttons, the **focus ring**, text selection, the defender's dice |
-| `--phosphor` | `#0BD937` | the player and everything interactive: primary buttons, links, selected choices, active borders, focus glow of green controls, success |
+| `--phosphor` | `#1BAC3D` | the player and everything interactive: primary buttons, links, selected choices, active borders, focus glow of green controls, success |
+
+**The interface green was calmed on 2026-10-27** (owner: the old `#0BD937` was too bright and neon). `#1BAC3D` is the same terminal-green family, deeper and less saturated; it is **13.1 away from the old green**, **10.8 from the nearest owner colour** (olive; the nearest interface colour is the dither green, 15.5), **5.5:1 or better as text on every surface** (6.7:1 on black), and the black `--on-fill` text on a green button (SIGN UP) is **6.8:1**. The neon hover glow is softer to match (about 13px at 28% on hover, 14px at 32% on press and focus, a 16px pulse at 30%; text glows 32% to 42%). **The radar and the dither colours are not touched**: the radar keeps its original bright `#0BD937` (a hex in `RadarScope.tsx`, pinned by a test, no longer the `--phosphor` token), and the dither keeps `--dither-wave`.
 | `--orange` | `#C86019` | attacks, warnings, the system voice and the main call to action (a muted amber, owner's value 2026-10-27). **Orange text only on `--bg` and `--surface-1`** (4.9:1 and 4.7:1); on surface-2 and surface-3 it is 4.41:1 and 4.02:1, so there orange is for fills, borders and icons with a label in `--text`. (The nearest orange that passes AA text on all four surfaces would be `#CE6B20`, if ever wanted.) |
 | `--gold` | `#F0D947` | **functional exception:** the human player and the winner's row only |
 | `--danger` | `#FF5A4D` | **functional exception:** errors and losses only |
@@ -43,9 +45,9 @@ Define as CSS variables in `globals.css` and map them into Tailwind v4 `@theme`.
 
 There are **no ice-blue and no silver tokens** (both removed; `--grey` replaces them). The surfaces and every grey are neutral: at most 3 levels of colour tint (max minus min channel), enforced by a test.
 
-Contrast (computed, worst case across the four surfaces): `--text` 11.25:1, `--muted` 7.1:1, `--grey` 9.7:1, `--phosphor` 8.6:1, `--orange` 4.0:1 (4.9:1 on `--bg`; see its row for where it may carry text), `--danger` 5.3:1 and `--gold` 11.5:1; `--control-border` 4.1:1 and `--line-strong` 3.06:1 (both 3:1 or better); `--on-fill` is 10.7:1 on phosphor, 5.0:1 on orange, 14.3:1 on gold, 6.6:1 on danger and 12.1:1 on grey. `--faint` is 4.6:1 on `--bg`, 4.46:1 on surface-1 and fails AA on surface-2 (4.15) and surface-3 (3.78) (hence non-essential only).
+Contrast (computed, worst case across the four surfaces): `--text` 11.25:1, `--muted` 7.1:1, `--grey` 9.7:1, `--phosphor` 5.5:1, `--orange` 4.0:1 (4.9:1 on `--bg`; see its row for where it may carry text), `--danger` 5.3:1 and `--gold` 11.5:1; `--control-border` 4.1:1 and `--line-strong` 3.06:1 (both 3:1 or better); `--on-fill` is 10.7:1 on phosphor, 5.0:1 on orange, 14.3:1 on gold, 6.6:1 on danger and 12.1:1 on grey. `--faint` is 4.6:1 on `--bg`, 4.46:1 on surface-1 and fails AA on surface-2 (4.15) and surface-3 (3.78) (hence non-essential only).
 
-**Glow** (the only depth effect): `filter: drop-shadow(0 0 1px <colour>) drop-shadow(0 0 14px <colour at 35%>)`. Strong glow (24px) only for the active turn and the focus ring. Phosphor text glow (titles only): `text-shadow: 0 0 12px rgb(11 217 55 / 0.45)`.
+**Glow** (the only depth effect): `filter: drop-shadow(0 0 1px <colour>) drop-shadow(0 0 14px <colour at 35%>)`. Strong glow (24px) only for the active turn and the focus ring. Phosphor text glow (titles only): `text-shadow: 0 0 12px rgb(27 172 61 / 0.32)`.
 
 ### Owner colours (ten players)
 
@@ -211,7 +213,7 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
 
 ### 9.1 Scanline overlay (everywhere)
 - A `::after` layer on `.hud-panel`, the header and the landing hero (not on inputs, the dice faces or the log text itself).
-- `repeating-linear-gradient(to bottom, transparent 0 2px, rgb(11 217 55 / 0.035) 2px 3px)`: 3px pitch, opacity at most 0.04, `pointer-events: none`. No movement. Removed under `prefers-reduced-motion` (off, not static).
+- `repeating-linear-gradient(to bottom, transparent 0 2px, rgb(27 172 61 / 0.035) 2px 3px)`: 3px pitch, opacity at most 0.04, `pointer-events: none`. No movement. Removed under `prefers-reduced-motion` (off, not static).
 - Must not lower any text contrast below AA (checked in the token test with the overlay composited).
 
 ### 9.2 HUD frame
