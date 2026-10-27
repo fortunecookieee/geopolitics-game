@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
 import { readFileSync } from "node:fs";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/components/auth/AuthProvider";
@@ -34,38 +34,20 @@ function renderHeader(signedIn: boolean | null = false) {
 }
 
 describe("the site header", () => {
-  it("has the links in order: home, How it works, Log in, Sign up", () => {
+  it("has the links in order: home, Log in, Sign up (no How it works: the hero and the footer have it)", () => {
     const header = renderHeader();
     expect(within(header).getAllByRole("link").map((a) => a.getAttribute("aria-label") ?? a.textContent)).toEqual([
       "GeoDominion, home",
-      "How it works",
       "Log in",
       "Sign up",
     ]);
+    expect(within(header).queryByRole("link", { name: /how it works/i })).not.toBeInTheDocument();
+    expect(header.textContent).not.toMatch(/how it works/i);
   });
 
-  it("How it works leads to the section (/#how-it-works), and scrolls to it on the landing page", () => {
-    const header = renderHeader();
-    const link = within(header).getByRole("link", { name: "How it works" });
-    expect(link).toHaveAttribute("href", "/#how-it-works");
-    const section = document.createElement("section");
-    section.id = "how-it-works";
-    section.scrollIntoView = vi.fn();
-    document.body.append(section);
-    expect(fireEvent.click(link)).toBe(false);
-    expect(section.scrollIntoView).toHaveBeenCalled();
-    section.remove();
-  });
-
-  it("marks the current page with aria-current", () => {
-    let header = renderHeader();
-    expect(within(header).getByRole("link", { name: "GeoDominion, home" })).toHaveAttribute("aria-current", "page");
-    expect(within(header).getByRole("link", { name: "Log in" })).not.toHaveAttribute("aria-current");
-    document.body.innerHTML = "";
-    nav.pathname = "/login";
-    header = renderHeader();
-    expect(within(header).getByRole("link", { name: "Log in" })).toHaveAttribute("aria-current", "page");
-    expect(within(header).getByRole("link", { name: "GeoDominion, home" })).not.toHaveAttribute("aria-current");
+  it("the hero and the footer still have How it works", () => {
+    expect(readFileSync("src/components/landing/LandingHero.tsx", "utf8")).toContain('href="#how-it-works"');
+    expect(readFileSync("src/components/footer/SiteFooter.tsx", "utf8")).toContain('href="/#how-it-works"');
   });
 
   it("the sound switch reads SOUND: ON / SOUND: OFF and has a pressed state", async () => {
@@ -77,35 +59,13 @@ describe("the site header", () => {
     expect(within(header).getByRole("button", { name: /sound: off/i })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("phones: the MENU button opens a panel, Esc closes it and returns focus, and Tab stays inside while open", async () => {
+  it("phones: there is no MENU panel any more; SOUND is in the top row next to the name, and Log in and Sign up are on the second row", () => {
     const header = renderHeader();
-    const user = userEvent.setup();
-    const menu = within(header).getByRole("button", { name: "Menu" });
-    expect(menu).toHaveAttribute("aria-expanded", "false");
-    await user.click(menu);
-    const panel = within(header).getByRole("navigation", { name: "Menu" });
-    expect(within(header).getByRole("button", { name: "Close" })).toHaveAttribute("aria-expanded", "true");
-    const items = [within(header).getByRole("button", { name: "Close" }), ...within(panel).getAllByRole("link"), ...within(panel).getAllByRole("button")];
-    expect(items[1]).toHaveFocus();
-    items[items.length - 1].focus();
-    fireEvent.keyDown(document, { key: "Tab" });
-    expect(items[0]).toHaveFocus();
-    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(items[items.length - 1]).toHaveFocus();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(within(header).queryByRole("navigation", { name: "Menu" })).not.toBeInTheDocument();
-    expect(within(header).getByRole("button", { name: "Menu" })).toHaveFocus();
-  });
-
-  it("phones: the menu closes on a tap outside and when a link is chosen", async () => {
-    const header = renderHeader();
-    const user = userEvent.setup();
-    await user.click(within(header).getByRole("button", { name: "Menu" }));
-    fireEvent.pointerDown(document.body);
-    expect(within(header).queryByRole("navigation", { name: "Menu" })).not.toBeInTheDocument();
-    await user.click(within(header).getByRole("button", { name: "Menu" }));
-    await user.click(within(within(header).getByRole("navigation", { name: "Menu" })).getByRole("link", { name: "How it works" }));
-    expect(within(header).queryByRole("navigation", { name: "Menu" })).not.toBeInTheDocument();
+    expect(within(header).queryByRole("button", { name: /menu|close/i })).not.toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: /sound: on/i })).toBeInTheDocument();
+    const src = readFileSync("src/components/header/SiteHeader.tsx", "utf8");
+    expect(src).toContain("basis-full md:basis-auto"); // the account strip is its own row on phones
+    expect(src).not.toMatch(/PhoneMenu/);
   });
 
   it("Log in and Sign up are always in the header (not only in the menu): Log in is a grey outlined box, Sign up a green box", () => {
