@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OWNER_COLORS, ownerColor } from "@/lib/ownerColors";
-import { BACKDROP_COLORS } from "@/components/GradientBackdrop";
+import { DITHER_BACKGROUND, DITHER_WAVE } from "@/components/DitherBackdrop";
 import { RADAR_COLOR } from "@/components/landing/RadarScope";
 import { colourDistance, contrast } from "./helpers/contrast";
 
@@ -43,7 +43,7 @@ describe("owner colours", () => {
   });
 
   it("refuse a slot outside 0 to 9", () => {
-    expect(ownerColor(9)).toBe("#b2843e");
+    expect(ownerColor(9)).toBe("#ae8c3e");
     expect(() => ownerColor(10)).toThrow(RangeError);
     expect(() => ownerColor(-1)).toThrow(RangeError);
   });
@@ -51,9 +51,20 @@ describe("owner colours", () => {
 
 describe("colour tokens (DESIGN.md section 2)", () => {
   it("text colours pass AA (4.5:1) on every surface", () => {
-    for (const fg of ["text", "muted", "grey", "phosphor", "orange"]) {
+    for (const fg of ["text", "muted", "grey", "phosphor"]) {
       for (const bg of SURFACES) expect(contrast(token(fg), token(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it("orange (the owner's muted amber #c86019) passes AA text on --bg and --surface-1, and 3:1 as a UI colour on all four surfaces", () => {
+    expect(token("orange")).toBe("#c86019");
+    for (const bg of ["bg", "surface-1"]) expect(contrast(token("orange"), token(bg)), bg).toBeGreaterThanOrEqual(4.5);
+    for (const bg of SURFACES) expect(contrast(token("orange"), token(bg)), bg).toBeGreaterThanOrEqual(3);
+  });
+
+  it("orange text is documented as only for --bg and --surface-1 (it is 4.41:1 on surface-2 and 4.02:1 on surface-3)", () => {
+    expect(contrast(token("orange"), token("surface-2"))).toBeLessThan(4.5);
+    expect(readFileSync("DESIGN.md", "utf8")).toMatch(/orange text[^\n]*only[^\n]*`--bg`[^\n]*`--surface-1`/i);
   });
 
   it("error text (danger) passes AA on the panels it appears on", () => {
@@ -76,9 +87,10 @@ describe("colour tokens (DESIGN.md section 2)", () => {
     for (const bg of SURFACES) expect(contrast(token("line-strong"), token(bg)), bg).toBeGreaterThanOrEqual(3);
   });
 
-  it("the Gradient ASCII backdrop colours are the owner's set tinted toward green, as written in DESIGN.md 9.7", () => {
-    expect([...BACKDROP_COLORS]).toEqual(["#5fae8a", "#eafff2", "#8fe8b4", "#8fa89a"]);
-    expect(readFileSync("DESIGN.md", "utf8")).toContain('colors=["#5fae8a","#eafff2","#8fe8b4","#8fa89a"]');
+  it("the Dither backdrop waves are --phosphor on --bg, as written in DESIGN.md 9.7", () => {
+    expect(DITHER_WAVE).toBe(token("phosphor"));
+    expect(DITHER_BACKGROUND).toBe(token("bg"));
+    expect(readFileSync("DESIGN.md", "utf8")).toContain('waveColor="#0bd937"');
   });
 
   it("the radar colour is the --phosphor token", () => {

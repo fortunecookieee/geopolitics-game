@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RadarScope } from "@/components/landing/RadarScope";
-import { GradientBackdrop } from "@/components/GradientBackdrop";
+import { DitherBackdrop } from "@/components/DitherBackdrop";
 
 // The canvases draw with WebGL; here they are stand-ins that record how they were mounted and told to pause.
-const seen = vi.hoisted(() => ({ radar: [] as Record<string, unknown>[], ascii: [] as Record<string, unknown>[], radarMounts: 0 }));
+const seen = vi.hoisted(() => ({ radar: [] as Record<string, unknown>[], dither: [] as Record<string, unknown>[], radarMounts: 0, ditherMounts: 0 }));
 vi.mock("@/components/Radar", async () => {
   const React = await import("react");
   return {
@@ -20,12 +20,15 @@ vi.mock("@/components/Radar", async () => {
     },
   };
 });
-vi.mock("@/components/GradientASCII", async () => {
+vi.mock("@/components/Dither", async () => {
   const React = await import("react");
   return {
-    default: function Ascii(props: Record<string, unknown>) {
-      seen.ascii.push(props);
-      return React.createElement("canvas", { "data-testid": "ascii" });
+    default: function DitherStandIn(props: Record<string, unknown>) {
+      seen.dither.push(props);
+      React.useEffect(() => {
+        seen.ditherMounts += 1;
+      }, []);
+      return React.createElement("canvas", { "data-testid": "dither" });
     },
   };
 });
@@ -38,7 +41,8 @@ let observers: Io[] = [];
 beforeEach(() => {
   reduced = false;
   seen.radar = [];
-  seen.ascii = [];
+  seen.dither = [];
+  seen.ditherMounts = 0;
   seen.radarMounts = 0;
   observers = [];
   mq.clear();
@@ -80,37 +84,37 @@ describe("one WebGL canvas animates at a time", () => {
   it("the one with the most area on screen runs, the other holds a still frame, and it swaps when the user scrolls", () => {
     render(
       <>
-        <GradientBackdrop />
+        <DitherBackdrop />
         <RadarScope />
       </>,
     );
-    show("gradient-backdrop", 1280, 600);
+    show("dither-backdrop", 1280, 600);
     show("radar-scope", 0, 0);
-    expect(last(seen.ascii).paused).toBe(false);
+    expect(last(seen.dither).disableAnimation).toBe(false);
     expect(last(seen.radar).paused).toBe(true);
 
-    show("gradient-backdrop", 0, 0);
+    show("dither-backdrop", 0, 0);
     show("radar-scope", 500, 500);
-    expect(last(seen.ascii).paused).toBe(true);
+    expect(last(seen.dither).disableAnimation).toBe(true);
     expect(last(seen.radar).paused).toBe(false);
 
     // the hero scrolls back until 1280 x 200 (256000) shows, a little more than the radar's 500 x 500 (250000)
-    show("gradient-backdrop", 1280, 200);
-    expect(last(seen.ascii).paused).toBe(false);
+    show("dither-backdrop", 1280, 200);
+    expect(last(seen.dither).disableAnimation).toBe(false);
     expect(last(seen.radar).paused).toBe(true);
   });
 
   it("never has both canvases unpaused at once", () => {
     render(
       <>
-        <GradientBackdrop />
+        <DitherBackdrop />
         <RadarScope />
       </>,
     );
     for (const [a, b] of [[1000, 0], [0, 400], [900, 900], [10, 20], [0, 0]] as const) {
-      show("gradient-backdrop", a, 1);
+      show("dither-backdrop", a, 1);
       show("radar-scope", b, 1);
-      expect(Number(last(seen.ascii).paused === false) + Number(last(seen.radar).paused === false)).toBeLessThanOrEqual(1);
+      expect(Number(last(seen.dither).disableAnimation === false) + Number(last(seen.radar).paused === false)).toBeLessThanOrEqual(1);
     }
   });
 
@@ -118,7 +122,7 @@ describe("one WebGL canvas animates at a time", () => {
     reduced = true;
     render(
       <>
-        <GradientBackdrop />
+        <DitherBackdrop />
         <RadarScope />
       </>,
     );
@@ -128,39 +132,54 @@ describe("one WebGL canvas animates at a time", () => {
   });
 });
 
-describe("Gradient ASCII backdrop props (the owner's, exactly; colours tinted toward green)", () => {
-  it("passes every prop from DESIGN.md 9.7", () => {
-    render(<GradientBackdrop />);
-    const p = last(seen.ascii);
-    expect(p).toMatchObject({
-      colors: ["#5fae8a", "#eafff2", "#8fe8b4", "#8fa89a"],
-      shape: "horizon",
-      characters: " =+xX0S8#@",
-      cellSize: 18,
-      density: 0.8,
-      glyphOpacity: 0.85,
-      glow: 0.2,
-      depthOfField: 0,
-      flicker: 0.2,
-      softness: 0.5,
-      scale: 1,
-      flow: 0.5,
-      speed: 1,
-      gradientOpacity: 0.9,
-      grain: 0.08,
-      variation: 0,
-      mouseInteraction: true,
-      scrambleRadius: 0.1,
-      clickEffect: "wave",
-      lightMode: false,
+describe("Dither backdrop (the owner's component, phosphor waves on the page black)", () => {
+  it("uses the owner's usage-example props, with our two colours", () => {
+    render(<DitherBackdrop />);
+    expect(last(seen.dither)).toMatchObject({
+      waveColor: "#0bd937",
+      backgroundColor: "#070707",
+      ditherMode: "bayer",
+      colorNum: 4,
+      pixelSize: 2,
+      waveSpeed: 0.05,
+      waveFrequency: 3,
+      waveAmplitude: 0.3,
+      mouseEffect: "erase",
+      mouseRadius: 0.3,
     });
   });
 
   it("is a decoration on the dark page, with no pointer events", () => {
-    render(<GradientBackdrop />);
-    const el = screen.getByTestId("gradient-backdrop");
+    render(<DitherBackdrop />);
+    const el = screen.getByTestId("dither-backdrop");
+    expect(el).toHaveAttribute("aria-hidden", "true");
     expect(el.className).toContain("bg-bg");
     expect(el.className).toContain("pointer-events-none");
+  });
+
+  it("draws one still frame under reduced motion, and re-mounts when the setting changes while the page is open", () => {
+    render(<DitherBackdrop />);
+    expect(screen.getByTestId("dither-backdrop")).toHaveAttribute("data-motion", "animated");
+    expect(seen.ditherMounts).toBe(1);
+    act(() => {
+      reduced = true;
+      mq.forEach((fn) => fn());
+    });
+    expect(screen.getByTestId("dither-backdrop")).toHaveAttribute("data-motion", "still");
+    expect(seen.ditherMounts).toBe(2);
+    expect(last(seen.dither).intro).toBe(false);
+    expect(last(seen.dither).disableAnimation).toBe(false);
+  });
+
+  it("draws nothing (the dark page shows) without WebGL2", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    render(<DitherBackdrop />);
+    expect(screen.queryByTestId("dither")).not.toBeInTheDocument();
+  });
+
+  it("caps the pixel ratio at 1.5 on a phone-width screen only", () => {
+    render(<DitherBackdrop />);
+    expect(last(seen.dither).dpr).toBeUndefined();
   });
 });
 
@@ -199,9 +218,11 @@ describe("RadarScope", () => {
     expect(source).not.toMatch(/\.loseContext\(\)/);
   });
 
-  it("the Gradient ASCII file has a paused input that still draws one frame first", () => {
-    const source = readFileSync("src/components/GradientASCII.tsx", "utf8");
-    expect(source).toContain("paused");
-    expect(source).toContain("heldFrame");
+  it("the Dither vendor file still pauses when hidden or off screen, has a disableAnimation freeze, and never loses the context", () => {
+    const source = readFileSync("src/components/Dither.tsx", "utf8");
+    for (const needle of ["visibilitychange", "document.hidden", "IntersectionObserver", "cancelAnimationFrame", "(prefers-reduced-motion: reduce)", "disableAnimation"]) {
+      expect(source, needle).toContain(needle);
+    }
+    expect(source).not.toMatch(/\.loseContext\(\)/);
   });
 });

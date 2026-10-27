@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Radar from "@/components/Radar";
-import { hasWebGL2, useNarrowScreen, usePrefersReducedMotion } from "@/components/GradientBackdrop";
+import { hasWebGL2, useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
 import { useCanvasTurn } from "@/components/useCanvasTurn";
 
 /**

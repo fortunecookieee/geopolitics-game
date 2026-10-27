@@ -32,9 +32,12 @@ Battle commentary is written by Google Gemini (called from the server only, with
 - **Flag images:** [flag-icons](https://github.com/lipis/flag-icons) version **7.6.0** by Panayiotis Lipiridis, used under the
   **MIT licence**. Only the 4:3 SVGs for our 234 countries are copied into [`public/flags`](public/flags), with the licence
   file next to them (`public/flags/LICENSE`).
-- **Gradient ASCII background:** [React Bits](https://reactbits.dev) "Gradient ASCII" (a single file,
-  [`src/components/GradientASCII.tsx`](src/components/GradientASCII.tsx), no extra packages), used only on the landing
-  and victory screens through [`GradientBackdrop`](src/components/GradientBackdrop.tsx).
+- **Dither background and Radar:** [React Bits](https://reactbits.dev) "Dither" (JavaScript + CSS variant,
+  [`src/components/Dither.tsx`](src/components/Dither.tsx) and `Dither.css`) and "Radar"
+  ([`src/components/Radar.tsx`](src/components/Radar.tsx)), plain WebGL, no extra packages. They are used only on the
+  landing and victory screens, through [`DitherBackdrop`](src/components/DitherBackdrop.tsx) and
+  [`RadarScope`](src/components/landing/RadarScope.tsx). The only edits to the vendor files are a typed props interface
+  and the removal of `loseContext()` in the cleanup.
 - **Fonts:** VT323 (display), IBM Plex Mono and IBM Plex Sans, loaded with `next/font/google` (open licences).
 
 ## What is public

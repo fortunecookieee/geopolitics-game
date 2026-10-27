@@ -1,14 +1,14 @@
 "use client";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { GradientBackdrop } from "@/components/GradientBackdrop";
+import { DitherBackdrop } from "@/components/DitherBackdrop";
 import { Cursor } from "@/components/hud/Cursor";
 import { HudPanel } from "@/components/hud/HudPanel";
 import { StatusLine } from "@/components/hud/StatusLine";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
 
 /**
- * Landing hero (DESIGN.md 9.7): the Gradient ASCII backdrop on near-black, with the text on a dark panel so contrast
+ * Landing hero (DESIGN.md 9.7): the Dither backdrop (green waves on near-black), with the text on a dark panel so contrast
  * never depends on the backdrop. Glowing title, boxed `>` choices, blinking cursor, and a HUD briefing panel.
  */
 export function LandingHero() {
@@ -19,7 +19,7 @@ export function LandingHero() {
 
   return (
     <section aria-labelledby="hero-title" className="scanlines relative isolate overflow-hidden border-b border-line-strong">
-      <GradientBackdrop />
+      <DitherBackdrop />
       <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-12 md:grid-cols-[1.5fr_1fr] md:px-6 md:py-20 lg:px-8">
         <div className="cut-lg p-6 [--cut-fill:color-mix(in_srgb,var(--surface-1)_88%,transparent)] md:p-10">
           <p className="t-h3 mb-4 text-grey">GeoDominion · world conquest</p>

@@ -64,8 +64,8 @@ describe("contrast over the scanlines and the hero backdrop", () => {
     expect(contrast(token("muted"), mix(token("phosphor"), token("surface-1"), 0.035))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("the hero text panel (surface-1 at 88%) keeps text and muted text AA even over the brightest backdrop colour", () => {
-    const worst = mix(token("surface-1"), "#eafff2", 0.88);
+  it("the hero text panel (surface-1 at 88%) keeps text and muted text AA even over the brightest backdrop colour (full phosphor)", () => {
+    const worst = mix(token("surface-1"), token("phosphor"), 0.88);
     expect(contrast(token("text"), worst)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token("muted"), worst)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token("grey"), worst)).toBeGreaterThanOrEqual(4.5);
@@ -91,9 +91,9 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
     expect(css).toContain("--font-display: var(--font-vt323)");
   });
 
-  it("heavy WebGL (Gradient ASCII, Radar) is only used by the landing page and victory screens", () => {
-    const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || f.endsWith(join("components", "GradientBackdrop.tsx")) || f.endsWith("useCanvasTurn.ts");
-    const heavy = using(/<RadarScope\b|<GradientBackdrop\b|from "@\/components\/Radar"|from "@\/components\/GradientASCII"|GradientBackdrop"/).filter((f) => !zone(f));
+  it("heavy WebGL (Dither, Radar) is only used by the landing page and victory screens", () => {
+    const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || f.endsWith(join("components", "DitherBackdrop.tsx")) || f.endsWith("useCanvasTurn.ts") || f.endsWith(join("components", "webgl.ts"));
+    const heavy = using(/<RadarScope\b|<DitherBackdrop\b|from "@\/components\/Radar"|from "@\/components\/Dither"|DitherBackdrop"/).filter((f) => !zone(f));
     expect(heavy).toEqual([]);
   });
 
@@ -116,7 +116,7 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
   });
 
   it("the vendor files never lose the WebGL context on cleanup (React dev mode re-runs it on the same canvas)", () => {
-    for (const f of ["GradientASCII", "Radar"]) expect(readFileSync(`src/components/${f}.tsx`, "utf8")).not.toMatch(/\.loseContext\(\)/);
+    for (const f of ["Dither", "Radar"]) expect(readFileSync(`src/components/${f}.tsx`, "utf8")).not.toMatch(/\.loseContext\(\)/);
   });
 });
 

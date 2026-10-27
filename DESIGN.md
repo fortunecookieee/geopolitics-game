@@ -32,7 +32,7 @@ Define as CSS variables in `globals.css` and map them into Tailwind v4 `@theme`.
 | `--faint` | `#777A78` | **non-essential only** (timestamps, hints). Fails AA on surface-2/3, so never for anything needed to play |
 | `--grey` | `#C5C8C6` | structure: headings, secondary buttons, the **focus ring**, text selection, the defender's dice |
 | `--phosphor` | `#0BD937` | the player and everything interactive: primary buttons, links, selected choices, active borders, focus glow of green controls, success |
-| `--orange` | `#FF7A1A` | attacks, warnings, the system voice |
+| `--orange` | `#C86019` | attacks, warnings, the system voice (a muted amber, owner's value 2026-10-27). **Orange text only on `--bg` and `--surface-1`** (4.9:1 and 4.7:1); on surface-2 and surface-3 it is 4.41:1 and 4.02:1, so there orange is for fills, borders and icons with a label in `--text`. (The nearest orange that passes AA text on all four surfaces would be `#CE6B20`, if ever wanted.) |
 | `--gold` | `#F0D947` | **functional exception:** the human player and the winner's row only |
 | `--danger` | `#FF5A4D` | **functional exception:** errors and losses only |
 | `--line` | `#2D2F2E` | decorative dividers only |
@@ -42,7 +42,7 @@ Define as CSS variables in `globals.css` and map them into Tailwind v4 `@theme`.
 
 There are **no ice-blue and no silver tokens** (both removed; `--grey` replaces them). The surfaces and every grey are neutral: at most 3 levels of colour tint (max minus min channel), enforced by a test.
 
-Contrast (computed, worst case across the four surfaces): `--text` 13.6:1, `--muted` 7.1:1, `--grey` 9.7:1, `--phosphor` 8.6:1, `--orange` 6.3:1, `--danger` 5.3:1 and `--gold` 11.5:1; `--control-border` 4.1:1 and `--line-strong` 3.06:1 (both 3:1 or better); `--on-fill` is 10.7:1 on phosphor, 7.8:1 on orange, 14.3:1 on gold, 6.6:1 on danger and 12.1:1 on grey. `--faint` is 4.6:1 on `--bg`, 4.46:1 on surface-1 and fails AA on surface-2 (4.15) and surface-3 (3.78) (hence non-essential only).
+Contrast (computed, worst case across the four surfaces): `--text` 13.6:1, `--muted` 7.1:1, `--grey` 9.7:1, `--phosphor` 8.6:1, `--orange` 4.0:1 (4.9:1 on `--bg`; see its row for where it may carry text), `--danger` 5.3:1 and `--gold` 11.5:1; `--control-border` 4.1:1 and `--line-strong` 3.06:1 (both 3:1 or better); `--on-fill` is 10.7:1 on phosphor, 5.0:1 on orange, 14.3:1 on gold, 6.6:1 on danger and 12.1:1 on grey. `--faint` is 4.6:1 on `--bg`, 4.46:1 on surface-1 and fails AA on surface-2 (4.15) and surface-3 (3.78) (hence non-essential only).
 
 **Glow** (the only depth effect): `filter: drop-shadow(0 0 1px <colour>) drop-shadow(0 0 14px <colour at 35%>)`. Strong glow (24px) only for the active turn and the focus ring. Phosphor text glow (titles only): `text-shadow: 0 0 12px rgb(11 217 55 / 0.45)`.
 
@@ -63,7 +63,7 @@ The set is checked against the interface colours (OKLab distance, 100 = very dif
 | 7 | `#E7B375` | sand |
 | 8 | `#98B224` | olive |
 | 9 | `#FF33A0` | hot pink |
-| 10 | `#B2843E` | bronze |
+| 10 | `#AE8C3E` | bronze (nudged from `#B2843E`, which was only 8.5 from the new orange) |
 
 All ten pass 4.5:1 on `--surface-1` (5.7:1 or better). The closest owner pair is **11.4** apart (rose and sand); the closest an owner gets to an interface colour is **10.4** (lavender to `--muted`, sand to `--grey`), then 10.7 (rose to `--grey`). Defined once in `lib/ownerColors.ts`; a test checks there are ten, all distinct, at least 10 apart from each other and from every interface colour, and that slot 1 is `--gold`.
 
@@ -160,7 +160,7 @@ Other states: active (mouse) = glow stays, 1px translate; disabled = 40% opacity
 ### Battle arena, dice, conquest, victory
 - Dice: square cut-corner faces, Mono numerals, attacker in orange, defender in grey. Pairs line up by position. The winner of each pair glows, a tie shows `=`. Roll animation 600ms; skipped under reduced motion and in fast-forward.
 - Conquest: a one-line banner `COUNTRY CAPTURED`, owner colour flash on the card, 900ms.
-- Victory/defeat: full-screen frame with the Gradient ASCII background (below).
+- Victory/defeat: full-screen frame with the Dither background (below).
 
 ### Empty, loading and error states (terminal-dry)
 Mono, `--muted`, a blinking block cursor (static under reduced motion), inside a `cut-md` panel with one action button. Short, flat, no jokes, no apologies.
@@ -179,10 +179,10 @@ Mono, `--muted`, a blinking block cursor (static under reduced motion), inside a
 
 Errors never show raw messages, tokens or stack traces.
 
-## 6. Motion, ASCII and backgrounds
+## 6. Motion and backgrounds
 
-- **Heavy WebGL (Gradient ASCII and Radar, both React Bits): landing page and victory/defeat screen only.** Never behind the board, forms, sign-in or the log. **At most one WebGL canvas is visibly animating at a time** (the one with the most area on screen runs, the other holds a still frame). Both **pause when the tab/page is hidden or off screen** (Next.js keeps hidden pages alive) and show **one still frame** under `prefers-reduced-motion`. Without WebGL2 they draw nothing and the dark page shows.
-- The ASCII backdrop props are the owner's own (section 9.7); text on top always sits on a panel so AA never depends on it.
+- **Heavy WebGL (Dither and Radar, both React Bits): landing page and victory/defeat screen only.** Never behind the board, forms, sign-in or the log. **At most one WebGL canvas is visibly animating at a time** (the one with the most area on screen runs, the other holds a still frame). Both **pause when the tab/page is hidden or off screen** (Next.js keeps hidden pages alive) and show **one still frame** under `prefers-reduced-motion`. Without WebGL2 they draw nothing and the dark page shows.
+- The Dither backdrop props are the owner's own (section 9.7); text on top always sits on a panel so AA never depends on it.
 - All other motion: 150–250ms for hovers, 600ms dice, 900ms conquest. Everything respects `prefers-reduced-motion` (animations replaced by instant state changes). Nothing flashes more than 3 times a second.
 - No auto-playing sound.
 
@@ -198,7 +198,7 @@ Errors never show raw messages, tokens or stack traces.
 
 1. If Michroma, IBM Plex Mono or IBM Plex Sans are not available in `next/font/google`, which substitute?
 2. Flag source: which licence-safe flag set will be used (and the credit line for the README)?
-3. Anything in the Gradient ASCII component that cannot honour pause-when-hidden or reduced motion.
+3. Anything in the Dither or Radar component that cannot honour pause-when-hidden or reduced motion.
 
 ## 9. Signature details (final direction, owner 2026-10-27)
 
@@ -231,18 +231,18 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
 - `<Cursor>`: a `█` in `--phosphor` after the last terminal line of a panel, on empty, loading and error messages and on the landing tagline. `steps(1)` blink, about 1.06s. **Static and visible under reduced motion**, paused when hidden, `aria-hidden`. At most one blinking cursor on screen at a time.
 
 ### 9.7 Heavy WebGL (landing and victory/defeat only)
-**Gradient ASCII hero.** Props exactly as the owner chose: `colors=["#5fae8a","#eafff2","#8fe8b4","#8fa89a"]` (the owner's original set `["#84a5db","#f6f8ff","#a5d8ff","#94a3b8"]` tinted toward the phosphor green, so no blue is on screen), `shape="horizon"`, `characters=" =+xX0S8#@"`, `cellSize=18`, `density=0.8`, `glyphOpacity=0.85`, `glow=0.2`, `depthOfField=0`, `flicker=0.2`, `softness=0.5`, `scale=1`, `flow=0.5`, `speed=1`, `gradientOpacity=0.9`, `grain=0.08`, `variation=0`, `mouseInteraction`, `scrambleRadius=0.1`, `clickEffect="wave"`, `intro`, `lightMode={false}`. On the near-black page these draw as additive glyph light. **Colours decided from two screenshots (2026-10-27): tinted toward green** (colours only; every other prop is exactly the owner's). The icy-blue set looked like an off-palette bright patch on the green interface, and blue is no longer allowed. Text over it sits on a dark `--surface-1` panel at 85% opacity or a text-safe area so AA never depends on the backdrop. Do not lower its brightness.
+**Dither hero background** (React Bits Dither, JavaScript + CSS variant, replaces the Gradient ASCII on 2026-10-27). The owner's usage-example props, with our two colours: `waveColor="#0bd937"` (`--phosphor`), `backgroundColor="#070707"` (`--bg`), `ditherMode="bayer"`, `colorNum={4}`, `pixelSize={2}`, `waveSpeed={0.05}`, `waveFrequency={3}`, `waveAmplitude={0.3}`, `mouseEffect="erase"`, `mouseRadius={0.3}`, the other props at their defaults (mouse interaction, click ripple and the intro on). The owner's example colours (`#92bf4e` on `#120f17`) were swapped for the interface green on neutral black. The waves are at most full phosphor, so text over them sits on a dark `--surface-1` panel at 88% opacity (AA tested against full phosphor behind it). Do not lower its brightness. The vendor file is kept as delivered except a typed props interface and no `loseContext()` on cleanup.
 **Radar scope** (React Bits Radar, already installed): in a dark `.hud-panel` with the tag `SCAN · 10 NATIONS`; colour `--phosphor`, sweep or pulse mode, `mouseInteraction` on, one contact per nation.
 **Rules:** one animating canvas at a time (the arbiter), both pause when hidden or off screen, one still frame under reduced motion, a pixel-ratio cap of 1.5 on phone width, flat fallback without WebGL2. The vendor files never call `loseContext()` on cleanup (it broke React dev mode).
 
 ### 9.8 Topography contour texture
-- A fixed `body::before` of tiled contour lines in `--line-strong` at about 3% to 6% visible, tinted green by that token. Static, `pointer-events: none`, `z-index: -1`. Hidden behind the landing hero (the ASCII backdrop replaces it there).
+- A fixed `body::before` of tiled contour lines in `--line-strong` at about 3% to 6% visible, tinted green by that token. Static, `pointer-events: none`, `z-index: -1`. Hidden behind the landing hero (the Dither backdrop replaces it there).
 
 ### 9.9 Bold colour block (landing page only)
-- One **large solid `--orange` block** (full-width `cut-lg` panel) holding "Start a campaign", the only large solid fill in the app; everything else keeps accents small. Text is `--on-fill` (7.7:1 on orange); the button on it is dark (`--on-fill` fill, `--text` label); focus rings on it are dark (`--on-fill`), since grey on orange fails 3:1. Stays inside the gutters at 360px. A token test checks `--on-fill` on orange.
+- One **large solid `--orange` block** (full-width `cut-lg` panel) holding "Start a campaign", the only large solid fill in the app; everything else keeps accents small. Text is `--on-fill` (5.0:1 on orange); the button on it is dark (`--on-fill` fill, `--text` label); focus rings on it are dark (`--on-fill`), since grey on orange fails 3:1. Stays inside the gutters at 360px. A token test checks `--on-fill` on orange.
 
 ### 9.10 Checks that apply to all of the above
 - Reduced motion: scanlines off, cursor static, progress bar fixed, no neon spread, flicker or pulse, canvases a single still frame.
-- Pause when hidden: cursor, neon pulse, progress stepping, Gradient ASCII, Radar.
+- Pause when hidden: cursor, neon pulse, progress stepping, Dither, Radar.
 - No new colours: only tokens in section 2.
 - Design-rules tests: no `border-radius`; no sky, cloud, glass, chrome or `y2k-*` token or class anywhere; WebGL components only on landing and victory; at most one animating canvas; both pause when hidden; the neon rules above (focus ring kept, press glow on touch, no flicker faster than 3 per second).

@@ -78,7 +78,7 @@
   --faint: #777a78; /* non-essential only (timestamps, hints): fails AA on surface-2 and surface-3 */
   --grey: #c5c8c6; /* structure: headings, secondary buttons, focus ring, text selection, the defender's dice */
   --phosphor: #0bd937; /* the player and everything interactive */
-  --orange: #ff7a1a; /* attacks, warnings, the system voice */
+  --orange: #c86019; /* attacks, warnings, the system voice */
   --gold: #f0d947; /* functional exception: the human player and the winner's row only */
   --danger: #ff5a4d; /* functional exception: errors and losses only */
   --line: #2d2f2e; /* decorative dividers only */
@@ -96,7 +96,7 @@
   --owner-7: #e7b375;
   --owner-8: #98b224;
   --owner-9: #ff33a0;
-  --owner-10: #b2843e;
+  --owner-10: #ae8c3e;
 }
 
 @layer base {
@@ -113,7 +113,7 @@
     font-variant-numeric: tabular-nums;
   }
   /* DESIGN.md 9.8: faint topography contours behind every page. Static, never catches clicks. The landing hero covers
-     it with its own opaque backdrop, so it never stacks with the Gradient ASCII. */
+     it with its own opaque backdrop, so it never stacks with the Dither. */
   body::before {
     content: "";
     position: fixed;

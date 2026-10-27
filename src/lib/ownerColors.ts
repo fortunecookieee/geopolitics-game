@@ -14,7 +14,7 @@ export const OWNER_COLORS = [
   "#e7b375", // 7 sand
   "#98b224", // 8 olive
   "#ff33a0", // 9 hot pink
-  "#b2843e", // 10 bronze
+  "#ae8c3e", // 10 bronze
 ] as const;
 
 /** The colour for a player slot (0 to 9). Anything outside that range is a bug in the caller. */
