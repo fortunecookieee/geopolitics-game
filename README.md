@@ -29,6 +29,13 @@ Battle commentary is written by Google Gemini (called from the server only, with
   Mohammed Le Doze (version 5.1.0), used under the **Open Database License (ODbL)**. The derived file
   [`data/country-reference.json`](data/country-reference.json) is shared under the same licence.
   See [`data/README.md`](data/README.md).
+- **Flag images:** [flag-icons](https://github.com/lipis/flag-icons) version **7.6.0** by Panayiotis Lipiridis, used under the
+  **MIT licence**. Only the 4:3 SVGs for our 234 countries are copied into [`public/flags`](public/flags), with the licence
+  file next to them (`public/flags/LICENSE`).
+- **Gradient ASCII background:** [React Bits](https://reactbits.dev) "Gradient ASCII" (a single file,
+  [`src/components/GradientASCII.tsx`](src/components/GradientASCII.tsx), no extra packages), used only on the landing
+  and victory screens through [`GradientBackdrop`](src/components/GradientBackdrop.tsx).
+- **Fonts:** Michroma, IBM Plex Mono and IBM Plex Sans, loaded with `next/font/google` (open licences).
 
 ## What is public
 

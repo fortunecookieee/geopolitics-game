@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
@@ -98,7 +99,7 @@ export function LogInForm() {
         action={
           <button
             type="button"
-            className="text-xs font-medium underline-offset-4 hover:underline"
+            className="t-small font-medium text-ice underline-offset-4 hover:underline"
             aria-pressed={showPassword}
             aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword((v) => !v)}
@@ -109,8 +110,9 @@ export function LogInForm() {
       />
 
       {formError ? (
-        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {formError}
+        <p role="alert" className="cut-sm flex items-start gap-2 px-3 py-2 text-sm text-danger [--cut-border:var(--danger)] [--cut-fill:var(--surface-2)]">
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <span>{formError}</span>
         </p>
       ) : null}
 
@@ -120,7 +122,7 @@ export function LogInForm() {
 
       <p className="text-sm text-muted-foreground">
         New here?{" "}
-        <Link className="font-medium text-foreground underline underline-offset-4" href={next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}>
+        <Link className="font-medium text-ice underline underline-offset-4" href={next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}>
           Create an account
         </Link>
       </p>

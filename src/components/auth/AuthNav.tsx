@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { useAuth } from "./AuthProvider";
 
 /** The little "Log in / Sign up" or "name, Log out" strip at the top of every page. It never shows an email address. */
@@ -24,29 +23,29 @@ export function AuthNav() {
 
   if (state.status === "loading") {
     return (
-      <div aria-busy="true" aria-label="Checking whether you are signed in" className="h-8 w-40 animate-pulse rounded-lg bg-muted" />
+      <div aria-busy="true" aria-label="Checking whether you are signed in" className="h-11 w-40 animate-pulse bg-surface-2" />
     );
   }
 
   if (state.status === "signedOut") {
     return (
       <nav aria-label="Account" className="flex items-center gap-2">
-        <Link href="/login" className="rounded-lg px-2.5 py-1 text-sm font-medium hover:bg-muted">
+        <ButtonLink href="/login" variant="ghost" size="sm">
           Log in
-        </Link>
-        <Link href="/signup" className="rounded-lg bg-primary px-2.5 py-1 text-sm font-medium text-primary-foreground hover:bg-primary/80">
+        </ButtonLink>
+        <ButtonLink href="/signup" size="sm">
           Sign up
-        </Link>
+        </ButtonLink>
       </nav>
     );
   }
 
   return (
     <nav aria-label="Account" className="flex items-center gap-3">
-      <span className="max-w-[10rem] truncate text-sm" title={state.user.displayName}>
+      <span className="hidden max-w-[10rem] truncate font-mono text-sm sm:inline" title={state.user.displayName}>
         Signed in as <strong>{state.user.displayName}</strong>
       </span>
-      <Button type="button" variant="outline" size="sm" onClick={logOut} disabled={leaving}>
+      <Button type="button" variant="secondary" size="sm" onClick={logOut} disabled={leaving}>
         {leaving ? "Logging out…" : "Log out"}
       </Button>
     </nav>

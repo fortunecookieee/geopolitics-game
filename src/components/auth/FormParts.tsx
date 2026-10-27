@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,13 +30,14 @@ export function Field({
       </div>
       <Input id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...inputProps} />
       {hint ? (
-        <p id={hintId} className="text-xs text-muted-foreground">
+        <p id={hintId} className="t-small text-muted-foreground">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="text-xs text-destructive">
-          {error}
+        <p id={errorId} className="t-small flex items-start gap-2 text-danger">
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
         </p>
       ) : null}
     </div>
@@ -48,7 +50,7 @@ export function FormFallback() {
     <div aria-busy="true" className="flex flex-col gap-3" role="status">
       <span className="sr-only">Loading the form…</span>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />
+        <div key={i} className="h-14 animate-pulse bg-surface-2" />
       ))}
     </div>
   );

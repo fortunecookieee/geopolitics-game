@@ -1,130 +1,292 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * GeoDominion design tokens. The single source for these values is DESIGN.md; never hard-code a hex in a component.
+ * shadcn's own names (background, foreground, primary, ...) are kept so the shared components work, but they are
+ * pointed at the war-room palette below.
+ */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* DESIGN.md tokens */
+  --color-bg: var(--bg);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-text: var(--text);
+  --color-faint: var(--faint);
+  --color-ice: var(--ice);
+  --color-silver: var(--silver);
+  --color-orange: var(--orange);
+  --color-lime: var(--lime);
+  --color-danger: var(--danger);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-control-border: var(--control-border);
+  --color-on-fill: var(--on-fill);
+
+  /* shadcn names, remapped. text-muted-foreground is the DESIGN.md --muted text colour. */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface-1);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface-1);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--ice);
+  --color-primary-foreground: var(--on-fill);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--silver);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--surface-3);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger);
+  --color-border: var(--line-strong);
+  --color-input: var(--control-border);
+  --color-ring: var(--ice);
+
+  --font-display: var(--font-michroma), "Arial Black", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-heading: var(--font-display);
+
+  /* No rounded shapes anywhere: shape comes from the corner cuts below. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+  --radius-full: 0;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  color-scheme: dark;
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --bg: #070a0f;
+  --surface-1: #0d121a;
+  --surface-2: #141b26;
+  --surface-3: #1c2533;
+  --text: #e9f1fa;
+  --muted: #9fb0c4;
+  --faint: #6f8196; /* non-essential only (timestamps, hints): fails AA on surface-2 and surface-3 */
+  --ice: #8fd3ff;
+  --silver: #c7d0db;
+  --orange: #ff7a1a;
+  --lime: #b6f23a;
+  --danger: #ff5a4d;
+  --line: #2a3647; /* decorative dividers only */
+  --line-strong: #4a5b73; /* panel borders */
+  --control-border: #73869f; /* inputs and buttons: 3:1 on every surface */
+  --on-fill: #05080c; /* text on any solid accent fill */
+
+  /* Ten owner colours: slot 1 is the human. See also src/lib/ownerColors.ts. */
+  --owner-1: #b6f23a;
+  --owner-2: #5cc8ff;
+  --owner-3: #ff8a2a;
+  --owner-4: #dde6f0;
+  --owner-5: #a98bff;
+  --owner-6: #ff6fd8;
+  --owner-7: #2ee6c5;
+  --owner-8: #ffd84d;
+  --owner-9: #ff5a5a;
+  --owner-10: #4f86ff;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
+    border-color: var(--line-strong);
   }
   html {
-    @apply font-sans;
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  /* A visible focus ring everywhere, 3:1 or better. Clipped shapes get theirs from .cut-host below. */
+  :focus-visible {
+    outline: 2px solid var(--ice);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--ice);
+    color: var(--on-fill);
+  }
+}
+
+/* Type scale (DESIGN.md section 3). Sizes are rem, mobile first, larger from 768px. */
+@utility t-display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: 1.15;
+  font-size: 2.25rem;
+  @media (min-width: 768px) {
+    font-size: 3.5rem;
+  }
+}
+@utility t-h1 {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: 1.15;
+  font-size: 1.75rem;
+  @media (min-width: 768px) {
+    font-size: 2.25rem;
+  }
+}
+@utility t-h2 {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: 1.15;
+  font-size: 1.25rem;
+  @media (min-width: 768px) {
+    font-size: 1.5rem;
+  }
+}
+@utility t-h3 {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 1rem;
+}
+@utility t-small {
+  font-size: 0.875rem;
+}
+@utility t-micro {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+@utility t-num-lg {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Cut corners (DESIGN.md section 4): the top-right and bottom-left corners are cut, nothing is rounded.
+ * clip-path would clip a plain border, so the 1px border is a ::before ring (a polygon with a hole). The fill is the
+ * element's own background (--cut-fill, default surface-1, can be transparent); the ring colour is --cut-border.
+ *
+ * Two limits of clip-path, handled by .cut-host: it also clips box-shadow, outlines and filters on the same element.
+ * So glow and the focus ring live on a wrapper (.cut-host) around the cut element. The glow is a drop-shadow on the
+ * wrapper, which follows the cut shape; --glow sets its colour.
+ */
+@utility cut-sm {
+  --cut: 6px;
+  @apply cut-shape;
+}
+@utility cut-md {
+  --cut: 12px;
+  @apply cut-shape;
+}
+@utility cut-lg {
+  --cut: 20px;
+  @apply cut-shape;
+}
+@utility cut-shape {
+  position: relative;
+  background: var(--cut-fill, var(--surface-1));
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--cut-border, var(--line-strong));
+    /* outer outline, then a 1px-inset outline; evenodd leaves a 1px ring. 0.59px = 2 - sqrt(2) for a 45 degree cut. */
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut)),
+      0 0,
+      1px 1px,
+      calc(100% - var(--cut) + 0.59px - 1px) 1px,
+      calc(100% - 1px) calc(var(--cut) - 0.59px + 1px),
+      calc(100% - 1px) calc(100% - 1px),
+      calc(var(--cut) - 0.59px + 1px) calc(100% - 1px),
+      1px calc(100% - var(--cut) + 0.59px - 1px),
+      1px 1px
+    );
+  }
+}
+
+@utility cut-host {
+  --glow: var(--ice);
+  display: inline-flex;
+  &:where(:hover, :focus-within):not(:has(:disabled, [aria-disabled="true"])) {
+    filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 35%, transparent));
+  }
+  &:has(:focus-visible) {
+    outline: 2px solid var(--ice);
+    outline-offset: 2px;
+  }
+}
+/* Strong glow (24px): the active turn only. Put it on a wrapper, like .cut-host. */
+@utility glow-strong {
+  filter: drop-shadow(0 0 1px var(--glow, var(--ice))) drop-shadow(0 0 24px color-mix(in srgb, var(--glow, var(--ice)) 45%, transparent));
+}
+
+/* Terminal cursor and the stepping block spinner. Both stand still under reduced motion (see below). */
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes block-step {
+  0% {
+    content: "▖";
+  }
+  25% {
+    content: "▘";
+  }
+  50% {
+    content: "▝";
+  }
+  75% {
+    content: "▗";
+  }
+}
+@utility cursor-block {
+  &::after {
+    content: "█";
+    margin-left: 2px;
+    animation: blink 1s steps(1) infinite;
+  }
+}
+@utility spinner-block {
+  display: inline-block;
+  width: 1ch;
+  &::before {
+    content: "▖";
+    animation: block-step 0.8s steps(1) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .cursor-block::after {
+    animation: none;
   }
 }
