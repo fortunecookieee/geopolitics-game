@@ -43,3 +43,8 @@ next-env.d.ts
 
 # firebase emulator logs
 *-debug.log
+
+# Agent skills installed locally with `npx skills add` (personal tools, not part of the project)
+.agents/
+.claude/skills/
+skills-lock.json
