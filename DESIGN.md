@@ -258,6 +258,13 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
 - **The toggle:** `localStorage` key `geodominion:sound` ("on" or "off"; no saved value means ON-if-allowed), shown as **SOUND ON/OFF** in the header on every page ("SND" on phones). Turning it on resumes audio and plays one short blip. This is the base for task 8.12.
 - **Technology:** Web Audio API only (`src/lib/sound.ts`): no sound files, no packages (React Bits has no sound system). Master gain 0.12, never above 0.15.
 
+### 9.12 Footer (every page, 2026-10-27)
+- **Built from our own HUD pieces** (`src/components/footer/SiteFooter.tsx`), no packages and nothing from third-party footer templates (footer-19 was inspected and declined: violet colours, rounded shapes, a blur-in animation, four npm packages, a fake newsletter form and placeholder social links).
+- **Look:** black background, a grey top border with a green **"[ SYS ] FOOTER"** tag on it, cut corners on the credits panel, no border-radius, the monospace font, near-white text at least 14px, no new colours, no animation. Links reuse the header's link style: 44px click areas, neon hover, the grey 2px focus ring (reduced motion: no glow transition).
+- **Content, terminal-dry:** the GEODOMINION wordmark and "TEN NATIONS. ONE WORLD."; links HOW IT WORKS (`/#how-it-works`, scrolls on the landing page), LOG IN and SIGN UP, which become **"Account: <name>" and LOG OUT** when signed in (there is no account page yet, so no link to one); credits: built for UCT INF4001, flags from flag-icons (MIT, linked), effects from React Bits (linked), commentary by Gemini (AI-generated); **"© <year> GEODOMINION"** with the year computed in code (in the browser, since the page is prerendered); a **BACK TO TOP** link. No fake links, no form, no social links.
+- **Phones:** one column, every link at least 44px tall, no horizontal scroll.
+- **Placement:** in the shared layout (`src/app/layout.tsx`) as a normal block after the page content, so it never covers anything. It is the page's `contentinfo` landmark. **To turn it off on a screen** (for example the game board), add that screen's path prefix to `FOOTER_HIDDEN_ON` in `SiteFooter.tsx` (e.g. `"/games/"`); it then renders nothing there.
+
 ### 9.10 Checks that apply to all of the above
 - Reduced motion: scanlines off, cursor static, progress bar fixed, no neon spread, flicker or pulse, canvases a single still frame.
 - Pause when hidden: cursor, neon pulse, progress stepping, Dither, Radar.

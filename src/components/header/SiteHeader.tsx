@@ -29,7 +29,7 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="scanlines sticky top-0 z-40 border-b border-line-strong bg-surface-1">
+    <header id="top" className="scanlines sticky top-0 z-40 border-b border-line-strong bg-surface-1">
       <div className="relative mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 md:min-h-14 md:flex-nowrap md:px-6 md:py-1.5 lg:px-8">
         <HomeLogo />
         <nav aria-label="Main" className="ml-auto hidden items-center gap-4 md:flex">

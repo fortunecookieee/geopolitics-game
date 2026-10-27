@@ -100,7 +100,7 @@ export function BootScreen() {
   const showing = phase !== "closed";
   useEffect(() => {
     if (!showing) return undefined;
-    const behind = Array.from(new Set(document.querySelectorAll<HTMLElement>("body > header, main")));
+    const behind = Array.from(new Set(document.querySelectorAll<HTMLElement>("body > header, main, body > footer")));
     behind.forEach((el) => el.setAttribute("inert", ""));
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";

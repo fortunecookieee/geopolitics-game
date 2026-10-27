@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { PageVisibility } from "@/components/hud/PageVisibility";
 import { SiteHeader } from "@/components/header/SiteHeader";
+import { SiteFooter } from "@/components/footer/SiteFooter";
 
 const vt323 = VT323({
   variable: "--font-vt323",
@@ -38,6 +39,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthProvider>
           <SiteHeader />
           {children}
+          {/* A normal block after the page; a screen turns it off via FOOTER_HIDDEN_ON in SiteFooter.tsx. */}
+          <SiteFooter />
         </AuthProvider>
       </body>
     </html>
