@@ -110,12 +110,10 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
     );
   });
 
-  it("scanlines are removed under reduced motion, and the texture is static and ignores clicks", () => {
+  it("scanlines are removed under reduced motion", () => {
     expect(/@utility scanlines[\s\S]*?prefers-reduced-motion: reduce[\s\S]*?display: none/.test(css)).toBe(true);
-    const texture = /body::before\s*\{([\s\S]*?)\}/.exec(css)![1];
-    expect(texture).toContain("pointer-events: none");
-    expect(texture).not.toMatch(/animation|transition/);
   });
+;
 
   it("the landing page has one blinking cursor in the hero (and one on the boot screen, which covers the page while it is open)", () => {
     expect(using(/<Cursor\s*\/>/).filter((f) => f.includes("landing")).sort()).toEqual(

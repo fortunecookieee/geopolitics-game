@@ -18,7 +18,7 @@ export function LandingHero() {
     state.status === "loading" ? { word: "CHECKING", state: "working" as const } : state.status === "signedIn" ? { word: "SIGNED IN", state: "ok" as const } : { word: "GUEST", state: "ok" as const };
 
   return (
-    <section aria-labelledby="hero-title" className="scanlines relative isolate overflow-hidden border-b border-line-strong">
+    <section aria-labelledby="hero-title" className="scanlines relative isolate overflow-hidden">
       <DitherBackdrop />
       <div
         aria-hidden="true"
