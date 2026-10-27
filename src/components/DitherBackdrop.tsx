@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Dither from "@/components/Dither";
-import { useCanvasTurn } from "@/components/useCanvasTurn";
+import { CANVAS_PRIORITY, useCanvasTurn } from "@/components/useCanvasTurn";
 import { hasWebGL2, useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
 
 /**
@@ -11,8 +11,8 @@ import { hasWebGL2, useNarrowScreen, usePrefersReducedMotion } from "@/component
  *
  * What the React Bits file already does: it stops when the tab is hidden and when scrolled off screen, and draws a
  * single still frame when the user prefers reduced motion. What it does NOT do: re-read that preference after mount, so
- * this wrapper re-mounts it (`key`) when the setting changes. The one-canvas-at-a-time rule (useCanvasTurn) freezes the
- * waves with `disableAnimation` while the Radar is the canvas on screen. Without WebGL2 nothing is drawn and the dark
+ * this wrapper re-mounts it (`key`) when the setting changes. The one-heavy-animation-at-a-time rule (useCanvasTurn)
+ * freezes the waves with `disableAnimation` while the radar is on screen, and they resume when it leaves. Without WebGL2 nothing is drawn and the dark
  * page shows.
  *
  * Colours are hex because the canvas cannot read CSS variables. They are the owner's (2026-10-27): olive waves
@@ -26,7 +26,7 @@ export function DitherBackdrop({ className }: { className?: string }) {
   const reduced = usePrefersReducedMotion();
   const narrow = useNarrowScreen();
   const ref = useRef<HTMLDivElement>(null);
-  const myTurn = useCanvasTurn(ref, !reduced);
+  const myTurn = useCanvasTurn(ref, !reduced, CANVAS_PRIORITY.hero);
   const [supported, setSupported] = useState(false);
   useEffect(() => {
     // Checked after mount so the server and the first browser paint agree.

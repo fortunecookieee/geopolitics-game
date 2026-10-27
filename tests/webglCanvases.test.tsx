@@ -81,27 +81,59 @@ function show(testId: string, width: number, height: number) {
 const last = (list: Record<string, unknown>[]) => list[list.length - 1];
 
 describe("one WebGL canvas animates at a time", () => {
-  it("the one with the most area on screen runs, the other holds a still frame, and it swaps when the user scrolls", () => {
+  it("the radar sweeps whenever any part of it is on screen, and the hero pauses meanwhile", () => {
     render(
       <>
         <DitherBackdrop />
         <RadarScope />
       </>,
     );
-    show("dither-backdrop", 1280, 600);
+    // at the top: only the hero is on screen
+    show("dither-backdrop", 1280, 700);
     show("radar-scope", 0, 0);
     expect(last(seen.dither).disableAnimation).toBe(false);
     expect(last(seen.radar).paused).toBe(true);
 
-    show("dither-backdrop", 0, 0);
-    show("radar-scope", 500, 500);
-    expect(last(seen.dither).disableAnimation).toBe(true);
+    // a small corner of the radar comes into view while most of the hero is still visible: the radar wins
+    show("radar-scope", 300, 40);
     expect(last(seen.radar).paused).toBe(false);
+    expect(last(seen.dither).disableAnimation).toBe(true);
+  });
 
-    // the hero scrolls back until 1280 x 200 (256000) shows, a little more than the radar's 500 x 500 (250000)
-    show("dither-backdrop", 1280, 200);
+  it("the hero resumes when the radar leaves the screen", () => {
+    render(
+      <>
+        <DitherBackdrop />
+        <RadarScope />
+      </>,
+    );
+    show("dither-backdrop", 1280, 100);
+    show("radar-scope", 560, 560);
+    expect(last(seen.dither).disableAnimation).toBe(true);
+    show("radar-scope", 0, 0);
     expect(last(seen.dither).disableAnimation).toBe(false);
     expect(last(seen.radar).paused).toBe(true);
+  });
+
+  it("the radar pauses when it is off screen, even with nothing else on screen", () => {
+    render(<RadarScope />);
+    show("radar-scope", 560, 560);
+    expect(last(seen.radar).paused).toBe(false);
+    show("radar-scope", 0, 0);
+    expect(last(seen.radar).paused).toBe(true);
+  });
+
+  it("the radar does not stay paused because of a stale earlier reading (the old bug)", () => {
+    render(
+      <>
+        <DitherBackdrop />
+        <RadarScope />
+      </>,
+    );
+    // the hero last reported a large area and has not reported since; the radar is now on screen
+    show("dither-backdrop", 1280, 300);
+    show("radar-scope", 560, 140);
+    expect(last(seen.radar).paused).toBe(false);
   });
 
   it("never has both canvases unpaused at once", () => {

@@ -1,8 +1,7 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import ReflectiveCard from "@/components/ReflectiveCard";
-import { useCanvasTurn } from "@/components/useCanvasTurn";
 import { useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
 import { StatusLine } from "@/components/hud/StatusLine";
 
@@ -10,18 +9,31 @@ import { StatusLine } from "@/components/hud/StatusLine";
  * The metal card inside the "Start a campaign" block (DESIGN.md 9.9), built on the React Bits ReflectiveCard.
  * The props are the owner's usage example (tint, metalness, roughness, blur, shine, glare; no webcam, no video). Our
  * changes: square corners (radius 0, then cut by `campaign-card` in globals.css), the page's own greys instead of the
- * vendor's graphite, and the card's text on a dark plate so it stays readable when the light band sweeps across.
+ * vendor's graphite, and the card's text on a dark plate so it stays readable when light crosses it.
  *
- * The card only draws while it moves (its intro, a tilt, the cursor glare): it stops when hidden or off screen, and is
- * still under reduced motion. It takes part in the one-canvas-at-a-time rule: when another canvas has the turn, it
- * stops tilting and glaring, so it holds still.
+ * Motion: a slow shine drifts across it (about 6 seconds a pass). That is CSS (`campaign-card` in globals.css: one band,
+ * transform only), not WebGL, so it is not a heavy animation; it pauses when the card is off screen (`data-offscreen`,
+ * set here) or the tab is hidden, and is removed under reduced motion. The WebGL surface only draws while the visitor
+ * moves it: a tilt and glare that follow the mouse, and a short tilt while a finger presses on a touch screen. Under
+ * reduced motion it is one still frame.
  */
 export function CampaignCard({ children }: { children: ReactNode }) {
   const reduced = usePrefersReducedMotion();
   const narrow = useNarrowScreen();
   const ref = useRef<HTMLDivElement>(null);
-  const myTurn = useCanvasTurn(ref, !reduced);
-  const live = !reduced && myTurn;
+
+  // The shine runs only while the card is on screen.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    el.setAttribute("data-offscreen", "");
+    const observer = new IntersectionObserver((list) => {
+      if (list[list.length - 1].isIntersecting) el.removeAttribute("data-offscreen");
+      else el.setAttribute("data-offscreen", "");
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div ref={ref} data-testid="campaign-card" data-motion={reduced ? "still" : "animated"} className="campaign-card w-full max-w-[340px]">
@@ -33,8 +45,8 @@ export function CampaignCard({ children }: { children: ReactNode }) {
         roughness={0.3}
         blurStrength={6}
         shine={1}
-        glare={live ? 0.5 : 0}
-        enableTilt={live}
+        glare={reduced ? 0 : 0.5}
+        enableTilt={!reduced}
         intro={!reduced}
         radius={0}
         width="100%"

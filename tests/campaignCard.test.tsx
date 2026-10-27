@@ -89,12 +89,34 @@ describe("the campaign card inside the orange block", () => {
     expect(last().videoSrc).toBeUndefined();
   });
 
-  it("only tilts and glares when it is the canvas on screen; otherwise it holds still", () => {
+  it("the hover tilt, glare and the touch press tilt are always on when motion is allowed (not blocked by other canvases)", () => {
     renderBlock(false);
-    showCard(0);
-    expect(last()).toMatchObject({ enableTilt: false, glare: 0 });
+    expect(last()).toMatchObject({ enableTilt: true, glare: 0.5, intro: true });
+    const card = readFileSync("src/components/landing/CampaignCard.tsx", "utf8");
+    expect(card).not.toMatch(/useCanvasTurn/);
+    const vendor = readFileSync("src/components/ReflectiveCard.tsx", "utf8");
+    expect(vendor).toMatch(/const onDown = event => \{\s*if \(event.pointerType === 'mouse'\) return;\s*touchId = event.pointerId;\s*aimAt\(event\);/);
+  });
+
+  it("the shine pauses while the card is off screen and runs when it is on screen", () => {
+    renderBlock(false);
+    const card = screen.getByTestId("campaign-card");
+    expect(card).toHaveAttribute("data-offscreen");
     showCard(1000);
-    expect(last()).toMatchObject({ enableTilt: true, glare: 0.5 });
+    expect(card).not.toHaveAttribute("data-offscreen");
+    showCard(0);
+    expect(card).toHaveAttribute("data-offscreen");
+  });
+
+  it("the shine is a slow CSS drift: about 6 seconds a pass, transform only, paused off screen, removed under reduced motion", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const shine = /@keyframes card-shine \{([\s\S]*?)\n\}/.exec(css)![1];
+    expect(shine.replace(/transform: [^;]*;/g, "").replace(/[\s{}]|from|to/g, "")).toBe("");
+    const util = /@utility campaign-card \{([\s\S]*?)\n\}\n/.exec(css)![1];
+    expect(util).toContain("animation: card-shine 6s linear infinite");
+    expect(util).toMatch(/&\[data-offscreen\] \.reflective-card__body::before \{\s*animation-play-state: paused;/);
+    expect(util).toMatch(/prefers-reduced-motion: reduce[\s\S]*?display: none/);
+    expect(util).not.toMatch(/#[0-9a-f]{3,6}\b/i); // no new colours: the band is the grey token, faint
   });
 
   it("is still under reduced motion: no tilt, no glare, no intro", () => {

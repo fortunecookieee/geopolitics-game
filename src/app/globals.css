@@ -478,11 +478,42 @@ html[data-page-hidden] *::after {
   }
 }
 
-/* The metal campaign card (DESIGN.md 9.9): no rounded corners; the cut-lg shape instead. */
+/* The metal campaign card (DESIGN.md 9.9): no rounded corners (the cut-lg shape instead), and a slow shine that drifts
+   across it, about 6 seconds a pass. One soft grey band moved with transform only (cheap, no WebGL). It sits under the
+   card's text (z-index 1, before the content in paint order), pauses off screen and when the tab is hidden, and is
+   removed under reduced motion. */
+@keyframes card-shine {
+  from {
+    transform: translateX(-160%) skewX(-12deg);
+  }
+  to {
+    transform: translateX(260%) skewX(-12deg);
+  }
+}
 @utility campaign-card {
   & .reflective-card__body {
     border-radius: 0;
     clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  }
+  & .reflective-card__body::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    width: 45%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--grey) 14%, transparent) 50%, transparent);
+    animation: card-shine 6s linear infinite;
+  }
+  &[data-offscreen] .reflective-card__body::before {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & .reflective-card__body::before {
+      display: none;
+    }
   }
 }
 
