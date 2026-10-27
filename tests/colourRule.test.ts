@@ -61,10 +61,13 @@ describe("the four-colour rule", () => {
     expect(tokens["owner-4"]).toBe("#19affe");
   });
 
-  it("the surfaces and every grey are neutral: at most 3 levels of green tint", () => {
-    for (const name of [...SURFACES, "text", "muted", "faint", "grey", "line", "line-strong", "control-border"]) {
+  it("the surfaces and every grey are neutral (at most 3 levels of tint); only the warm text colour is allowed 6", () => {
+    for (const name of [...SURFACES, "muted", "faint", "grey", "line", "line-strong", "control-border"]) {
       expect(spread(token(name)), `--${name} ${token(name)}`).toBeLessThanOrEqual(3);
     }
+    // The one deliberate exception (owner, 2026-10-27): the text colour is a warm off-white, a little warmer than the greys.
+    expect(token("text")).toBe("#d6d6d0");
+    expect(spread(token("text"))).toBeLessThanOrEqual(6);
   });
 
   it("the grey token exists, and the focus ring, text selection and ring mapping all use it", () => {
@@ -124,14 +127,14 @@ describe("no extra accent colours (owner decision 2026-10-27)", () => {
     expect(green / coloured).toBeLessThanOrEqual(0.36);
   });
 
-  it("on the landing page amber is the voice (headings, tags, labels), never a button or a panel", () => {
+  it("on the landing page amber is the small voice (eyebrow, tags, labels), never a button, panel or title", () => {
     const landing = [...files.filter(({ f }) => zone(f)), { f: "src/app/page.tsx", text: readFileSync("src/app/page.tsx", "utf8") }];
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     const text = landing.map(({ text }) => strip(text)).join("\n");
     expect(text).not.toMatch(/variant="attack"/); // no orange button
     expect(text).not.toMatch(/\[--cut-fill:var\(--orange\)\]|\bbg-orange\b/); // no orange panel or fill
-    expect((text.match(/glow-orange/g) ?? []).length).toBeGreaterThanOrEqual(3); // hero title, campaign title, section title
-    expect((text.match(/\btext-orange\b/g) ?? []).length).toBeGreaterThanOrEqual(5); // eyebrow, labels, step titles, tag
+    expect(text).not.toMatch(/glow-orange/); // the titles are the warm off-white (owner, 2026-10-27), with green highlighted words
+    expect((text.match(/\btext-orange\b/g) ?? []).length).toBeGreaterThanOrEqual(4); // eyebrow, the three briefing labels, the campaign tag
     expect(strip(readFileSync("src/components/landing/HowItWorks.tsx", "utf8"))).toContain('const TAG = "[--tag:var(--orange)] tag-glow"');
   });
 

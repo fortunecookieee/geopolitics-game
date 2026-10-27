@@ -20,7 +20,7 @@ export function StartBlock() {
             <span className="cut-sm t-micro inline-block px-2 py-0.5 uppercase tracking-[0.08em] text-orange [--cut-border:var(--orange)] [--cut-fill:var(--bg)]">
               Mission 01 · Campaign · Open
             </span>
-            <h2 id="start-title" className="t-h1 glow-orange mt-4 text-balance break-words">
+            <h2 id="start-title" className="t-h1 glow-title mt-4 text-balance break-words text-text">
               Start a campaign
             </h2>
             <p className="mt-3 max-w-xl text-lg text-text">

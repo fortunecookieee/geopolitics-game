@@ -9,8 +9,8 @@ import { TerminalChoice } from "@/components/hud/TerminalChoice";
 /**
  * Landing hero (DESIGN.md 9.7): the page's Dither background (BackgroundDither, fixed behind the whole page) shows through.
  * There is no hero vignette any more (it made a visible seam where the hero ended). The text sits on a dark plate (97%
- * --surface-1) so contrast never depends on the background. Amber for the eyebrow, the title and the labels (the owner's
- * 03 terminal reference), near-white body copy, one green highlighted word, one boxed green `>` choice (the header
+ * --surface-1) so contrast never depends on the background. Amber for the eyebrow and the labels (the owner's 03 terminal
+ * reference); the title and body copy in the warm off-white, with one green highlighted word, one boxed green `>` choice (the header
  * already has the account links), a blinking cursor.
  */
 export function LandingHero() {
@@ -23,7 +23,7 @@ export function LandingHero() {
       <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-12 md:grid-cols-[1.5fr_1fr] md:px-6 md:py-20 lg:px-8">
         <div className="cut-lg p-6 [--cut-fill:color-mix(in_srgb,var(--surface-1)_97%,transparent)] md:p-10">
           <p className="t-h3 mb-4 text-orange">GeoDominion · world conquest</p>
-          <h1 id="hero-title" className="t-display glow-orange text-balance break-words">
+          <h1 id="hero-title" className="t-display glow-title text-balance break-words text-text">
             Ten nations. One <span className="hl-phosphor">world.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg text-text">

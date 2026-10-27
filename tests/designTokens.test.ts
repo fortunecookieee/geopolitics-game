@@ -50,6 +50,16 @@ describe("owner colours", () => {
 });
 
 describe("colour tokens (DESIGN.md section 2)", () => {
+  it("the warm off-white text keeps 7:1 on black and 4.5:1 on every surface and on the plates behind landing text", () => {
+    expect(contrast(token("text"), token("bg"))).toBeGreaterThanOrEqual(7);
+    for (const bg of SURFACES) expect(contrast(token("text"), token(bg)), bg).toBeGreaterThanOrEqual(7);
+    const mix = (fg: string, back: string, a: number) =>
+      "#" + [1, 3, 5].map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * a + parseInt(back.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, "0")).join("");
+    const brightestBackground = mix(token("dither-wave"), token("bg"), 0.9);
+    expect(contrast(token("text"), mix(token("surface-1"), brightestBackground, 0.97))).toBeGreaterThanOrEqual(7); // the 97% plates
+    expect(contrast(token("text"), mix(token("surface-1"), "#ffffff", 0.98))).toBeGreaterThanOrEqual(7); // the metal card's plate over white
+  });
+
   it("text colours pass AA (4.5:1) on every surface", () => {
     for (const fg of ["text", "muted", "grey", "phosphor"]) {
       for (const bg of SURFACES) expect(contrast(token(fg), token(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);

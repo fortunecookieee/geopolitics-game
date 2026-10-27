@@ -74,7 +74,7 @@ describe("the metal campaign card is the Start a campaign block", () => {
     renderBlock(false);
     const block = readFileSync("src/components/landing/StartBlock.tsx", "utf8");
     expect(block).not.toMatch(/--cut-fill:var\(--orange\)|fill-block|variant="attack"/); // no orange panel, no orange button
-    expect(screen.getByRole("heading", { name: /start a campaign/i }).className).toContain("glow-orange"); // an amber heading
+    expect(screen.getByRole("heading", { name: /start a campaign/i }).className).toContain("text-text"); // the warm off-white title
     expect(screen.getByRole("heading", { name: /start a campaign/i })).toBeInTheDocument();
     expect(screen.getByText(/mission 01 · campaign · open/i)).toBeInTheDocument();
     expect(screen.getByText(/10 nations · 1 winner/i)).toBeInTheDocument();
