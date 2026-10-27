@@ -4,12 +4,12 @@ The single source of truth for how GeoDominion looks. Phase 8 follows it. If som
 
 ## 1. Direction
 
-**Dark chrome war room.** A late-90s/Y2K strategy console: near-black panels, icy-blue and silver text, with orange and lime used as glow accents. Everything is **cut-corner**, **flat with glow only** (no gloss, bevels or chrome gradients, with one exception: the single chrome accent in section 9.7), and speaks in **terminal-dry** copy.
+**Dark chrome war room.** A late-90s/Y2K strategy console: near-black panels, icy-blue and silver text, with orange and lime used as glow accents. Everything is **cut-corner**, **flat with glow only** on every game screen (no gloss, bevels, chrome gradients or blur). The one exception is the **Y2K gloss zone** in section 9.7: landing, sign-in and victory/defeat screens only, and speaks in **terminal-dry** copy.
 
 References (in `docs/design/`) are **mood only**: the green HUD console, the pink "CONNECTING" frame, the orange terminal screens, and the Y2K Futurism palette sheet. Do not copy logos, brand names, text or layouts from them.
 
 Three rules above all:
-1. One look everywhere. No rounded shapes, no gloss (except 9.7), no purple-blue gradients, no generic glass cards.
+1. One look everywhere. No rounded shapes (only the chrome blobs are round), no gloss or frosted glass outside the Y2K gloss zone (9.7), no purple-blue gradients, no generic glass cards. Game screens stay dark, flat and readable.
 2. Information first. The board, soldier counts, dice and event log must always be readable.
 3. Colour never carries meaning alone (see section 4).
 
@@ -191,7 +191,7 @@ These are what make the app look like *this* game and not a dark template. Mood 
 
 "Pause when hidden" means: a small client hook sets `data-page-hidden` on `<html>` on `visibilitychange`, and every CSS animation below uses `animation-play-state: paused` under that attribute.
 
-**Where they go.** The landing page uses all nine. The rest of the app uses 9.1, 9.2, 9.4, 9.5, 9.6 and 9.8 in small doses. 9.3 is for titles, 9.7 and 9.9 are landing/victory only.
+**Where they go.** Game screens use 9.1, 9.2, 9.4, 9.5, 9.6 and 9.8 in small doses, and 9.3 for titles. The Y2K gloss zone (9.7: landing, sign-in, victory/defeat) uses 9.2, 9.3, 9.4, 9.8 and 9.9 plus its own gloss; scanlines (9.1), the blinking cursor (9.6) and terminal choices (9.5) are **not used in the gloss zone** (they made the landing look like a hacker console, owner feedback 2026-10-27). **Reference for the zone:** `docs/design/04-y2k-palette.jpeg` (mood only).
 
 ### 9.1 Scanline overlay
 - A `::after` layer on `.hud-panel` and the site header only (never the whole page, the board, inputs or the log text area).
@@ -225,17 +225,39 @@ These are what make the app look like *this* game and not a dark template. Mood 
 - `steps(1)` blink, 1.06s cycle. **Static and visible under reduced motion.** Paused when hidden. `aria-hidden`, never read out.
 - At most one blinking cursor on screen at a time.
 
-### 9.7 Y2K chrome accent (the one exception to "no gloss")
-- **One** glossy chrome/silver object, **landing and victory screens only**: either the logo mark or a single metallic orb (never both, never on any other screen, never repeated).
-- Built from `--silver`/greys only (a radial highlight, a darker rim and a thin lower reflection): **no blue-purple, no rainbow**. Pure CSS or one inline SVG, about 96px on mobile and up to 160px on desktop, `aria-hidden`, decorative, static (no spin).
-- It sits clear of text, so no text contrast depends on it. An architecture/design-rules test fails if any file other than the landing and victory components uses the chrome class.
+### 9.7 Y2K gloss zone (landing, sign-in, victory/defeat only)
+**Where:** the landing page, `/login`, `/signup`, and the victory/defeat screens. **Never** on the board, controls, event log, forms inside a game, My games, or New game (those stay dark, flat and readable). A design-rules test fails if any `y2k-*` class or the chrome components appear outside those screens.
+
+**Mood (from reference 04):** cool-toned icy blue, silver, glossy white, black; chrome blobs; translucent glass; sleek wide lettering; orange and lime only as small bright accents. The base stays the dark page `--bg` (lit with icy radial glows), not a white page, so text contrast is never at risk.
+
+**Zone tokens** (add to `:root`, used only by `y2k-*` classes; contrast checked in the token test):
+
+| Token | Value | Use |
+|---|---|---|
+| `--y2k-white` | `#F2F9FF` | glossy highlights, top of chrome gradients |
+| `--y2k-ice` | `#BFE4FF` | chrome mid-tone, glass edge light |
+| `--y2k-silver` | `#DCE3EC` | chrome light-silver |
+| `--y2k-steel` | `#8FA3BA` | chrome shadow band, glass edge dark |
+| `--y2k-glass` | `rgb(20 27 38 / 0.55)` | frosted panel fill (dark-tinted so text stays AA) |
+
+**Chrome blob cluster (hero).** One large cluster of 3 to 5 merged chrome blobs/orbs, 280px wide on mobile up to about 520px on desktop, built in inline SVG or CSS (radial and linear gradients using only the tokens above plus `--ice`/`--silver`; specular highlight ellipses, a dark steel band, a rim light, a soft reflection underneath). **No WebGL, no images.** `aria-hidden`, decorative, never behind text. Optional slow float (8s, 6px) with the motion rules: pauses when hidden, removed under reduced motion. Small satellite orbs (24 to 48px) may sit around it. No other chrome object on the page (no small orb in a panel).
+
+**Frosted glass panels.** `.y2k-glass`: `--y2k-glass` fill, `backdrop-filter: blur(14px) saturate(1.2)` (with a solid `--surface-1` fallback under `@supports not (backdrop-filter: blur(1px))`), a 1px icy edge (`--y2k-white` at 35% on top and left fading to `--y2k-steel` at 25%), an inner top sheen (white at 8% to 0 over the top 40%), and the **cut-md corners and HUD label tag (9.2) are kept**. Blur is allowed only here, at most 16px, and never behind body text longer than a paragraph.
+
+**Chrome title.** The `display` title uses a vertical gradient clipped to the text (`--y2k-white` to `--ice` to `--y2k-silver` to `--y2k-steel`, in that order), Michroma uppercase, keeping **one word in solid lime or orange** with its glow. Fallback colour `--silver` if `background-clip: text` is missing. Every gradient stop must pass 4.5:1 on `--bg` (tested); a soft ice text-shadow replaces the old hacker glow.
+
+**Glossy buttons.** `.y2k-button` (primary actions only: hero "Log in", "Sign up", form submits on sign-in screens): vertical `--y2k-white` to `--ice` to `--y2k-steel`-tinted fill, a white sheen band over the top 45%, 1px `--y2k-white` top edge, soft ice glow on hover, text `--on-fill` (AA tested). Focus ring unchanged (2px `--ice`, offset 2px). Min height 44px, `cut-sm`. On the orange block the button stays dark with light text (9.9).
+
+**Backdrop.** The Gradient ASCII backdrop in this zone is **quiet and ice-blue**: colours only icy blues and silver (no lime), `characters` limited to punctuation (`. : · + -`, no digits or letters), `density` about 0.25, `glyphOpacity` about 0.12, `gradientOpacity` about 0.2 so it reads as a faint glow with sparse marks. Landing and victory only (sign-in has no ASCII, just the icy radial glow). Pause when hidden, one still frame under reduced motion, flat fallback without WebGL2.
+
+**Accessibility.** Text on glass uses `--text` or `--muted` (4.5:1 on the glass fill composited over the brightest part of the backdrop, tested with the fill at its lightest). Glass edges and button borders 3:1. Everything works at 360px, no horizontal scroll, and without `backdrop-filter`.
 
 ### 9.8 Topography contour texture (decided: contour lines, not a grid)
 - A fixed `body::before` behind everything: one tiled inline SVG of contour lines, 1px strokes in `--line` at about 3% to 6% visible. No grid.
 - Low contrast: panels have solid fills, and body text on `--bg` plus the texture stays AA. No animation, no parallax, `pointer-events: none`, `z-index: -1`.
 - **Hidden on the landing hero** (the Gradient ASCII backdrop replaces it there), so the two never stack.
 
-### 9.9 Bold colour blocks (landing page only)
+### 9.9 Bold colour blocks (landing page only, kept)
 - At least one **large solid block** of `--orange` or `--lime`: a full-width banner strip, a big call-to-action panel, or a section background. The "Start a campaign" action lives on it. Everything else in the app keeps accents small.
 - Text on the block uses `--on-fill` (`#05080C`): about 8:1 on orange and 15:1 on lime, both above AA; large text still uses the same colour. Buttons placed on the block use an `--on-fill` fill with `--lime`/`--orange` label, or a bordered `--on-fill` outline, so they never become orange-on-orange. The block is `cut-lg`, with a visible focus ring in `--on-fill` + `--ice` offset so focus still shows 3:1.
 - The block stays inside the page gutters at 360px (single column, button full width, text wraps), no horizontal scroll. A token test checks `--on-fill` against both fills.
@@ -244,4 +266,4 @@ These are what make the app look like *this* game and not a dark template. Mood 
 - Reduced motion: scanlines off, cursor static, progress bar fixed, nothing animated.
 - Pause when hidden: cursor, progress stepping, Gradient ASCII.
 - No new colours: only tokens in section 2.
-- Design-rules test additions: no `border-radius`, chrome class only on landing/victory, one cursor, scanline class only on panel and header.
+- Design-rules test additions: no `border-radius` (blobs are SVG, not CSS radius), `y2k-*` classes and chrome components only on landing, sign-in and victory, scanline class only on panel and header (and never inside the gloss zone), no cursor on the landing page.

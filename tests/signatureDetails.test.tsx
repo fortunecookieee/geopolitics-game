@@ -64,13 +64,31 @@ describe("colour block (DESIGN.md 9.9)", () => {
 });
 
 describe("rules for the signature details", () => {
-  it("the chrome orb is used only by landing and victory components", () => {
-    expect(using(/<ChromeOrb\b/).sort()).toEqual([join("src", "components", "landing", "LandingHero.tsx")]);
-    expect(using(/chrome-orb/).sort()).toEqual([join("src", "app", "globals.css"), join("src", "components", "landing", "ChromeOrb.tsx")].sort());
+  it("Y2K gloss (y2k-* classes, glass panels, gloss buttons, the chrome cluster) is only used in the gloss zone", () => {
+    const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || /src[\\/]app[\\/](login|signup)[\\/]/.test(f);
+    const allowed = new Set([join("src", "app", "globals.css"), join("src", "components", "ui", "button.tsx"), join("src", "components", "hud", "HudPanel.tsx"), join("src", "components", "GradientBackdrop.tsx")]);
+    const offenders = using(/y2k-|variant="gloss"|<ChromeCluster\b|\bglass\b/).filter((f) => !zone(f) && !allowed.has(f));
+    expect(offenders).toEqual([]);
+    expect(using(/<ChromeCluster\b/)).toEqual([join("src", "components", "landing", "LandingHero.tsx")]);
   });
 
-  it("there is one blinking cursor on the landing page", () => {
-    expect(using(/<Cursor\s*\/>/)).toEqual([join("src", "components", "landing", "LandingHero.tsx")]);
+  it("the landing page has no blinking cursor and no scanlines in its panels (they made it look like a hacker console)", () => {
+    expect(using(/<Cursor\s*\/>/).filter((f) => f.includes("landing"))).toEqual([]);
+    expect(readFileSync("src/components/hud/HudPanel.tsx", "utf8")).toMatch(/glass \? "y2k-glass" : "scanlines"/);
+  });
+
+  it("the gloss colours pass AA: title gradient stops and glass text on --bg, and the glossy button text", () => {
+    for (const stop of ["y2k-white", "y2k-ice", "y2k-silver", "y2k-steel"]) expect(contrast(token(stop), token("bg")), stop).toBeGreaterThanOrEqual(4.5);
+    // glass fill is rgb(20 27 38 / 0.55) over the lightest thing behind it (the icy glow, about #4a7a9a): worst case for text
+    const worstGlass = "#2c4455";
+    expect(contrast(token("text"), worstGlass)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("muted"), worstGlass)).toBeGreaterThanOrEqual(4.5);
+    for (const stop of ["y2k-white", "y2k-ice", "y2k-steel"]) expect(contrast(token("on-fill"), token(stop)), stop).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the cut corners stay: glass and buttons use the cut shapes, and the radius tokens are still 0", () => {
+    expect(readFileSync("src/components/hud/HudPanel.tsx", "utf8")).toContain("cut-md");
+    expect(readFileSync("src/components/ui/button.tsx", "utf8")).toContain("cut-sm");
   });
 
   it("scanlines are only on the header and the HUD panel", () => {

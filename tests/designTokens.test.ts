@@ -59,8 +59,8 @@ describe("colour tokens (DESIGN.md section 2)", () => {
     expect(contrast(token("faint"), token("surface-2"))).toBeLessThan(4.5);
   });
 
-  it("the Gradient ASCII backdrop colours are the ice, silver and lime tokens", () => {
-    expect([...BACKDROP_COLORS]).toEqual([token("ice"), token("silver"), token("lime")]);
+  it("the Gradient ASCII backdrop colours are the ice, y2k-ice and y2k-silver tokens", () => {
+    expect([...BACKDROP_COLORS]).toEqual([token("ice"), token("y2k-ice"), token("y2k-silver")]);
   });
 
   it("nothing rounded: every radius token is 0", () => {

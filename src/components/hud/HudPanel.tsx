@@ -10,11 +10,14 @@ export function HudPanel({
   status,
   children,
   className,
+  glass,
 }: {
   label: string;
   status?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Y2K frosted glass instead of the flat scanlined panel. Gloss zone only (DESIGN.md 9.7). */
+  glass?: boolean;
 }) {
   const id = useId();
   return (
@@ -25,7 +28,7 @@ export function HudPanel({
       >
         {label}
       </span>
-      <div className="hud-panel cut-md scanlines h-full p-4 pt-6 md:p-6 md:pt-7">
+      <div className={cn("hud-panel cut-md h-full p-4 pt-6 md:p-6 md:pt-7", glass ? "y2k-glass" : "scanlines")}>
         {(["tl", "tr", "bl", "br"] as const).map((c) => (
           <span key={c} aria-hidden="true" data-corner={c} className="hud-tick" />
         ))}

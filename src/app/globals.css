@@ -82,6 +82,13 @@
   --control-border: #73869f; /* inputs and buttons: 3:1 on every surface */
   --on-fill: #05080c; /* text on any solid accent fill */
 
+  /* Y2K gloss zone only (DESIGN.md 9.7): landing, sign-in, victory/defeat. Never on game screens. */
+  --y2k-white: #f2f9ff;
+  --y2k-ice: #bfe4ff;
+  --y2k-silver: #dce3ec;
+  --y2k-steel: #8fa3ba;
+  --y2k-glass: rgb(20 27 38 / 0.55);
+
   /* Ten owner colours: slot 1 is the human. See also src/lib/ownerColors.ts. */
   --owner-1: #b6f23a;
   --owner-2: #5cc8ff;
@@ -394,10 +401,44 @@ html[data-page-hidden] *::after {
   animation-delay: calc(var(--i) * 0.12s);
 }
 
-/* 9.7 The one chrome accent (landing and victory screens only; a test enforces it). */
-@utility chrome-orb {
-  display: block;
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--silver) 25%, transparent));
+/* 9.7 Y2K gloss zone (landing, sign-in, victory/defeat only; a test enforces it). */
+@utility y2k-glass {
+  /* Frosted panel: dark-tinted glass (text stays AA), icy edge, top sheen. Keeps the cut corners. */
+  --cut-fill: linear-gradient(to bottom, rgb(242 249 255 / 0.09), transparent 42%), var(--y2k-glass);
+  --cut-border: linear-gradient(135deg, rgb(242 249 255 / 0.6), rgb(143 163 186 / 0.25) 55%, rgb(242 249 255 / 0.2));
+  backdrop-filter: blur(14px) saturate(1.2);
+  @supports not (backdrop-filter: blur(1px)) {
+    --cut-fill: var(--surface-1);
+  }
+}
+@utility y2k-title {
+  /* Chrome gradient clipped to the letters. A lime or orange <span> inside keeps its own solid colour. */
+  color: var(--silver);
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    background: linear-gradient(to bottom, var(--y2k-white) 0%, var(--y2k-ice) 38%, var(--y2k-silver) 62%, var(--y2k-steel) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--ice) 35%, transparent));
+}
+@utility y2k-button {
+  /* Glossy: white-to-steel body, a hard-edged light band over the top half, white top edge. */
+  --cut-fill: linear-gradient(to bottom, rgb(255 255 255 / 0.6) 0 48%, transparent 48%),
+    linear-gradient(to bottom, var(--y2k-white), var(--y2k-ice) 55%, var(--y2k-steel));
+  --cut-border: var(--y2k-white);
+  color: var(--on-fill);
+}
+@keyframes y2k-float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@utility y2k-float {
+  animation: y2k-float 8s ease-in-out infinite;
+}
+@utility y2k-chrome-glow {
+  filter: drop-shadow(0 0 30px color-mix(in srgb, var(--ice) 30%, transparent));
 }
 
 /* On a solid orange or lime block the focus ring is dark (ice on orange fails 3:1). */

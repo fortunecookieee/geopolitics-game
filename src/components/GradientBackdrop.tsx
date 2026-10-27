@@ -14,9 +14,12 @@ import GradientASCII from "@/components/GradientASCII";
  * `--bg` colour behind it (static fallback).
  *
  * Colours are passed as hex because the component draws on a canvas and cannot read CSS variables. They are the
- * DESIGN.md `--ice`, `--silver` and `--lime` values (a test keeps them equal), at low opacity so text on top passes AA.
+ * DESIGN.md `--ice`, `--y2k-ice` and `--y2k-silver` values (a test keeps them equal): a quiet icy blue, no lime, at low
+ * opacity and density so text on top passes AA.
  */
-export const BACKDROP_COLORS = ["#8fd3ff", "#c7d0db", "#b6f23a"] as const;
+export const BACKDROP_COLORS = ["#8fd3ff", "#bfe4ff", "#dce3ec"] as const;
+/** Punctuation only, no digits or letters (DESIGN.md 9.7). */
+const QUIET_CHARACTERS = " .:-+";
 
 const QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -63,8 +66,10 @@ export function GradientBackdrop({ className }: { className?: string }) {
         <GradientASCII
           key={reduced ? "still" : "animated"}
           colors={[...BACKDROP_COLORS]}
-          gradientOpacity={0.16}
-          glyphOpacity={0.26}
+          characters={QUIET_CHARACTERS}
+          density={0.25}
+          gradientOpacity={0.2}
+          glyphOpacity={0.12}
           mouseInteraction={false}
           clickEffect="none"
           intro={!reduced}

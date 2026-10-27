@@ -19,6 +19,8 @@ const buttonVariants = cva(
         danger: "[--cut-fill:transparent] [--cut-border:var(--danger)] text-danger",
         ghost: "[--cut-fill:transparent] [--cut-border:transparent] text-ice",
         /* For use on a solid orange or lime block (DESIGN.md 9.9): dark fill, light text. */
+        /* Y2K gloss zone only (DESIGN.md 9.7): landing, sign-in, victory/defeat. */
+        gloss: "y2k-button",
         dark: "[--cut-fill:var(--on-fill)] [--cut-border:var(--on-fill)] text-text",
       },
       size: {
@@ -43,6 +45,7 @@ const hostGlow: Record<Variant, string> = {
   secondary: "[--glow:var(--silver)]",
   danger: "[--glow:var(--danger)]",
   ghost: "[--glow:var(--ice)]",
+  gloss: "[--glow:var(--y2k-ice)]",
   dark: "[--glow:var(--on-fill)]",
 }
 
