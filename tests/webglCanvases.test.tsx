@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RadarScope } from "@/components/landing/RadarScope";
-import { DitherBackdrop } from "@/components/DitherBackdrop";
+import { BackgroundDither } from "@/components/BackgroundDither";
 import { resetWebGL2CheckForTests } from "@/components/webgl";
 
 // The canvases draw with WebGL; here they are stand-ins that record how they were mounted and told to pause.
@@ -35,6 +35,8 @@ vi.mock("@/components/Dither", async () => {
 });
 
 let reduced = false;
+let narrow = false;
+let fine = true;
 const mq = new Set<() => void>();
 type Io = { cb: IntersectionObserverCallback; el: Element };
 let observers: Io[] = [];
@@ -42,6 +44,8 @@ let observers: Io[] = [];
 beforeEach(() => {
   resetWebGL2CheckForTests();
   reduced = false;
+  narrow = false;
+  fine = true;
   seen.radar = [];
   seen.dither = [];
   seen.ditherMounts = 0;
@@ -49,7 +53,7 @@ beforeEach(() => {
   observers = [];
   mq.clear();
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: reduced && query.includes("reduce"),
+    matches: (reduced && query.includes("reduce")) || (narrow && query.includes("max-width")) || (fine && query.includes("pointer: fine")),
     addEventListener: (_: string, fn: () => void) => mq.add(fn),
     removeEventListener: (_: string, fn: () => void) => mq.delete(fn),
   }));
@@ -86,12 +90,12 @@ describe("one WebGL canvas animates at a time", () => {
   it("the radar sweeps whenever any part of it is on screen, and the hero pauses meanwhile", () => {
     render(
       <>
-        <DitherBackdrop />
+        <BackgroundDither />
         <RadarScope />
       </>,
     );
     // at the top: only the hero is on screen
-    show("dither-backdrop", 1280, 700);
+    show("background-dither", 1280, 700);
     show("radar-scope", 0, 0);
     expect(last(seen.dither).disableAnimation).toBe(false);
     expect(last(seen.radar).paused).toBe(true);
@@ -105,11 +109,11 @@ describe("one WebGL canvas animates at a time", () => {
   it("the hero resumes when the radar leaves the screen", () => {
     render(
       <>
-        <DitherBackdrop />
+        <BackgroundDither />
         <RadarScope />
       </>,
     );
-    show("dither-backdrop", 1280, 100);
+    show("background-dither", 1280, 100);
     show("radar-scope", 560, 560);
     expect(last(seen.dither).disableAnimation).toBe(true);
     show("radar-scope", 0, 0);
@@ -128,12 +132,12 @@ describe("one WebGL canvas animates at a time", () => {
   it("the radar does not stay paused because of a stale earlier reading (the old bug)", () => {
     render(
       <>
-        <DitherBackdrop />
+        <BackgroundDither />
         <RadarScope />
       </>,
     );
     // the hero last reported a large area and has not reported since; the radar is now on screen
-    show("dither-backdrop", 1280, 300);
+    show("background-dither", 1280, 300);
     show("radar-scope", 560, 140);
     expect(last(seen.radar).paused).toBe(false);
   });
@@ -141,12 +145,12 @@ describe("one WebGL canvas animates at a time", () => {
   it("never has both canvases unpaused at once", () => {
     render(
       <>
-        <DitherBackdrop />
+        <BackgroundDither />
         <RadarScope />
       </>,
     );
     for (const [a, b] of [[1000, 0], [0, 400], [900, 900], [10, 20], [0, 0]] as const) {
-      show("dither-backdrop", a, 1);
+      show("background-dither", a, 1);
       show("radar-scope", b, 1);
       expect(Number(last(seen.dither).disableAnimation === false) + Number(last(seen.radar).paused === false)).toBeLessThanOrEqual(1);
     }
@@ -156,7 +160,7 @@ describe("one WebGL canvas animates at a time", () => {
     reduced = true;
     render(
       <>
-        <DitherBackdrop />
+        <BackgroundDither />
         <RadarScope />
       </>,
     );
@@ -168,11 +172,11 @@ describe("one WebGL canvas animates at a time", () => {
 ;
 });
 
-describe("Dither backdrop (the owner's component, phosphor waves on the page black)", () => {
-  it("uses the owner's usage-example props, with our two colours", () => {
-    render(<DitherBackdrop />);
+describe("the full-page Dither background", () => {
+  it("uses the owner's props with our colours: --dither-wave on the page black", () => {
+    render(<BackgroundDither />);
     expect(last(seen.dither)).toMatchObject({
-      waveColor: "#8fb655",
+      waveColor: "#9cae86",
       backgroundColor: "#070707",
       ditherMode: "bayer",
       colorNum: 4,
@@ -182,40 +186,64 @@ describe("Dither backdrop (the owner's component, phosphor waves on the page bla
       waveAmplitude: 0.3,
       mouseEffect: "erase",
       mouseRadius: 0.3,
+      scale: 0.75,
+      enableMouseInteraction: true,
+      dpr: 1.5,
+      maxFps: undefined,
     });
   });
 
-  it("is a decoration on the dark page, with no pointer events", () => {
-    render(<DitherBackdrop />);
-    const el = screen.getByTestId("dither-backdrop");
+  it("is one fixed, viewport-sized layer behind everything, hidden from screen readers, that never captures the pointer", () => {
+    render(<BackgroundDither />);
+    const el = screen.getByTestId("background-dither");
     expect(el).toHaveAttribute("aria-hidden", "true");
-    expect(el.className).toContain("bg-bg");
-    expect(el.className).toContain("pointer-events-none");
+    for (const c of ["fixed", "inset-0", "-z-20", "pointer-events-none"]) expect(el.className.split(" ")).toContain(c);
+    expect(readFileSync("src/components/Dither.tsx", "utf8")).toMatch(/window\.addEventListener\('pointermove'/); // erase listens on window
   });
 
-  it("draws one still frame under reduced motion, and re-mounts when the setting changes while the page is open", () => {
-    render(<DitherBackdrop />);
-    expect(screen.getByTestId("dither-backdrop")).toHaveAttribute("data-motion", "animated");
+  it("phones: pixel size 3, pixel ratio 1, at most 30 frames a second, and no erase effect on touch", () => {
+    narrow = true;
+    fine = false;
+    render(<BackgroundDither />);
+    expect(last(seen.dither)).toMatchObject({ pixelSize: 3, dpr: 1, maxFps: 30, enableMouseInteraction: false });
+  });
+
+  it("reduced motion: one still frame (re-mounted when the setting changes), no intro and no mouse effect", () => {
+    render(<BackgroundDither />);
     expect(seen.ditherMounts).toBe(1);
     act(() => {
       reduced = true;
       mq.forEach((fn) => fn());
     });
-    expect(screen.getByTestId("dither-backdrop")).toHaveAttribute("data-motion", "still");
+    expect(screen.getByTestId("background-dither")).toHaveAttribute("data-motion", "still");
     expect(seen.ditherMounts).toBe(2);
-    expect(last(seen.dither).intro).toBe(false);
-    expect(last(seen.dither).disableAnimation).toBe(false);
+    expect(last(seen.dither)).toMatchObject({ intro: false, enableMouseInteraction: false, disableAnimation: false });
   });
 
-  it("draws nothing (the dark page shows) without WebGL2", () => {
+  it("shows the static CSS dither when WebGL2 cannot be created", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    render(<DitherBackdrop />);
+    render(<BackgroundDither />);
     expect(screen.queryByTestId("dither")).not.toBeInTheDocument();
+    expect(screen.getByTestId("background-dither-fallback").className).toContain("bg-dither-fallback");
   });
 
-  it("caps the pixel ratio at 1.5 on a phone-width screen only", () => {
-    render(<DitherBackdrop />);
-    expect(last(seen.dither).dpr).toBeUndefined();
+  it("switches to the static CSS dither when the canvas reports a failure (shader or lost context)", () => {
+    render(<BackgroundDither />);
+    expect(screen.getByTestId("dither")).toBeInTheDocument();
+    act(() => (last(seen.dither).onFailure as (r: string) => void)("lost"));
+    expect(screen.queryByTestId("dither")).not.toBeInTheDocument();
+    expect(screen.getByTestId("background-dither-fallback")).toBeInTheDocument();
+  });
+
+  it("the static fallback is a 4x4 Bayer tile of 2px pixels in --dither-wave, pixelated, at --bg-strength", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const util = /@utility bg-dither-fallback \{([\s\S]*?)\n\}/.exec(css)![1];
+    const svg = decodeURIComponent(/url\("data:image\/svg\+xml,([^"]*)"\)/.exec(util)![1]);
+    expect(svg).toContain("width='8' height='8'");
+    expect(svg).toContain("fill='#9cae86'");
+    expect(util).toContain("image-rendering: pixelated");
+    expect(util).toContain("opacity: var(--bg-strength)");
+    expect(util).not.toMatch(/animation|mix-blend-mode|backdrop-filter/);
   });
 });
 

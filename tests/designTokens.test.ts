@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OWNER_COLORS, ownerColor } from "@/lib/ownerColors";
-import { DITHER_BACKGROUND, DITHER_WAVE } from "@/components/DitherBackdrop";
+import { DITHER_BACKGROUND, DITHER_WAVE } from "@/components/BackgroundDither";
 import { RADAR_COLOR } from "@/components/landing/RadarScope";
 import { colourDistance, contrast } from "./helpers/contrast";
 
@@ -23,7 +23,7 @@ describe("owner colours", () => {
   });
 
   it("are at least 10 apart from each other and from every interface colour (DESIGN.md section 2)", () => {
-    const interfaceColours = ["phosphor", "orange", "danger", "text", "grey", "muted", "control-border"].map((n) => [n, token(n)] as const);
+    const interfaceColours = ["phosphor", "orange", "danger", "text", "grey", "muted", "control-border", "dither-wave"].map((n) => [n, token(n)] as const);
     for (let i = 0; i < OWNER_COLORS.length; i++) {
       for (let j = i + 1; j < OWNER_COLORS.length; j++) {
         expect(colourDistance(OWNER_COLORS[i], OWNER_COLORS[j]), `${OWNER_COLORS[i]} vs ${OWNER_COLORS[j]}`).toBeGreaterThanOrEqual(10);
@@ -87,11 +87,11 @@ describe("colour tokens (DESIGN.md section 2)", () => {
     for (const bg of SURFACES) expect(contrast(token("line-strong"), token(bg)), bg).toBeGreaterThanOrEqual(3);
   });
 
-  it("the Dither waves are the owner's olive #8fb655 on --bg, with no bright phosphor or orange in the background", () => {
-    expect(DITHER_WAVE).toBe("#8fb655");
+  it("the background Dither waves are --dither-wave on --bg (the owner's olive nudged toward grey), never bright phosphor or orange", () => {
+    expect(token("dither-wave")).toBe("#9cae86");
+    expect(DITHER_WAVE).toBe(token("dither-wave"));
     expect(DITHER_BACKGROUND).toBe(token("bg"));
     for (const name of ["phosphor", "orange", "gold", "danger"]) expect(DITHER_WAVE).not.toBe(token(name));
-    expect(readFileSync("DESIGN.md", "utf8")).toContain('waveColor="#8fb655"');
   });
 
   it("the radar colour is the --phosphor token", () => {

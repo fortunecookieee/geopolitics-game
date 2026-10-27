@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const NARROW = "(max-width: 767px)";
+const FINE = "(hover: hover) and (pointer: fine)";
 
 function subscribe(query: string) {
   return (onChange: () => void): () => void => {
@@ -31,6 +32,11 @@ export function useNarrowScreen(): boolean {
  * own canvas, never shown) instead of lingering until garbage collection.
  */
 let webgl2: boolean | null = null;
+/** True with a mouse or trackpad (not on touch screens). Server and first paint say false. */
+export function useFinePointer(): boolean {
+  return useSyncExternalStore(subscribe(FINE), () => window.matchMedia?.(FINE).matches ?? false, () => false);
+}
+
 export function hasWebGL2(): boolean {
   if (webgl2 !== null) return webgl2;
   try {

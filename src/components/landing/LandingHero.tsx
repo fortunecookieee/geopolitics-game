@@ -1,14 +1,14 @@
 "use client";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { DitherBackdrop } from "@/components/DitherBackdrop";
 import { Cursor } from "@/components/hud/Cursor";
 import { HudPanel } from "@/components/hud/HudPanel";
 import { StatusLine } from "@/components/hud/StatusLine";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
 
 /**
- * Landing hero (DESIGN.md 9.7): the Dither backdrop with a soft dark vignette at the edges and bottom, and the text on a
+ * Landing hero (DESIGN.md 9.7): the page's Dither background (BackgroundDither, fixed behind the whole page) shows through,
+ * with a soft dark vignette at the edges and bottom, and the text on a
  * dark panel so contrast never depends on the backdrop. Grey eyebrow, plain values on the briefing panel, a glowing title,
  * one boxed `>` choice (the header already has the account links), a blinking cursor.
  */
@@ -19,7 +19,6 @@ export function LandingHero() {
 
   return (
     <section aria-labelledby="hero-title" className="scanlines relative isolate overflow-hidden">
-      <DitherBackdrop />
       <div
         aria-hidden="true"
         data-testid="hero-vignette"

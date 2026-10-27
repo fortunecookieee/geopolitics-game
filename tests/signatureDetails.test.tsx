@@ -99,8 +99,8 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
   });
 
   it("heavy WebGL (Dither, Radar, ReflectiveCard) is only used by the landing page and victory screens", () => {
-    const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || f.endsWith(join("components", "DitherBackdrop.tsx")) || f.endsWith("useCanvasTurn.ts") || f.endsWith(join("components", "webgl.ts"));
-    const heavy = using(/<RadarScope\b|<DitherBackdrop\b|<CampaignCard\b|from "@\/components\/Radar"|from "@\/components\/Dither"|from "@\/components\/ReflectiveCard"|DitherBackdrop"/).filter((f) => !zone(f));
+    const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || f.endsWith(join("components", "BackgroundDither.tsx")) || f.endsWith(join("app", "page.tsx")) || f.endsWith("useCanvasTurn.ts") || f.endsWith(join("components", "webgl.ts"));
+    const heavy = using(/<RadarScope\b|<BackgroundDither\b|<CampaignCard\b|from "@\/components\/Radar"|from "@\/components\/Dither"|from "@\/components\/ReflectiveCard"|BackgroundDither"/).filter((f) => !zone(f));
     expect(heavy).toEqual([]);
   });
 

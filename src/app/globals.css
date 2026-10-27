@@ -70,9 +70,10 @@
      padding so a section scrolled to (e.g. #how-it-works) is not hidden under the header. */
   --header-h: 112px;
 
-  /* The static dither below the landing hero (DESIGN.md 9.8): one knob for its strength. 0.18 keeps every text colour
-     used over it at 4.5:1 or more over its brightest pixel (body text 12.5:1, muted 6.5:1, green 7.9:1). */
-  --dither-strength: 0.18;
+  /* The page background (DESIGN.md 9.8): the strength of the full-page Dither. 0.35 keeps every text colour that sits
+     directly on it at 4.5:1 or more over its brightest pixel (muted 4.55:1, the weakest). Raise it only if no text sits
+     directly on the background. */
+  --bg-strength: 0.35;
 
   /* Four colours: black backgrounds and grey structure, phosphor green for the player and everything interactive,
      orange for attacks, warnings and the system voice. Two functional exceptions: danger red (errors and losses only)
@@ -93,6 +94,9 @@
   --line-strong: #696b69; /* panel borders (3:1 or better on all four surfaces) */
   --control-border: #7c7f7d; /* inputs and buttons: 3:1 on every surface */
   --on-fill: #050505; /* text on any solid accent fill */
+  /* A shade of the green family used ONLY for the background dither's waves: never for text, borders or buttons, not an
+     accent. The owner's olive #8fb655, nudged toward grey (to #9cae86) to stay 10 or more from every owner colour. */
+  --dither-wave: #9cae86;
 
   /* Ten owner colours: slot 1 is the human. See also src/lib/ownerColors.ts. */
   --owner-1: #f0d947;
@@ -495,36 +499,15 @@ html[data-page-hidden] *::after {
 }
 
 /*
- * DESIGN.md 9.8: the static dither that continues the hero's look below it and fades to black in three steps, like real
- * dithering: dense, medium, sparse. Each band is the same 8px tile (a 4x4 Bayer pattern of 2px pixels; more of the
- * pattern is lit in the denser bands) as a repeating data-URI background, masked by a gradient so it thins out. The pixel
- * colours are token values: --phosphor (#0bd937) and --line-strong (#696b69), seen at --dither-strength. Static: no
- * animation, no JavaScript, no blend modes, no filters. The wrapper (PageDither) is absolutely positioned inside the page,
- * so it scrolls with it and never repaints on scroll.
+ * DESIGN.md 9.8: the static fallback for the full-page background, used when WebGL cannot be created, fails or is lost:
+ * a 4x4 Bayer tile of 2px pixels in --dither-wave (#9cae86) on the page black, repeated, at --bg-strength. Static.
  */
-@utility dither-band {
-  position: absolute;
-  inset: 0;
-  opacity: var(--dither-strength);
+@utility bg-dither-fallback {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%239cae86' d='M0 0h2v2h-2zM2 0h2v2h-2zM4 0h2v2h-2zM2 2h2v2h-2zM6 2h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2zM6 4h2v2h-2zM2 6h2v2h-2zM6 6h2v2h-2z'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 8px 8px;
   image-rendering: pixelated;
-  pointer-events: none;
-}
-@utility dither-dense {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%230bd937' d='M0 0h2v2h-2zM2 0h2v2h-2zM4 0h2v2h-2zM2 2h2v2h-2zM6 2h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2zM6 4h2v2h-2zM2 6h2v2h-2zM6 6h2v2h-2z'/%3E%3C/svg%3E");
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 6%, black 14%, transparent 38%);
-  mask-image: linear-gradient(to bottom, transparent 0%, black 6%, black 14%, transparent 38%);
-}
-@utility dither-medium {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%230bd937' d='M0 0h2v2h-2zM4 0h2v2h-2zM2 2h2v2h-2zM0 4h2v2h-2zM4 4h2v2h-2z'/%3E%3C/svg%3E");
-  -webkit-mask-image: linear-gradient(to bottom, transparent 12%, black 30%, black 42%, transparent 68%);
-  mask-image: linear-gradient(to bottom, transparent 12%, black 30%, black 42%, transparent 68%);
-}
-@utility dither-sparse {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%23696b69' d='M0 0h2v2h-2zM4 4h2v2h-2z'/%3E%3C/svg%3E");
-  -webkit-mask-image: linear-gradient(to bottom, transparent 40%, black 60%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 40%, black 60%, transparent 100%);
+  opacity: var(--bg-strength);
 }
 
 /* The radar drawn without WebGL (DESIGN.md 9.7): one sweep layer turning gently, transform only, 6 seconds a turn.

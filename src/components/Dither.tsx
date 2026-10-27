@@ -1,7 +1,9 @@
 // @ts-nocheck
-// React Bits Dither (JavaScript + CSS variant), kept as delivered except for: the props interface below, the
+// React Bits Dither (JavaScript + CSS variant), kept as delivered except for: the props interface below; the
 // removal of the loseContext() call in the cleanup (React dev mode runs effects twice on the same canvas, and a lost
-// context paints the canvas white), and this header. The vendor body is not type-checked or linted (see eslint.config).
+// context paints the canvas white); `maxFps`, an optional frame-rate cap (frames in between are skipped, used to hold
+// phones to 30 fps); `onFailure`, called once and silently when the canvas cannot draw (no WebGL2 context, a shader
+// that does not compile or link, or a lost context) so the page can show its static fallback; and this header. The vendor body is not type-checked or linted (see eslint.config).
 'use client';
 
 import { useEffect, useRef, type CSSProperties } from 'react';
@@ -31,6 +33,8 @@ export interface DitherProps {
   clickRipple?: boolean;
   intro?: boolean;
   dpr?: number;
+  maxFps?: number;
+  onFailure?: (reason: 'context' | 'shader' | 'lost') => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -333,12 +337,16 @@ const Dither = ({
   clickRipple = true,
   intro = true,
   dpr,
+  maxFps,
+  onFailure,
   className = '',
   style
 }: DitherProps) => {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const wakeRef = useRef(null);
+  const failRef = useRef(onFailure);
+  failRef.current = onFailure;
   const settings = {
     waveSpeed,
     waveFrequency,
@@ -360,7 +368,8 @@ const Dither = ({
     trail: clamp(trail, 0, 1),
     clickRipple,
     intro,
-    dpr
+    dpr,
+    maxFps
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -375,11 +384,18 @@ const Dither = ({
       depth: false,
       stencil: false
     });
-    if (!container || !canvas || !gl) return undefined;
+    if (!container || !canvas) return undefined;
+    if (!gl || gl.isContextLost()) {
+      failRef.current?.('context');
+      return undefined;
+    }
 
     const wave = link(gl, WAVE_FRAGMENT);
     const dither = link(gl, DITHER_FRAGMENT);
-    if (!wave || !dither) return undefined;
+    if (!wave || !dither) {
+      failRef.current?.('shader');
+      return undefined;
+    }
 
     const buffer = gl.createBuffer();
     const vao = gl.createVertexArray();
@@ -434,6 +450,7 @@ const Dither = ({
     let raf = 0;
     let last = 0;
     let visible = true;
+    let lost = false;
 
     const allocate = () => {
       const s = settingsRef.current;
@@ -521,8 +538,12 @@ const Dither = ({
 
     const frame = now => {
       raf = 0;
-      if (!visible || document.hidden) return;
+      if (lost || !visible || document.hidden) return;
       const s = settingsRef.current;
+      if (s.maxFps > 0 && last && now - last < 1000 / s.maxFps - 1) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
       last = now;
       if (!s.disableAnimation && !reduce) state.time += dt;
@@ -651,6 +672,14 @@ const Dither = ({
     window.addEventListener('pointercancel', onPointerUp, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
+    const onLost = event => {
+      event.preventDefault();
+      lost = true;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      failRef.current?.('lost');
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
     resize();
 
     let lastDpr = settingsRef.current.dpr;
@@ -676,6 +705,7 @@ const Dither = ({
       window.removeEventListener('pointercancel', onPointerUp);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('webglcontextlost', onLost);
       gl.deleteProgram(wave.program);
       gl.deleteProgram(dither.program);
       gl.deleteBuffer(buffer);

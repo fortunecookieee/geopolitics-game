@@ -1,20 +1,20 @@
+import { BackgroundDither } from "@/components/BackgroundDither";
 import { BootScreen } from "@/components/landing/BootScreen";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { LandingHero } from "@/components/landing/LandingHero";
-import { PageDither } from "@/components/landing/PageDither";
+import { PageFade } from "@/components/landing/PageFade";
 import { StartBlock } from "@/components/landing/StartBlock";
 
 export default function Home() {
   return (
     <>
-      <main className="flex flex-1 flex-col">
+      {/* The page background: one fixed Dither canvas behind everything, darkened down the page by PageFade (DESIGN.md 9.8). */}
+      <BackgroundDither />
+      <main className="relative flex flex-1 flex-col">
+        <PageFade />
         <LandingHero />
-        {/* Below the hero: the static dither continues the hero's look and fades to black (DESIGN.md 9.8). */}
-        <div className="relative isolate">
-          <PageDither />
-          <StartBlock />
-          <HowItWorks />
-        </div>
+        <StartBlock />
+        <HowItWorks />
       </main>
       {/* Outside <main>: while it is open the page behind it is made inert, and the dialog must not be. */}
       <BootScreen />
