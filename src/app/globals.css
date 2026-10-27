@@ -519,8 +519,8 @@ html[data-page-hidden] *::after {
  * Metal panels (DESIGN.md 9.13, owner 2026-10-27): a CSS-only look-alike of the campaign card's metal for the landing
  * page's and footer's blocks. A dark brushed-graphite surface (a gradient from --surface-2 to --surface-1 plus a fine
  * repeating-linear-gradient grain), a polished bevelled edge (a gradient ring and a 1px inset highlight), a slow sheen that
- * drifts across (8 seconds, a transform), and a glare that follows the pointer (--mx and --my, set on pointermove or
- * press by MetalGlare; no loop). No WebGL, no canvas, no mix-blend-mode, no backdrop-filter. Cut corners and the notches
+ * drifts across (8 seconds, a transform), and a glare that follows the pointer (--mx and --my, set on the glare layer on
+ * pointermove or press by MetalLayers; no loop). No WebGL, no canvas, no mix-blend-mode, no backdrop-filter. Cut corners and the notches
  * stay (the panel keeps cut-md or cut-lg and the HUD ticks).
  *
  * Readability: the highest overlay values are grain 1.5%, sheen 3% and glare 5% (white) over a base no lighter than
@@ -559,7 +559,7 @@ html[data-page-hidden] *::after {
     animation: metal-sheen 8s linear infinite;
     animation-delay: calc(var(--i, 0) * -2.3s);
   }
-  [data-offscreen] > &::before {
+  &[data-offscreen]::before {
     animation-play-state: paused;
   }
   @media (prefers-reduced-motion: reduce) {

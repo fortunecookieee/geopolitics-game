@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HudPanel } from "@/components/hud/HudPanel";
-import { MetalGlare } from "@/components/hud/MetalGlare";
 import { MetalPanel } from "@/components/hud/MetalPanel";
 
 const css = readFileSync("src/app/globals.css", "utf8");
@@ -129,8 +128,8 @@ describe("the campaign card: worst-case brightness from the shader's constants",
 });
 
 describe("the CSS panels create no WebGL context and no extra effects", () => {
-  it("MetalPanel, HudPanel and MetalGlare never call getContext, and use no canvas, mix-blend-mode, backdrop-filter or animation loop", () => {
-    for (const f of ["src/components/hud/MetalPanel.tsx", "src/components/hud/HudPanel.tsx", "src/components/hud/MetalGlare.tsx"]) {
+  it("MetalPanel and HudPanel never call getContext, and use no canvas, mix-blend-mode, backdrop-filter or animation loop", () => {
+    for (const f of ["src/components/hud/MetalPanel.tsx", "src/components/hud/HudPanel.tsx"]) {
       const src = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^import .*$/gm, "");
       expect(src, f).not.toMatch(/getContext|<canvas|webgl|mix-blend|backdrop-filter|setInterval/i);
     }
@@ -196,78 +195,158 @@ describe("metal panels in use, opt-in", () => {
 
 describe("the pointer glare and the reduced-motion rules", () => {
   let reduced = false;
+  type Io = { cb: IntersectionObserverCallback; el: Element };
+  let observers: Io[] = [];
   beforeEach(() => {
     reduced = false;
+    observers = [];
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: reduced && q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
       cb(0);
       return 1;
     });
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        cb: IntersectionObserverCallback;
+        constructor(cb: IntersectionObserverCallback) {
+          this.cb = cb;
+        }
+        observe(el: Element) {
+          observers.push({ cb: this.cb, el });
+        }
+        disconnect() {}
+        unobserve() {}
+      },
+    );
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("the glare follows the mouse over a metal panel (--mx, --my, --glare) and clears when the pointer leaves it", () => {
-    render(
-      <>
-        <MetalGlare />
-        <MetalPanel>
-          <p>inside</p>
-        </MetalPanel>
-        <p>outside</p>
-      </>,
-    );
+  const panelWithRect = () => {
     const panel = document.querySelector(".metal-panel") as HTMLElement;
     panel.getBoundingClientRect = () => ({ left: 10, top: 20, width: 200, height: 100, right: 210, bottom: 120, x: 10, y: 20, toJSON() {} });
-    const inside = screen.getByText("inside");
-    act(() => void inside.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 60, clientY: 70, pointerType: "mouse" })));
-    expect(panel.style.getPropertyValue("--mx")).toBe("50px");
-    expect(panel.style.getPropertyValue("--my")).toBe("50px");
-    expect(panel.style.getPropertyValue("--glare")).toBe("1");
-    act(() => void screen.getByText("outside").dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 5, clientY: 5, pointerType: "mouse" })));
-    expect(panel.style.getPropertyValue("--glare")).toBe("0");
+    return { panel, glare: panel.querySelector(".metal-glare") as HTMLElement };
+  };
+
+  it("the glare follows the mouse over a metal panel (--mx, --my, --glare on the glare layer) and clears when the pointer leaves it", () => {
+    render(
+      <MetalPanel>
+        <p>inside</p>
+      </MetalPanel>,
+    );
+    const { panel, glare } = panelWithRect();
+    act(() => void screen.getByText("inside").dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 60, clientY: 70, pointerType: "mouse" })));
+    expect(glare.style.getPropertyValue("--mx")).toBe("50px");
+    expect(glare.style.getPropertyValue("--my")).toBe("50px");
+    expect(glare.style.getPropertyValue("--glare")).toBe("1");
+    act(() => void panel.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" })));
+    expect(glare.style.getPropertyValue("--glare")).toBe("0");
   });
 
   it("on touch the glare appears on press and goes away on release (a finger does not hover)", () => {
     render(
-      <>
-        <MetalGlare />
-        <MetalPanel>
-          <p>inside</p>
-        </MetalPanel>
-      </>,
+      <MetalPanel>
+        <p>inside</p>
+      </MetalPanel>,
     );
-    const panel = document.querySelector(".metal-panel") as HTMLElement;
+    const { panel, glare } = panelWithRect();
     const inside = screen.getByText("inside");
     act(() => void inside.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 30, clientY: 30, pointerType: "touch" })));
-    expect(panel.style.getPropertyValue("--glare")).toBe(""); // a touch move alone does nothing
+    expect(glare.style.getPropertyValue("--glare")).toBe(""); // a touch move alone does nothing
     act(() => void inside.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 30, clientY: 30, pointerType: "touch" })));
-    expect(panel.style.getPropertyValue("--glare")).toBe("1");
-    act(() => void document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "touch" })));
-    expect(panel.style.getPropertyValue("--glare")).toBe("0");
+    expect(glare.style.getPropertyValue("--glare")).toBe("1");
+    act(() => void panel.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "touch" })));
+    expect(glare.style.getPropertyValue("--glare")).toBe("0");
   });
 
-  it("reduced motion: the glare is never attached (still surface), and the CSS hides the sheen and glare layers", () => {
+  it("reduced motion: nothing is attached (still surface), and the CSS hides the sheen and glare layers", () => {
     reduced = true;
     render(
-      <>
-        <MetalGlare />
-        <MetalPanel>
-          <p>inside</p>
-        </MetalPanel>
-      </>,
+      <MetalPanel>
+        <p>inside</p>
+      </MetalPanel>,
     );
-    const panel = document.querySelector(".metal-panel") as HTMLElement;
+    const { glare } = panelWithRect();
     act(() => void screen.getByText("inside").dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 30, clientY: 30, pointerType: "mouse" })));
-    expect(panel.style.getPropertyValue("--glare")).toBe("");
+    expect(glare.style.getPropertyValue("--glare")).toBe("");
+    expect(observers).toHaveLength(0); // no observer either
     for (const name of ["metal-sheen", "metal-glare"]) {
       const util = new RegExp(`@utility ${name} \\{([\\s\\S]*?)\\n\\}`).exec(css)![1];
       expect(util, name).toMatch(/prefers-reduced-motion: reduce\) \{\s*display: none;/);
     }
   });
 
-  it("the sheen pauses when its panel is off screen, and the global hidden-tab rule pauses it too", () => {
-    const sheen = /@utility metal-sheen \{([\s\S]*?)\n\}\n@utility/.exec(css)![1];
-    expect(sheen).toMatch(/\[data-offscreen\] > &::before \{\s*animation-play-state: paused;/);
+  it("the sheen pauses when its panel is off screen and runs when it is on screen; the global hidden-tab rule pauses it too", () => {
+    render(
+      <MetalPanel>
+        <p>inside</p>
+      </MetalPanel>,
+    );
+    const sheen = document.querySelector(".metal-sheen") as HTMLElement;
+    const panel = document.querySelector(".metal-panel") as Element;
+    const report = (isIntersecting: boolean) =>
+      act(() => {
+        for (const o of observers.filter((x) => x.el === panel)) o.cb([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+      });
+    expect(sheen).not.toHaveAttribute("data-offscreen"); // what the server renders
+    report(false);
+    expect(sheen).toHaveAttribute("data-offscreen");
+    report(true);
+    expect(sheen).not.toHaveAttribute("data-offscreen");
+    const util = /@utility metal-sheen \{([\s\S]*?)\n\}\n@utility/.exec(css)![1];
+    expect(util).toMatch(/&\[data-offscreen\]::before \{\s*animation-play-state: paused;/);
     expect(css).toMatch(/html\[data-page-hidden\] \*::before[\s\S]*?animation-play-state: paused !important/);
+  });
+});
+
+describe("hydration safety (the bug: a global script set data-offscreen on server-rendered panels before React hydrated them)", () => {
+  it("server HTML, then hydration with the panel off screen, makes no hydration error and then pauses the sheen", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const { hydrateRoot } = await import("react-dom/client");
+    const tree = (
+      <HudPanel label="[ 01 ] A" metal index={2}>
+        text
+      </HudPanel>
+    );
+    const html = renderToString(tree);
+    expect(html).not.toContain("data-offscreen"); // the server never renders it
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.append(container);
+    const seen: Array<{ cb: IntersectionObserverCallback; el: Element }> = [];
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        cb: IntersectionObserverCallback;
+        constructor(cb: IntersectionObserverCallback) {
+          this.cb = cb;
+        }
+        observe(el: Element) {
+          seen.push({ cb: this.cb, el });
+        }
+        disconnect() {}
+      },
+    );
+    const errors = vi.spyOn(console, "error");
+    let root!: ReturnType<typeof hydrateRoot>;
+    await act(async () => {
+      root = hydrateRoot(container, tree);
+    });
+    await act(async () => {
+      for (const o of seen) o.cb([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
+    });
+    expect(errors).not.toHaveBeenCalled();
+    expect(container.querySelector(".metal-sheen")).toHaveAttribute("data-offscreen");
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it("no script outside a component changes server-rendered panels: there is no global metal listener any more", () => {
+    expect(existsSync("src/components/hud/MetalGlare.tsx")).toBe(false);
+    const layout = readFileSync("src/app/layout.tsx", "utf8");
+    expect(layout).not.toMatch(/MetalGlare/);
+    const layers = readFileSync("src/components/hud/MetalPanel.tsx", "utf8");
+    expect(layers).not.toMatch(/setAttribute|document\.querySelector/);
   });
 });
