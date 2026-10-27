@@ -17,14 +17,14 @@ export function TerminalChoice({ primary, selected, children, className, ...rest
   const cls = cn(
     base,
     primary ? "[--cut-border:var(--phosphor)]" : "[--cut-border:var(--control-border)]",
-    selected && "[--cut-border:var(--ice)]",
+    selected && "[--cut-border:var(--phosphor)]",
     className,
   );
   const inner = (
     <>
       <span aria-hidden="true" className="choice-marker" />
       <span className="grow">{children}</span>
-      {selected ? <span className="t-micro text-ice">SELECTED</span> : null}
+      {selected ? <span className="t-micro text-phosphor">SELECTED</span> : null}
     </>
   );
   return (

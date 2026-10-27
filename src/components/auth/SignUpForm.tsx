@@ -79,7 +79,7 @@ export function SignUpForm() {
   const toggle = (
     <button
       type="button"
-      className="t-small font-medium text-ice underline-offset-4 hover:underline"
+      className="t-small font-medium text-phosphor underline-offset-4 hover:underline"
       aria-pressed={showPasswords}
       aria-label={showPasswords ? "Hide passwords" : "Show passwords"}
       onClick={() => setShowPasswords((v) => !v)}
@@ -150,7 +150,7 @@ export function SignUpForm() {
 
       <p className="text-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link className="font-medium text-ice underline underline-offset-4" href={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`}>
+        <Link className="font-medium text-phosphor underline underline-offset-4" href={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`}>
           Log in
         </Link>
       </p>

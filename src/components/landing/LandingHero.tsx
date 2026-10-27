@@ -22,7 +22,7 @@ export function LandingHero() {
       <GradientBackdrop />
       <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-12 md:grid-cols-[1.5fr_1fr] md:px-6 md:py-20 lg:px-8">
         <div className="cut-lg p-6 [--cut-fill:color-mix(in_srgb,var(--surface-1)_88%,transparent)] md:p-10">
-          <p className="t-h3 mb-4 text-ice">GeoDominion · world conquest</p>
+          <p className="t-h3 mb-4 text-grey">GeoDominion · world conquest</p>
           <h1 id="hero-title" className="t-display glow-title text-balance break-words text-text">
             Ten nations. One <span className="hl-phosphor">world.</span>
           </h1>

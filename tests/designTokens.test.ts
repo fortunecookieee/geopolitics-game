@@ -23,7 +23,7 @@ describe("owner colours", () => {
   });
 
   it("are at least 10 apart from each other and from every interface colour (DESIGN.md section 2)", () => {
-    const interfaceColours = ["phosphor", "orange", "ice", "danger", "text", "silver"].map((n) => [n, token(n)] as const);
+    const interfaceColours = ["phosphor", "orange", "danger", "text", "grey", "muted", "control-border"].map((n) => [n, token(n)] as const);
     for (let i = 0; i < OWNER_COLORS.length; i++) {
       for (let j = i + 1; j < OWNER_COLORS.length; j++) {
         expect(colourDistance(OWNER_COLORS[i], OWNER_COLORS[j]), `${OWNER_COLORS[i]} vs ${OWNER_COLORS[j]}`).toBeGreaterThanOrEqual(10);
@@ -43,7 +43,7 @@ describe("owner colours", () => {
   });
 
   it("refuse a slot outside 0 to 9", () => {
-    expect(ownerColor(9)).toBe("#4ab9b2");
+    expect(ownerColor(9)).toBe("#b2843e");
     expect(() => ownerColor(10)).toThrow(RangeError);
     expect(() => ownerColor(-1)).toThrow(RangeError);
   });
@@ -51,7 +51,7 @@ describe("owner colours", () => {
 
 describe("colour tokens (DESIGN.md section 2)", () => {
   it("text colours pass AA (4.5:1) on every surface", () => {
-    for (const fg of ["text", "muted", "ice", "phosphor", "silver", "orange"]) {
+    for (const fg of ["text", "muted", "grey", "phosphor", "orange"]) {
       for (const bg of SURFACES) expect(contrast(token(fg), token(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -65,15 +65,15 @@ describe("colour tokens (DESIGN.md section 2)", () => {
   });
 
   it("text on a solid accent fill passes AA", () => {
-    for (const fill of ["phosphor", "ice", "orange", "danger"]) expect(contrast(token("on-fill"), token(fill)), fill).toBeGreaterThanOrEqual(4.5);
+    for (const fill of ["phosphor", "gold", "orange", "danger", "grey"]) expect(contrast(token("on-fill"), token(fill)), fill).toBeGreaterThanOrEqual(4.5);
   });
 
   it("--faint is documented as non-essential: it fails AA on surface-2 and surface-3", () => {
     expect(contrast(token("faint"), token("surface-2"))).toBeLessThan(4.5);
   });
 
-  it("panel borders reach 3:1 on surface-1 (--line-strong)", () => {
-    expect(contrast(token("line-strong"), token("surface-1"))).toBeGreaterThanOrEqual(3);
+  it("panel borders (--line-strong) reach 3:1 on all four surfaces", () => {
+    for (const bg of SURFACES) expect(contrast(token("line-strong"), token(bg)), bg).toBeGreaterThanOrEqual(3);
   });
 
   it("the Gradient ASCII backdrop colours are the owner's set tinted toward green, as written in DESIGN.md 9.7", () => {

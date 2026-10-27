@@ -19,7 +19,7 @@ export function HowItWorks() {
           <div className="flex flex-col gap-8">
             {STEPS.map((s) => (
               <HudPanel key={s.label} label={s.label}>
-                <h3 className="t-h3 mb-2 text-silver">{s.title}</h3>
+                <h3 className="t-h3 mb-2 text-grey">{s.title}</h3>
                 <p className="text-muted-foreground">{s.body}</p>
               </HudPanel>
             ))}

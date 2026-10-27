@@ -15,8 +15,7 @@
   --color-surface-3: var(--surface-3);
   --color-text: var(--text);
   --color-faint: var(--faint);
-  --color-ice: var(--ice);
-  --color-silver: var(--silver);
+  --color-grey: var(--grey);
   --color-orange: var(--orange);
   --color-phosphor: var(--phosphor);
   --color-gold: var(--gold);
@@ -33,10 +32,10 @@
   --color-card-foreground: var(--text);
   --color-popover: var(--surface-1);
   --color-popover-foreground: var(--text);
-  --color-primary: var(--ice);
+  --color-primary: var(--phosphor);
   --color-primary-foreground: var(--on-fill);
   --color-secondary: var(--surface-2);
-  --color-secondary-foreground: var(--silver);
+  --color-secondary-foreground: var(--grey);
   --color-muted: var(--surface-2);
   --color-muted-foreground: var(--muted);
   --color-accent: var(--surface-3);
@@ -44,7 +43,7 @@
   --color-destructive: var(--danger);
   --color-border: var(--line-strong);
   --color-input: var(--control-border);
-  --color-ring: var(--ice);
+  --color-ring: var(--grey);
 
   --font-display: var(--font-vt323), ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -67,23 +66,25 @@
 :root {
   color-scheme: dark;
 
-  --bg: #050a07;
-  --surface-1: #0a120d;
-  --surface-2: #101b14;
-  --surface-3: #17261c;
-  --text: #dff5e6;
-  --muted: #9db8a6;
-  --faint: #6c8574; /* non-essential only (timestamps, hints): fails AA on surface-2 and surface-3 */
-  --phosphor: #0bd937; /* the interface: primary accent, success, focus glow */
-  --ice: #8fd3ff;
-  --silver: #cfe3d6;
-  --orange: #ff7a1a;
-  --gold: #f0d947; /* the human player */
-  --danger: #ff5a4d;
-  --line: #1f3a2a; /* decorative dividers only */
-  --line-strong: #3f6b52; /* panel borders */
-  --control-border: #6e9a80; /* inputs and buttons: 3:1 on every surface */
-  --on-fill: #04090a; /* text on any solid accent fill */
+  /* Four colours: black backgrounds and grey structure, phosphor green for the player and everything interactive,
+     orange for attacks, warnings and the system voice. Two functional exceptions: danger red (errors and losses only)
+     and gold (the human and the winner's row only). No blue anywhere (DESIGN.md section 1). */
+  --bg: #070707;
+  --surface-1: #0d0e0e;
+  --surface-2: #151716;
+  --surface-3: #1d201f;
+  --text: #e8eae9;
+  --muted: #a8aba9;
+  --faint: #777a78; /* non-essential only (timestamps, hints): fails AA on surface-2 and surface-3 */
+  --grey: #c5c8c6; /* structure: headings, secondary buttons, focus ring, text selection, the defender's dice */
+  --phosphor: #0bd937; /* the player and everything interactive */
+  --orange: #ff7a1a; /* attacks, warnings, the system voice */
+  --gold: #f0d947; /* functional exception: the human player and the winner's row only */
+  --danger: #ff5a4d; /* functional exception: errors and losses only */
+  --line: #2d2f2e; /* decorative dividers only */
+  --line-strong: #696b69; /* panel borders (3:1 or better on all four surfaces) */
+  --control-border: #7c7f7d; /* inputs and buttons: 3:1 on every surface */
+  --on-fill: #050505; /* text on any solid accent fill */
 
   /* Ten owner colours: slot 1 is the human. See also src/lib/ownerColors.ts. */
   --owner-1: #f0d947;
@@ -94,8 +95,8 @@
   --owner-6: #f3a3bb;
   --owner-7: #e7b375;
   --owner-8: #98b224;
-  --owner-9: #9bce90;
-  --owner-10: #4ab9b2;
+  --owner-9: #ff33a0;
+  --owner-10: #b2843e;
 }
 
 @layer base {
@@ -123,11 +124,11 @@
   }
   /* A visible focus ring everywhere, 3:1 or better. Clipped shapes get theirs from .cut-host below. */
   :focus-visible {
-    outline: 2px solid var(--ice);
+    outline: 2px solid var(--grey);
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--ice);
+    background: var(--grey);
     color: var(--on-fill);
   }
 }
@@ -241,7 +242,7 @@
 /*
  * Neon hover (DESIGN.md section 5). On a mouse: the edge goes full colour and the glow spreads, one soft flicker (a
  * single dip of 12% over 320ms), then a gentle 2.4s pulse. On a touch screen the same glow appears on press and fades
- * out in 250ms (no sticky hover). Keyboard focus gets the glow too and always keeps the 2px ice ring. Reduced motion:
+ * out in 250ms (no sticky hover). Keyboard focus gets the glow too and always keeps the 2px grey ring. Reduced motion:
  * no spread, flicker or pulse, just the bright edge and a static glow (see the reduce block at the bottom).
  */
 @keyframes neon-flicker {
@@ -282,7 +283,7 @@
     }
   }
   &:has(:focus-visible) {
-    outline: 2px solid var(--ice);
+    outline: 2px solid var(--grey);
     outline-offset: 2px;
   }
 }
@@ -434,7 +435,7 @@ html[data-page-hidden] *::after {
   animation-delay: calc(var(--i) * 0.12s);
 }
 
-/* On the solid orange block the focus ring is dark (ice on orange fails 3:1). */
+/* On the solid orange block the focus ring is dark (grey on orange fails 3:1). */
 @utility fill-block {
   & :focus-visible {
     outline-color: var(--on-fill);

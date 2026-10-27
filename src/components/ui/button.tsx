@@ -15,7 +15,7 @@ const buttonVariants = cva(
       variant: {
         default: "[--cut-fill:var(--phosphor)] [--cut-border:var(--phosphor)] text-on-fill",
         attack: "[--cut-fill:var(--orange)] [--cut-border:var(--orange)] text-on-fill",
-        secondary: "[--cut-fill:transparent] [--cut-border:var(--control-border)] text-silver",
+        secondary: "[--cut-fill:transparent] [--cut-border:var(--control-border)] text-grey",
         danger: "[--cut-fill:transparent] [--cut-border:var(--danger)] text-danger",
         ghost: "[--cut-fill:transparent] [--cut-border:transparent] text-phosphor",
         /* For use on the solid orange block (DESIGN.md 9.9): dark fill, light text. */
@@ -40,7 +40,7 @@ type Variant = NonNullable<VariantProps<typeof buttonVariants>["variant"]>
 const hostGlow: Record<Variant, string> = {
   default: "[--glow:var(--phosphor)]",
   attack: "[--glow:var(--orange)]",
-  secondary: "[--glow:var(--silver)]",
+  secondary: "[--glow:var(--grey)]",
   danger: "[--glow:var(--danger)]",
   ghost: "[--glow:var(--phosphor)]",
   dark: "[--glow:var(--on-fill)]",

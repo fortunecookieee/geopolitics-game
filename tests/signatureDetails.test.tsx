@@ -68,7 +68,7 @@ describe("contrast over the scanlines and the hero backdrop", () => {
     const worst = mix(token("surface-1"), "#eafff2", 0.88);
     expect(contrast(token("text"), worst)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token("muted"), worst)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(token("ice"), worst)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("grey"), worst)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token("phosphor"), worst)).toBeGreaterThanOrEqual(4.5);
   });
 });
@@ -129,8 +129,8 @@ describe("neon buttons (DESIGN.md section 5)", () => {
     expect(host).not.toMatch(/&:where\(:hover/); // no bare hover rule that would stick on touch
   });
 
-  it("keyboard focus keeps the visible 2px ice ring and also gets the glow", () => {
-    expect(host).toMatch(/&:has\(:focus-visible\)\s*\{[^}]*outline: 2px solid var\(--ice\)[^}]*outline-offset: 2px/);
+  it("keyboard focus keeps the visible 2px grey ring and also gets the glow", () => {
+    expect(host).toMatch(/&:has\(:focus-visible\)\s*\{[^}]*outline: 2px solid var\(--grey\)[^}]*outline-offset: 2px/);
     expect(host).toMatch(/:has\(:focus-visible\)[^{]*\{[^}]*drop-shadow/);
   });
 

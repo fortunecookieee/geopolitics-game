@@ -165,7 +165,7 @@ describe("Gradient ASCII backdrop props (the owner's, exactly; colours tinted to
 });
 
 describe("RadarScope", () => {
-  it("is decoration, one contact per nation, mouse interaction on, colour --ice", () => {
+  it("is decoration, one contact per nation, mouse interaction on, colour --phosphor", () => {
     render(<RadarScope />);
     const p = last(seen.radar);
     expect(screen.getByTestId("radar-scope")).toHaveAttribute("aria-hidden", "true");

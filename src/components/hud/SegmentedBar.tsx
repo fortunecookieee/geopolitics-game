@@ -18,11 +18,11 @@ export function SegmentedBar({
   segments?: number;
   label: string;
   valueText?: string;
-  tone?: "phosphor" | "ice" | "orange";
+  tone?: "phosphor" | "grey" | "orange";
 }) {
   const indeterminate = value === undefined;
   const filled = indeterminate ? 0 : Math.round((Math.min(Math.max(value, 0), max) / max) * segments);
-  const fill = { phosphor: "bg-phosphor", ice: "bg-ice", orange: "bg-orange" }[tone];
+  const fill = { phosphor: "bg-phosphor", grey: "bg-grey", orange: "bg-orange" }[tone];
   return (
     <div className="flex items-center gap-3">
       <div

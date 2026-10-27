@@ -4,7 +4,9 @@ The single source of truth for how GeoDominion looks. Phase 8 follows it. If som
 
 ## 1. Direction
 
-**Dark 90s cyber war room** (owner decision 2026-10-27, final: it replaces the "chrome war room", the dark Y2K gloss and the light sky versions). A matrix-style strategy console: near-black with a slight green tint, **phosphor-green** interface, orange for attacks and warnings, ice blue as the secondary colour, **scanlines**, glow, wireframe and radar, monospace type, **boxed `>` terminal choices**, segmented bars and a blinking block cursor. Everything is **cut-corner** and **flat with glow only**, and speaks in **terminal-dry** copy.
+**Dark 90s cyber war room** (owner decision 2026-10-27, final: it replaces the "chrome war room", the dark Y2K gloss and the light sky versions). A matrix-style strategy console: near-black, **phosphor-green** interface, orange for attacks and warnings, grey for structure, **scanlines**, glow, wireframe and radar, monospace type, **boxed `>` terminal choices**, segmented bars and a blinking block cursor. Everything is **cut-corner** and **flat with glow only**, and speaks in **terminal-dry** copy.
+
+**The four-colour rule (owner decision 2026-10-27).** The interface uses four colours only: **black** backgrounds with **grey** for structure (borders, secondary text, secondary buttons, the defender's dice, the focus ring and text selection); **green** (phosphor) for the player and everything interactive (links, primary buttons, selected choices, active borders, success); and **orange** for attacks, warnings and the system voice (NPC decisions, system messages). **There is no blue anywhere in the interface** (azure survives only as one of the ten owner colours). Two **functional exceptions**, and only these two: **danger red** (`--danger`) for errors and losses only, and **gold** (`--gold`) for the human player and the winner's row only. A design test enforces all of this.
 
 **One look on every screen.** There is no light zone and no gloss zone: no bubbles, clouds, chrome, glass, sky gradients or glossy buttons anywhere, including landing, sign-in and victory/defeat.
 
@@ -21,25 +23,26 @@ Define as CSS variables in `globals.css` and map them into Tailwind v4 `@theme`.
 
 | Token | Value | Use |
 |---|---|---|
-| `--bg` | `#050A07` | page background (near-black, slight green tint) |
-| `--surface-1` | `#0A120D` | panels, cards |
-| `--surface-2` | `#101B14` | raised panels, inputs |
-| `--surface-3` | `#17261C` | hover, selected rows |
-| `--text` | `#DFF5E6` | main text |
-| `--muted` | `#9DB8A6` | secondary text |
-| `--faint` | `#6C8574` | **non-essential only** (timestamps, hints). Fails AA on surface-2/3, so never for anything needed to play |
-| `--phosphor` | `#0BD937` | the interface: primary accent, links, active borders, focus glow, success. **Replaces `--lime`** |
-| `--ice` | `#8FD3FF` | secondary accent, focus ring |
-| `--silver` | `#CFE3D6` | headings, secondary buttons |
-| `--orange` | `#FF7A1A` | attack, warnings, key actions |
-| `--danger` | `#FF5A4D` | errors, destructive, losses |
-| `--gold` | `#F0D947` | **the human player** ("you"). Replaces lime as the human colour |
-| `--line` | `#1F3A2A` | decorative dividers only |
-| `--line-strong` | `#3F6B52` | panel borders (3.1:1 on surface-1) |
-| `--control-border` | `#6E9A80` | borders of inputs and buttons (3:1 or better on every surface) |
-| `--on-fill` | `#04090A` | text on any solid accent fill |
+| `--bg` | `#070707` | page background (neutral black) |
+| `--surface-1` | `#0D0E0E` | panels, cards |
+| `--surface-2` | `#151716` | raised panels, inputs |
+| `--surface-3` | `#1D201F` | hover, selected rows |
+| `--text` | `#E8EAE9` | main text |
+| `--muted` | `#A8ABA9` | secondary text |
+| `--faint` | `#777A78` | **non-essential only** (timestamps, hints). Fails AA on surface-2/3, so never for anything needed to play |
+| `--grey` | `#C5C8C6` | structure: headings, secondary buttons, the **focus ring**, text selection, the defender's dice |
+| `--phosphor` | `#0BD937` | the player and everything interactive: primary buttons, links, selected choices, active borders, focus glow of green controls, success |
+| `--orange` | `#FF7A1A` | attacks, warnings, the system voice |
+| `--gold` | `#F0D947` | **functional exception:** the human player and the winner's row only |
+| `--danger` | `#FF5A4D` | **functional exception:** errors and losses only |
+| `--line` | `#2D2F2E` | decorative dividers only |
+| `--line-strong` | `#696B69` | panel borders (3:1 or better on all four surfaces) |
+| `--control-border` | `#7C7F7D` | borders of inputs and buttons (3:1 or better on every surface) |
+| `--on-fill` | `#050505` | text on any solid accent fill |
 
-Contrast (computed): `--text` 13.8:1 or better, `--muted` 7.4:1 or better, `--phosphor` 8.3:1 or better, `--ice` 9.7:1, `--silver` 11.7:1, `--orange` 6.0:1 and `--danger` 5.1:1 on every surface; `--on-fill` is 10.5:1 on phosphor, 7.7:1 on orange and 12.3:1 on ice. `--faint` is 4.98:1 on `--bg` and fails on surface-3 (hence non-essential only).
+There are **no ice-blue and no silver tokens** (both removed; `--grey` replaces them). The surfaces and every grey are neutral: at most 3 levels of colour tint (max minus min channel), enforced by a test.
+
+Contrast (computed, worst case across the four surfaces): `--text` 13.6:1, `--muted` 7.1:1, `--grey` 9.7:1, `--phosphor` 8.6:1, `--orange` 6.3:1, `--danger` 5.3:1 and `--gold` 11.5:1; `--control-border` 4.1:1 and `--line-strong` 3.06:1 (both 3:1 or better); `--on-fill` is 10.7:1 on phosphor, 7.8:1 on orange, 14.3:1 on gold, 6.6:1 on danger and 12.1:1 on grey. `--faint` is 4.6:1 on `--bg`, 4.46:1 on surface-1 and fails AA on surface-2 (4.15) and surface-3 (3.78) (hence non-essential only).
 
 **Glow** (the only depth effect): `filter: drop-shadow(0 0 1px <colour>) drop-shadow(0 0 14px <colour at 35%>)`. Strong glow (24px) only for the active turn and the focus ring. Phosphor text glow (titles only): `text-shadow: 0 0 12px rgb(11 217 55 / 0.45)`.
 
@@ -47,22 +50,22 @@ Contrast (computed): `--text` 13.8:1 or better, `--muted` 7.4:1 or better, `--ph
 
 Each country's owner gets one fixed colour **plus a flag and the owner's initial**, so the board works for colour-blind players. **The human is always gold** (`--gold`).
 
-The old set was re-checked against the new interface colours (OKLab distance, 100 = very different; below about 10 looks similar). It had four clashes: coral vs `--danger` 1.4, orange vs `--orange` 3.3, silver vs `--text` 4.6 and ice vs `--ice` 5.7 (lime and teal are fine against the owner's `#0BD937`, 14.3 and 15.6). So the owner set no longer uses the interface hues: no orange-red, no ice, no white. The human moves from lime to gold anyway, so green always means the system and gold always means you.
+The set is checked against the interface colours (OKLab distance, 100 = very different; below about 10 looks similar): **at least 10 from each other and from phosphor, orange, danger, text, grey, muted and the control border.** The owner set uses no interface hue: no orange-red, no white, no pure green. The human is gold, so green always means the system or an interactive control and gold always means you.
 
 | Slot | Colour | Name |
 |---|---|---|
 | 1 (human) | `#F0D947` | gold |
 | 2 | `#DF6DF8` | magenta |
 | 3 | `#00F9DB` | aqua |
-| 4 | `#19AFFE` | azure |
+| 4 | `#19AFFE` | azure (the only blue in the app) |
 | 5 | `#A39ADF` | lavender |
 | 6 | `#F3A3BB` | rose |
 | 7 | `#E7B375` | sand |
 | 8 | `#98B224` | olive |
-| 9 | `#9BCE90` | sage |
-| 10 | `#4AB9B2` | teal |
+| 9 | `#FF33A0` | hot pink |
+| 10 | `#B2843E` | bronze |
 
-All ten pass 4.5:1 on `--surface-1` (6.9:1 or better). The closest pair among the ten is **10.9** apart (the old set's was 11.7) and the closest owner to any interface colour is **12.3** apart, so the set is as distinct as before while now clear of the interface. Defined once in `lib/ownerColors.ts`; a test checks there are ten, all distinct, at least 10 apart from each other and from every interface colour, and that slot 1 is `--gold`.
+All ten pass 4.5:1 on `--surface-1` (5.7:1 or better). The closest owner pair is **11.4** apart (rose and sand); the closest an owner gets to an interface colour is **10.4** (lavender to `--muted`, sand to `--grey`), then 10.7 (rose to `--grey`). Defined once in `lib/ownerColors.ts`; a test checks there are ten, all distinct, at least 10 apart from each other and from every interface colour, and that slot 1 is `--gold`.
 
 ## 3. Typography
 
@@ -103,7 +106,7 @@ Line height: 1.5 for body, 1.15 for display. Always `tabular-nums` on numbers so
 
 Implemented as a CSS utility using `clip-path: polygon(...)` that cuts the **top-right and bottom-left** corners only. A cut-corner element draws its 1px border with a second inset layer (or a pseudo-element), since `clip-path` clips plain borders. Build this once as `.cut-sm/.cut-md/.cut-lg` and reuse it.
 
-- Panels: `--surface-1` fill, 1px `--line-strong` border, `cut-md`, optional small corner ticks in `--ice`. Flat, no gradients, no inner bevel.
+- Panels: `--surface-1` fill, 1px `--line-strong` border, `cut-md`, optional small corner ticks in `--phosphor`. Flat, no gradients, no inner bevel.
 - Never rely on colour alone: owner = colour + flag + initial; success/error = colour + icon + word.
 
 ## 5. Components
@@ -116,10 +119,10 @@ Implemented as a CSS utility using `clip-path: polygon(...)` that cuts the **top
 | State | Look |
 |---|---|
 | default | owner-colour 1px border, no glow |
-| hover / focus | glow in owner colour; focus also shows 2px `--ice` outline offset 2px |
+| hover / focus | glow in owner colour; focus also shows 2px `--grey` outline offset 2px |
 | selectable (valid target now) | dashed border; name stays readable |
 | selected (attacker) | orange glow, "FROM" tag |
-| target (defender) | danger glow, "TARGET" tag |
+| target (defender) | orange glow, "TARGET" tag |
 | eliminated owner / lost this turn | muted fill, strikethrough flag tag "LOST", no glow |
 | disabled (cannot act) | 50% opacity, `cursor: not-allowed`, reason in a tooltip and `aria-disabled` |
 
@@ -133,21 +136,21 @@ All `cut-sm`, Mono uppercase, letter-spacing 0.06em, min height 44px (touch targ
 |---|---|---|---|
 | Primary | `--phosphor` | none | `--on-fill` |
 | Attack | `--orange` | none | `--on-fill` |
-| Secondary | transparent | 1px `--control-border` | `--silver` |
+| Secondary | transparent | 1px `--control-border` | `--grey` |
 | Danger | transparent | 1px `--danger` | `--danger` |
 | Ghost | transparent | none | `--phosphor` |
 
 **Neon hover (owner request 2026-10-27).** In the button's own colour (`--glow`):
 - **Hover** (mouse): the edge brightens to the full colour, and the glow **spreads** (drop-shadow 0 to 28px over 180ms). Once, at the start, a **quick soft edge flicker** (one dip of at most 15% brightness over 320ms). Then a **gentle pulse** (the outer glow swells 15% and settles, 2.4s cycle) while the pointer stays. Nothing flickers or pulses faster than that, never more than 3 changes a second.
 - **Touch screens** have no hover: the same glow appears on **press** (`:active`), spreading the same way and fading out over 250ms after release. No sticky hover glow after a tap (`@media (hover: hover)` guards the hover version).
-- **Keyboard focus** (`focus-visible`) gets the glow too, and **always keeps the visible 2px `--ice` outline, offset 2px**; the glow never replaces the ring.
+- **Keyboard focus** (`focus-visible`) gets the glow too, and **always keeps the visible 2px `--grey` outline, offset 2px**; the glow never replaces the ring.
 - **Reduced motion:** no spread, flicker or pulse. The bright edge and a static glow appear instantly.
 - Text colour never changes on hover (so contrast is untouched); the filled variants keep `--on-fill`.
 
 Other states: active (mouse) = glow stays, 1px translate; disabled = 40% opacity, no glow, `aria-disabled`; loading = label becomes `WORKING…` with a stepping block spinner, button stays the same width and blocks double-clicks.
 
 ### Inputs and forms
-`--surface-2` fill, 1px `--control-border`, `cut-sm`, labels above in h3 style, errors below in `--danger` with an icon and a plain sentence. Focus = `--ice` border + glow.
+`--surface-2` fill, 1px `--control-border`, `cut-sm`, labels above in h3 style, errors below in `--danger` with an icon and a plain sentence. Focus = `--grey` border + glow.
 
 ### Event feed and commentary
 - Feed is a mono log: `[R3·T2] SOUTH AFRICA → NIGERIA`, one line per event, newest at the bottom, auto-scroll that stops if the user scrolls up.
@@ -155,7 +158,7 @@ Other states: active (mouse) = glow stays, 1px translate; disabled = 40% opacity
 - Commentary is Sans in a `--surface-2` block with an `AI` or `TEMPLATE` tag in `micro` (so it is honest about the source).
 
 ### Battle arena, dice, conquest, victory
-- Dice: square cut-corner faces, Mono numerals, attacker in orange, defender in ice. Pairs line up by position. The winner of each pair glows, a tie shows `=`. Roll animation 600ms; skipped under reduced motion and in fast-forward.
+- Dice: square cut-corner faces, Mono numerals, attacker in orange, defender in grey. Pairs line up by position. The winner of each pair glows, a tie shows `=`. Roll animation 600ms; skipped under reduced motion and in fast-forward.
 - Conquest: a one-line banner `COUNTRY CAPTURED`, owner colour flash on the card, 900ms.
 - Victory/defeat: full-screen frame with the Gradient ASCII background (below).
 
@@ -228,15 +231,15 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
 - `<Cursor>`: a `█` in `--phosphor` after the last terminal line of a panel, on empty, loading and error messages and on the landing tagline. `steps(1)` blink, about 1.06s. **Static and visible under reduced motion**, paused when hidden, `aria-hidden`. At most one blinking cursor on screen at a time.
 
 ### 9.7 Heavy WebGL (landing and victory/defeat only)
-**Gradient ASCII hero.** Props exactly as the owner chose: `colors=["#5fae8a","#eafff2","#8fe8b4","#8fa89a"]` (the owner's icy set `["#84a5db","#f6f8ff","#a5d8ff","#94a3b8"]` tinted toward the phosphor green), `shape="horizon"`, `characters=" =+xX0S8#@"`, `cellSize=18`, `density=0.8`, `glyphOpacity=0.85`, `glow=0.2`, `depthOfField=0`, `flicker=0.2`, `softness=0.5`, `scale=1`, `flow=0.5`, `speed=1`, `gradientOpacity=0.9`, `grain=0.08`, `variation=0`, `mouseInteraction`, `scrambleRadius=0.1`, `clickEffect="wave"`, `intro`, `lightMode={false}`. On the near-black page these draw as additive glyph light. **Colours decided from two screenshots (2026-10-27): tinted toward green** (colours only; every other prop is exactly the owner's). The icy-blue set looked like an off-palette bright patch on the green interface. Text over it sits on a dark `--surface-1` panel at 85% opacity or a text-safe area so AA never depends on the backdrop. Do not lower its brightness.
-**Radar scope** (React Bits Radar, already installed): in a dark `.hud-panel` with the tag `SCAN · 10 NATIONS`; colour `--phosphor` (or `--ice`), sweep or pulse mode, `mouseInteraction` on, one contact per nation.
+**Gradient ASCII hero.** Props exactly as the owner chose: `colors=["#5fae8a","#eafff2","#8fe8b4","#8fa89a"]` (the owner's original set `["#84a5db","#f6f8ff","#a5d8ff","#94a3b8"]` tinted toward the phosphor green, so no blue is on screen), `shape="horizon"`, `characters=" =+xX0S8#@"`, `cellSize=18`, `density=0.8`, `glyphOpacity=0.85`, `glow=0.2`, `depthOfField=0`, `flicker=0.2`, `softness=0.5`, `scale=1`, `flow=0.5`, `speed=1`, `gradientOpacity=0.9`, `grain=0.08`, `variation=0`, `mouseInteraction`, `scrambleRadius=0.1`, `clickEffect="wave"`, `intro`, `lightMode={false}`. On the near-black page these draw as additive glyph light. **Colours decided from two screenshots (2026-10-27): tinted toward green** (colours only; every other prop is exactly the owner's). The icy-blue set looked like an off-palette bright patch on the green interface, and blue is no longer allowed. Text over it sits on a dark `--surface-1` panel at 85% opacity or a text-safe area so AA never depends on the backdrop. Do not lower its brightness.
+**Radar scope** (React Bits Radar, already installed): in a dark `.hud-panel` with the tag `SCAN · 10 NATIONS`; colour `--phosphor`, sweep or pulse mode, `mouseInteraction` on, one contact per nation.
 **Rules:** one animating canvas at a time (the arbiter), both pause when hidden or off screen, one still frame under reduced motion, a pixel-ratio cap of 1.5 on phone width, flat fallback without WebGL2. The vendor files never call `loseContext()` on cleanup (it broke React dev mode).
 
 ### 9.8 Topography contour texture
 - A fixed `body::before` of tiled contour lines in `--line-strong` at about 3% to 6% visible, tinted green by that token. Static, `pointer-events: none`, `z-index: -1`. Hidden behind the landing hero (the ASCII backdrop replaces it there).
 
 ### 9.9 Bold colour block (landing page only)
-- One **large solid `--orange` block** (full-width `cut-lg` panel) holding "Start a campaign", the only large solid fill in the app; everything else keeps accents small. Text is `--on-fill` (7.7:1 on orange); the button on it is dark (`--on-fill` fill, `--text` label); focus rings on it are dark (`--on-fill`), since ice on orange fails 3:1. Stays inside the gutters at 360px. A token test checks `--on-fill` on orange.
+- One **large solid `--orange` block** (full-width `cut-lg` panel) holding "Start a campaign", the only large solid fill in the app; everything else keeps accents small. Text is `--on-fill` (7.7:1 on orange); the button on it is dark (`--on-fill` fill, `--text` label); focus rings on it are dark (`--on-fill`), since grey on orange fails 3:1. Stays inside the gutters at 360px. A token test checks `--on-fill` on orange.
 
 ### 9.10 Checks that apply to all of the above
 - Reduced motion: scanlines off, cursor static, progress bar fixed, no neon spread, flicker or pulse, canvases a single still frame.

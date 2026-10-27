@@ -99,7 +99,7 @@ export function LogInForm() {
         action={
           <button
             type="button"
-            className="t-small font-medium text-ice underline-offset-4 hover:underline"
+            className="t-small font-medium text-phosphor underline-offset-4 hover:underline"
             aria-pressed={showPassword}
             aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword((v) => !v)}
@@ -122,7 +122,7 @@ export function LogInForm() {
 
       <p className="text-sm text-muted-foreground">
         New here?{" "}
-        <Link className="font-medium text-ice underline underline-offset-4" href={next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}>
+        <Link className="font-medium text-phosphor underline underline-offset-4" href={next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}>
           Create an account
         </Link>
       </p>
