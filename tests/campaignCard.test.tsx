@@ -70,18 +70,14 @@ function showCard(area: number) {
 }
 
 describe("the metal campaign card is the Start a campaign block", () => {
-  it("the card is the Start a campaign block itself (no orange panel); its one orange button leads to sign-up", () => {
+  it("the card is the Start a campaign block itself: no orange panel and no orange button (owner removed it)", () => {
     renderBlock(false);
     const block = readFileSync("src/components/landing/StartBlock.tsx", "utf8");
-    expect(block).not.toMatch(/--cut-fill:var\(--orange\)|fill-block/);
+    expect(block).not.toMatch(/--cut-fill:var\(--orange\)|fill-block|variant="attack"/);
     expect(screen.getByRole("heading", { name: /start a campaign/i })).toBeInTheDocument();
     expect(screen.getByText(/mission 01 · campaign · open/i)).toBeInTheDocument();
     expect(screen.getByText(/10 nations · 1 winner/i)).toBeInTheDocument();
-    const cta = screen.getByRole("link", { name: "Start a campaign" });
-    expect(screen.getByTestId("reflective-card")).toContainElement(cta);
-    expect(cta).toHaveAttribute("href", "/signup");
-    expect(cta.className).toContain("[--cut-fill:var(--orange)]");
-    expect(cta.parentElement?.className).toContain("[--glow:var(--orange)]");
+    expect(screen.queryByRole("link", { name: /start a campaign/i })).not.toBeInTheDocument();
   });
 
   it("for a signed-in user shows a disabled CONTINUE with the note CAMPAIGNS OPEN SOON", () => {

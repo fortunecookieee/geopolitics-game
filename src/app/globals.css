@@ -478,6 +478,27 @@ html[data-page-hidden] *::after {
   }
 }
 
+/* A HUD panel's label tag that lights up when the panel is hovered (DESIGN.md 9.8b): it fills with its own colour
+   (--tag), the text turns --on-fill, and a soft glow spreads around it (on the unclipped host, since the cut shape
+   clips its own shadow). Instant under reduced motion (the global rule removes the transition). */
+@utility tag-glow {
+  & .hud-tag-host {
+    transition: filter 180ms ease-out;
+  }
+  & .hud-tag {
+    transition:
+      color 180ms ease-out,
+      background-color 180ms ease-out;
+  }
+  &:hover .hud-tag-host {
+    filter: drop-shadow(0 0 1px var(--tag)) drop-shadow(0 0 12px color-mix(in srgb, var(--tag) 55%, transparent));
+  }
+  &:hover .hud-tag {
+    --cut-fill: var(--tag);
+    color: var(--on-fill);
+  }
+}
+
 /* The metal campaign card (DESIGN.md 9.9): no rounded corners (the cut-lg shape instead), and a slow shine that drifts
    across it, about 6 seconds a pass. One soft grey band moved with transform only (cheap, no WebGL). It sits under the
    card's text (z-index 1, before the content in paint order), pauses off screen and when the tab is hidden, and is

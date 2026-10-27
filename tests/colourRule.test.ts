@@ -124,12 +124,21 @@ describe("no extra accent colours (owner decision 2026-10-27)", () => {
     expect(green / coloured).toBeLessThanOrEqual(0.36);
   });
 
-  it("the landing page has exactly one orange element: the START A CAMPAIGN call-to-action button", () => {
+  it("on the landing page orange is only the HOW IT WORKS label tags (no orange button, no orange block)", () => {
     const landing = [...files.filter(({ f }) => zone(f)), { f: "src/app/page.tsx", text: readFileSync("src/app/page.tsx", "utf8") }];
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-    const count = (re: RegExp) => landing.reduce((n, { text }) => n + (strip(text).match(re) ?? []).length, 0);
-    expect(count(/variant="attack"/g)).toBe(1);
-    expect(count(/\b(text|bg|border)-orange\b|var\(--orange\)|hl-orange/g)).toBe(0);
-    expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toMatch(/variant="attack"[^>]*>\s*Start a campaign/);
+    const users = landing.filter(({ text }) => /variant="attack"|\b(text|bg|border)-orange\b|var\(--orange\)|hl-orange/.test(strip(text))).map(({ f }) => f);
+    expect(users).toEqual([join("src", "components", "landing", "HowItWorks.tsx")]);
+    const how = strip(readFileSync("src/components/landing/HowItWorks.tsx", "utf8"));
+    expect(how).toContain('const TAG = "[--tag:var(--orange)] tag-glow"');
+    expect((how.match(/className=\{(TAG|`min-h-80 \$\{TAG\}`)\}/g) ?? []).length).toBe(2); // the step panels (mapped) and the radar panel
+  });
+
+  it("the orange tags are readable, and light up on hover: orange on --bg at rest, --on-fill on orange when lit, with a glow", () => {
+    expect(contrast(token("orange"), token("bg"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("on-fill"), token("orange"))).toBeGreaterThanOrEqual(4.5);
+    const glow = /@utility tag-glow \{([\s\S]*?)\n\}\n/.exec(css)![1];
+    expect(glow).toMatch(/&:hover \.hud-tag-host \{\s*filter: drop-shadow/);
+    expect(glow).toMatch(/&:hover \.hud-tag \{\s*--cut-fill: var\(--tag\);\s*color: var\(--on-fill\);/);
   });
 });

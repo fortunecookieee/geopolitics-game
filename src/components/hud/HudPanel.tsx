@@ -19,11 +19,14 @@ export function HudPanel({
   const id = useId();
   return (
     <section aria-labelledby={id} className={cn("relative mt-3", className)}>
-      <span
-        id={id}
-        className="cut-sm t-micro absolute -top-3 left-4 z-10 px-2 py-0.5 uppercase tracking-[0.08em] text-[var(--tag,var(--phosphor))] [--cut-border:var(--tag,var(--phosphor))] [--cut-fill:var(--bg)]"
-      >
-        {label}
+      {/* The tag sits in an unclipped host so a page can make it glow (`tag-glow`); the cut shape itself clips. */}
+      <span className="hud-tag-host absolute -top-3 left-4 z-10">
+        <span
+          id={id}
+          className="hud-tag cut-sm t-micro block px-2 py-0.5 uppercase tracking-[0.08em] text-[var(--tag,var(--phosphor))] [--cut-border:var(--tag,var(--phosphor))] [--cut-fill:var(--bg)]"
+        >
+          {label}
+        </span>
       </span>
       <div className="hud-panel cut-md scanlines h-full p-4 pt-6 md:p-6 md:pt-7">
         {(["tl", "tr", "bl", "br"] as const).map((c) => (

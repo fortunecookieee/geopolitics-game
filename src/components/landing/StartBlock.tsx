@@ -1,15 +1,14 @@
 "use client";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { CampaignCard } from "./CampaignCard";
 
 /**
  * DESIGN.md 9.9: the "Start a campaign" block is the metal campaign card itself (it replaced the orange block), the
- * same width and spacing so the page does not shift. Text on the left (on a dark plate, so it stays readable when the
- * light crosses the metal), the call to action on the right; stacked on phones. The START A CAMPAIGN button is the main
- * call to action, the only orange on the landing page (the `attack` button: orange fill, black text, orange neon hover,
- * grey focus ring). Signed in: a grey, disabled CONTINUE until the new-game screen exists.
+ * same width and spacing so the page does not shift. Its text sits on a dark plate so it stays readable when the light
+ * crosses the metal. It has no button of its own (owner, 2026-10-27: the orange button was removed); visitors sign up
+ * from the header's SIGN UP. Signed in: a grey, disabled CONTINUE on the right until the new-game screen exists.
  */
 export function StartBlock() {
   const { state } = useAuth();
@@ -29,22 +28,14 @@ export function StartBlock() {
             </p>
             <p className="t-micro mt-4 font-mono uppercase tracking-[0.08em] text-muted-foreground">10 nations · 1 winner</p>
           </div>
-          <div className="flex md:min-w-64 md:justify-end">
-            {state.status === "loading" ? (
-              <Button variant="secondary" size="lg" loading />
-            ) : state.status === "signedIn" ? (
-              <div className="flex w-full flex-col gap-2 md:w-auto">
-                <Button variant="secondary" size="lg" aria-disabled disabled>
-                  Continue
-                </Button>
-                <p className="t-micro font-mono uppercase tracking-[0.08em] text-muted-foreground">Campaigns open soon</p>
-              </div>
-            ) : (
-              <ButtonLink href="/signup" variant="attack" size="lg">
-                Start a campaign
-              </ButtonLink>
-            )}
-          </div>
+          {state.status === "signedIn" ? (
+            <div className="flex w-full flex-col gap-2 md:w-auto md:min-w-64">
+              <Button variant="secondary" size="lg" aria-disabled disabled>
+                Continue
+              </Button>
+              <p className="t-micro font-mono uppercase tracking-[0.08em] text-muted-foreground">Campaigns open soon</p>
+            </div>
+          ) : null}
         </div>
       </CampaignCard>
     </section>

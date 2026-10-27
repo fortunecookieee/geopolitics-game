@@ -47,7 +47,7 @@ describe("colour block (DESIGN.md 9.9)", () => {
     expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toMatch(/Start a campaign/);
   });
 
-  it("the block sends a signed-out visitor to sign-up from the campaign card", () => {
+  it("the campaign card has no button for a visitor (the orange button was removed; Sign up is in the header)", () => {
     const fake = fakeAuthService();
     render(
       <AuthProvider service={fake.service}>
@@ -55,7 +55,9 @@ describe("colour block (DESIGN.md 9.9)", () => {
       </AuthProvider>,
     );
     act(() => fake.announce(null));
-    expect(screen.getByRole("link", { name: "Start a campaign" })).toHaveAttribute("href", "/signup");
+    expect(screen.getByRole("heading", { name: /start a campaign/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
 
