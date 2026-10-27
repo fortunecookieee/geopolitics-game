@@ -102,6 +102,19 @@ describe("the radar always shows something", () => {
     expect(source).toMatch(/var\(--line-strong\)/);
   });
 
+  it("renders the same HTML on the server and in the browser: every computed coordinate is rounded (no hydration mismatch)", () => {
+    reduced = true;
+    render(<RadarScope />);
+    const lines = Array.from(screen.getByTestId("radar-fallback").querySelectorAll("line"));
+    for (const line of lines) {
+      for (const attr of ["x1", "y1", "x2", "y2"]) {
+        const value = line.getAttribute(attr) ?? "";
+        expect(value, `${attr}=${value}`).toMatch(/^-?\d+(\.\d{1,2})?$/);
+      }
+    }
+    expect(readFileSync("src/components/landing/RadarFallback.tsx", "utf8")).not.toMatch(/\{100 [+-] Math\.(sin|cos)/);
+  });
+
   it("the box has a size of its own on a 360px layout: full width, square, with a minimum height (never zero)", () => {
     render(<RadarScope />);
     const box = screen.getByTestId("radar-scope");

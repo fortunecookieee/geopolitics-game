@@ -6,7 +6,25 @@
  * stands still.
  */
 const RINGS = [18, 36, 54, 72, 90];
-const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
+
+/**
+ * Tick end points, kept to 2 decimals. The server (Node) and the browser compute Math.sin and Math.cos slightly
+ * differently in the last digits, which made the server HTML and the browser render disagree (a hydration mismatch);
+ * values cut to 2 decimals are identical on both.
+ */
+const round = (n: number) => Math.round(n * 100) / 100;
+const TICKS = Array.from({ length: 72 }, (_, i) => {
+  const deg = i * 5;
+  const a = (deg * Math.PI) / 180;
+  const inner = deg % 30 === 0 ? 84 : 87;
+  return {
+    deg,
+    x1: round(100 + Math.sin(a) * inner),
+    y1: round(100 - Math.cos(a) * inner),
+    x2: round(100 + Math.sin(a) * 90),
+    y2: round(100 - Math.cos(a) * 90),
+  };
+});
 
 export function RadarFallback({ still }: { still: boolean }) {
   return (
@@ -20,19 +38,9 @@ export function RadarFallback({ still }: { still: boolean }) {
           <line x1="100" y1="6" x2="100" y2="194" />
         </g>
         <g style={{ stroke: "var(--muted)" }} strokeWidth="0.5">
-          {TICKS.map((deg) => {
-            const a = (deg * Math.PI) / 180;
-            const inner = deg % 30 === 0 ? 84 : 87;
-            return (
-              <line
-                key={deg}
-                x1={100 + Math.sin(a) * inner}
-                y1={100 - Math.cos(a) * inner}
-                x2={100 + Math.sin(a) * 90}
-                y2={100 - Math.cos(a) * 90}
-              />
-            );
-          })}
+          {TICKS.map((t) => (
+            <line key={t.deg} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />
+          ))}
         </g>
         <circle cx="100" cy="100" r="1.6" style={{ fill: "var(--phosphor)" }} />
       </svg>
