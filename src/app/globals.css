@@ -108,6 +108,16 @@
     color: var(--text);
     font-variant-numeric: tabular-nums;
   }
+  /* DESIGN.md 9.8: faint topography contours behind every page. Static, never catches clicks. The landing hero covers
+     it with its own opaque backdrop, so it never stacks with the Gradient ASCII. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("/texture/contours.svg") center / cover no-repeat;
+  }
   /* A visible focus ring everywhere, 3:1 or better. Clipped shapes get theirs from .cut-host below. */
   :focus-visible {
     outline: 2px solid var(--ice);
@@ -277,7 +287,137 @@
   }
 }
 
+/*
+ * Signature details (DESIGN.md section 9).
+ * Pause when hidden: PageVisibility sets data-page-hidden on <html>, and every animation stops while it is there.
+ */
+html[data-page-hidden] *,
+html[data-page-hidden] *::before,
+html[data-page-hidden] *::after {
+  animation-play-state: paused !important;
+}
+
+/* 9.1 Scanlines: only on .hud-panel and the header. Off (not just still) under reduced motion. */
+@utility scanlines {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 2px,
+      color-mix(in srgb, var(--ice) 3.5%, transparent) 2px 3px
+    );
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      display: none;
+    }
+  }
+}
+
+/* 9.3 Glowing display titles: soft ice glow, and one word in orange or lime. */
+@utility glow-title {
+  text-shadow: 0 0 12px color-mix(in srgb, var(--ice) 45%, transparent);
+}
+@utility hl-lime {
+  color: var(--lime);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--lime) 45%, transparent);
+}
+@utility hl-orange {
+  color: var(--orange);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--orange) 45%, transparent);
+}
+
+/* 9.2 HUD frame: corner ticks (the two cut corners get a diagonal tick that follows the cut). */
+@utility hud-tick {
+  position: absolute;
+  z-index: 2;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  &[data-corner="tl"] {
+    top: 4px;
+    left: 4px;
+    border-top: 1px solid var(--ice);
+    border-left: 1px solid var(--ice);
+  }
+  &[data-corner="br"] {
+    right: 4px;
+    bottom: 4px;
+    border-right: 1px solid var(--ice);
+    border-bottom: 1px solid var(--ice);
+  }
+  &[data-corner="tr"] {
+    top: 4px;
+    right: 8px;
+    background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--ice) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  }
+  &[data-corner="bl"] {
+    bottom: 4px;
+    left: 8px;
+    background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--ice) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  }
+}
+
+/* 9.5 Terminal choice marker: ">" that becomes a block on hover or focus (same width, no layout shift). */
+@utility choice-marker {
+  display: inline-block;
+  width: 1ch;
+  color: var(--lime);
+  &::before {
+    content: ">";
+  }
+}
+@utility terminal-choice {
+  &:where(:hover, :focus-visible) .choice-marker::before {
+    content: "█";
+  }
+}
+
+/* 9.4 Segmented progress bar. The indeterminate one steps a 3-segment block across; under reduced motion it is a
+   fixed half-filled bar. */
+@keyframes seg-run {
+  0% {
+    background: var(--ice);
+  }
+  25%,
+  100% {
+    background: var(--surface-3);
+  }
+}
+@utility seg-run {
+  animation: seg-run 1.44s steps(1) infinite;
+  animation-delay: calc(var(--i) * 0.12s);
+}
+
+/* 9.7 The one chrome accent (landing and victory screens only; a test enforces it). */
+@utility chrome-orb {
+  display: block;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--silver) 25%, transparent));
+}
+
+/* On a solid orange or lime block the focus ring is dark (ice on orange fails 3:1). */
+@utility fill-block {
+  & :focus-visible {
+    outline-color: var(--on-fill);
+  }
+  & .cut-host:has(:focus-visible) {
+    outline-color: var(--on-fill);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .seg-run {
+    animation: none;
+    background: var(--surface-3);
+  }
+  .seg-run:nth-child(-n + 6) {
+    background: var(--ice);
+  }
   *,
   *::before,
   *::after {

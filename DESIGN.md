@@ -4,12 +4,12 @@ The single source of truth for how GeoDominion looks. Phase 8 follows it. If som
 
 ## 1. Direction
 
-**Dark chrome war room.** A late-90s/Y2K strategy console: near-black panels, icy-blue and silver text, with orange and lime used as glow accents. Everything is **cut-corner**, **flat with glow only** (no gloss, bevels or chrome gradients), and speaks in **terminal-dry** copy.
+**Dark chrome war room.** A late-90s/Y2K strategy console: near-black panels, icy-blue and silver text, with orange and lime used as glow accents. Everything is **cut-corner**, **flat with glow only** (no gloss, bevels or chrome gradients, with one exception: the single chrome accent in section 9.7), and speaks in **terminal-dry** copy.
 
 References (in `docs/design/`) are **mood only**: the green HUD console, the pink "CONNECTING" frame, the orange terminal screens, and the Y2K Futurism palette sheet. Do not copy logos, brand names, text or layouts from them.
 
 Three rules above all:
-1. One look everywhere. No rounded shapes, no gloss, no purple-blue gradients, no generic glass cards.
+1. One look everywhere. No rounded shapes, no gloss (except 9.7), no purple-blue gradients, no generic glass cards.
 2. Information first. The board, soldier counts, dice and event log must always be readable.
 3. Colour never carries meaning alone (see section 4).
 
@@ -184,3 +184,64 @@ Errors never show raw messages, tokens or stack traces.
 1. If Michroma, IBM Plex Mono or IBM Plex Sans are not available in `next/font/google`, which substitute?
 2. Flag source: which licence-safe flag set will be used (and the credit line for the README)?
 3. Anything in the Gradient ASCII component that cannot honour pause-when-hidden or reduced motion.
+
+## 9. Signature details (approved by the owner 2026-10-27)
+
+These are what make the app look like *this* game and not a dark template. Mood comes from `docs/design/` (01 green HUD, 02 pink CONNECTING frame, 03 orange terminal, 04 Y2K palette); no copying of logos, text or layouts. All of them follow the existing rules: cut corners, AA contrast, 360px width, reduced motion, pause when hidden. Each is built **once** as a reusable class or component, with a test where it can be tested.
+
+"Pause when hidden" means: a small client hook sets `data-page-hidden` on `<html>` on `visibilitychange`, and every CSS animation below uses `animation-play-state: paused` under that attribute.
+
+**Where they go.** The landing page uses all nine. The rest of the app uses 9.1, 9.2, 9.4, 9.5, 9.6 and 9.8 in small doses. 9.3 is for titles, 9.7 and 9.9 are landing/victory only.
+
+### 9.1 Scanline overlay
+- A `::after` layer on `.hud-panel` and the site header only (never the whole page, the board, inputs or the log text area).
+- `repeating-linear-gradient(to bottom, transparent 0 2px, rgb(143 211 255 / 0.035) 2px 3px)`: 3px pitch, opacity at most 0.04, `pointer-events: none`, `mix-blend-mode` normal.
+- No movement. `@media (prefers-reduced-motion: reduce)` removes it completely (owner's rule: off, not static).
+- Must not lower any text contrast below AA (checked in the token test with the overlay colour composited).
+
+### 9.2 HUD frame
+- `.hud-panel`: `--surface-1`, 1px `--line-strong`, `cut-md`, plus four **corner ticks** (10px L-shapes, 1px `--ice`), drawn with pseudo-elements or background layers; the cut corners get a tick that follows the diagonal.
+- **Label tag** sitting on the top border, left offset 16px: `--bg` fill, 1px `--ice` border, `cut-sm`, `micro` Mono uppercase `--ice` text, e.g. `[ 01 ] SITREP`. The tag is a real heading or `aria-label` for the panel, not decoration only.
+- **Status line** in the bottom edge or header strip: Mono `micro`, `--muted`, e.g. `SYS · ONLINE`, `LINK · LIVE`, `LINK · LOST`. A status is always **word + dot**, never colour alone (dot: lime for OK, orange for working, danger for fault, each with its word). The text states real state (e.g. spectator link live) or is omitted; no fake "online" text on screens that have no connection to report.
+- Component: `<HudPanel label status>`.
+
+### 9.3 Glowing display text
+- Titles (`display`, `h1`, `h2`) in Michroma uppercase, colour `--text`, with `text-shadow: 0 0 12px rgb(143 211 255 / 0.45)` (ice-blue, soft). No glow on body text, buttons or anything under `h2`-size.
+- **One word per title** in `--orange` or `--lime` (lime = player/success, orange = action/conflict), wrapped in `<span class="hl-orange">`. The glow on that word uses its own colour at 0.45.
+- Static. Titles stay short (a few words) so the wide font fits at 360px; `display` wraps by word, never overflows.
+
+### 9.4 Segmented progress bar
+- `<SegmentedBar value max segments={12}>`: a bordered `cut-sm` trough with square segments (gap 2px), filled in `--ice` (turn/round progress may use `--lime` for the human, `--orange` while an attack is in progress), empty ones `--surface-3`.
+- Used for loading (indeterminate: a 3-segment block steps across, 120ms per step, replaced by a fixed half-filled bar under reduced motion) and for **round and turn progress** (e.g. 4 of 10 players have moved this round).
+- Accessible: `role="progressbar"` with `aria-valuenow/min/max` (or `aria-busy` text `LOADING…` when indeterminate) and a visible text value beside it (`40%` or `TURN 4/10`), like the `0% / 100%` labels in reference 02.
+
+### 9.5 Boxed terminal choices
+- `<TerminalChoice>` list: each option is a full-width `<button>` or `<a>`, `cut-sm`, 1px `--control-border` (`--lime` border for the primary choice), `--surface-2` fill, Mono uppercase, a leading `>` marker in `--lime` followed by the label, 44px minimum height.
+- Hover/focus: border becomes `--ice` with glow, `>` becomes `_`-style filled block `█` (same width, no layout shift); focus-visible keeps the 2px `--ice` outline. Selected (menus) = filled `--ice` border plus the word `SELECTED`.
+- Used on the landing (`> START A CAMPAIGN`, `> WATCH A GAME`, `> LOG IN`) and for menus (account menu, difficulty choice in 8.3, filters in 8.4). Whole list is a real list/menu with arrow-key support where it is a menu.
+
+### 9.6 Blinking block cursor
+- `<Cursor>`: a `█` (or an inline-block `0.6em × 1em` `--lime` rectangle) after the last terminal line of a panel, empty/loading/error messages and the landing tagline.
+- `steps(1)` blink, 1.06s cycle. **Static and visible under reduced motion.** Paused when hidden. `aria-hidden`, never read out.
+- At most one blinking cursor on screen at a time.
+
+### 9.7 Y2K chrome accent (the one exception to "no gloss")
+- **One** glossy chrome/silver object, **landing and victory screens only**: either the logo mark or a single metallic orb (never both, never on any other screen, never repeated).
+- Built from `--silver`/greys only (a radial highlight, a darker rim and a thin lower reflection): **no blue-purple, no rainbow**. Pure CSS or one inline SVG, about 96px on mobile and up to 160px on desktop, `aria-hidden`, decorative, static (no spin).
+- It sits clear of text, so no text contrast depends on it. An architecture/design-rules test fails if any file other than the landing and victory components uses the chrome class.
+
+### 9.8 Topography contour texture (decided: contour lines, not a grid)
+- A fixed `body::before` behind everything: one tiled inline SVG of contour lines, 1px strokes in `--line` at about 3% to 6% visible. No grid.
+- Low contrast: panels have solid fills, and body text on `--bg` plus the texture stays AA. No animation, no parallax, `pointer-events: none`, `z-index: -1`.
+- **Hidden on the landing hero** (the Gradient ASCII backdrop replaces it there), so the two never stack.
+
+### 9.9 Bold colour blocks (landing page only)
+- At least one **large solid block** of `--orange` or `--lime`: a full-width banner strip, a big call-to-action panel, or a section background. The "Start a campaign" action lives on it. Everything else in the app keeps accents small.
+- Text on the block uses `--on-fill` (`#05080C`): about 8:1 on orange and 15:1 on lime, both above AA; large text still uses the same colour. Buttons placed on the block use an `--on-fill` fill with `--lime`/`--orange` label, or a bordered `--on-fill` outline, so they never become orange-on-orange. The block is `cut-lg`, with a visible focus ring in `--on-fill` + `--ice` offset so focus still shows 3:1.
+- The block stays inside the page gutters at 360px (single column, button full width, text wraps), no horizontal scroll. A token test checks `--on-fill` against both fills.
+
+### 9.10 Checks that apply to all of the above
+- Reduced motion: scanlines off, cursor static, progress bar fixed, nothing animated.
+- Pause when hidden: cursor, progress stepping, Gradient ASCII.
+- No new colours: only tokens in section 2.
+- Design-rules test additions: no `border-radius`, chrome class only on landing/victory, one cursor, scanline class only on panel and header.

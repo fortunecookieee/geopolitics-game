@@ -63,8 +63,8 @@ export function GradientBackdrop({ className }: { className?: string }) {
         <GradientASCII
           key={reduced ? "still" : "animated"}
           colors={[...BACKDROP_COLORS]}
-          gradientOpacity={0.35}
-          glyphOpacity={0.5}
+          gradientOpacity={0.16}
+          glyphOpacity={0.26}
           mouseInteraction={false}
           clickEffect="none"
           intro={!reduced}

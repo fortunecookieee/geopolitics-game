@@ -4,6 +4,8 @@ import "./globals.css";
 import Link from "next/link";
 import { AuthNav } from "@/components/auth/AuthNav";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { ButtonLink } from "@/components/ui/button";
+import { PageVisibility } from "@/components/hud/PageVisibility";
 
 const michroma = Michroma({
   variable: "--font-michroma",
@@ -34,11 +36,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${michroma.variable} ${plexMono.variable} ${plexSans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <PageVisibility />
         <AuthProvider>
-          <header className="flex items-center justify-between gap-4 border-b border-line-strong bg-surface-1 px-4 py-2 md:px-6 lg:px-8">
-            <Link href="/" className="font-display text-sm uppercase tracking-wide text-silver">
-              GeoDominion
-            </Link>
+          <header className="scanlines flex items-center justify-between gap-4 border-b border-line-strong bg-surface-1 px-4 py-2 md:px-6 lg:px-8">
+            <div className="flex items-center gap-4">
+              <Link href="/" className="font-display text-sm uppercase tracking-wide text-silver">
+                GeoDominion
+              </Link>
+              {/* My games and New game join this nav when 8.3 and 8.4 exist. */}
+              <nav aria-label="Main" className="hidden sm:block">
+                <ButtonLink href="/" variant="ghost" size="sm">
+                  Home
+                </ButtonLink>
+              </nav>
+            </div>
             <AuthNav />
           </header>
           {children}

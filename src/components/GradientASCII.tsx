@@ -893,7 +893,8 @@ const GradientASCII = ({
       if (atlas) gl.deleteTexture(atlas.texture);
       gl.deleteVertexArray(vao);
       [field, halo, blur, composite].forEach(item => gl.deleteProgram(item.program));
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      // No loseContext() here: React dev mode runs this effect twice on the same canvas, and a lost context paints
+      // the whole backdrop white. The browser frees the context when the canvas is removed.
     };
   }, []);
 
