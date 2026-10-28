@@ -26,8 +26,8 @@ describe("the shared layout", () => {
     expect(main.className).not.toMatch(/overflow-x|w-screen|min-w-\[/);
   });
 
-  it("log in, sign up and the placeholder game page use it; the landing page does not change", () => {
-    for (const f of ["src/app/login/page.tsx", "src/app/signup/page.tsx", "src/components/newgame/CampaignPlaceholder.tsx", "src/app/games/[id]/page.tsx"]) {
+  it("log in, sign up and the placeholder result page use it; the landing page does not change", () => {
+    for (const f of ["src/app/login/page.tsx", "src/app/signup/page.tsx", "src/app/games/[id]/victory/page.tsx"]) {
       expect(src(f), f).toContain("<CenteredMain");
     }
     expect(src("src/app/page.tsx")).not.toContain("CenteredMain");
@@ -54,7 +54,7 @@ describe("/new-game", () => {
   });
 
   it("nothing is wider than a 360px phone: no viewport-width or fixed wide boxes in the screens", () => {
-    for (const code of [screenSrc, pickerSrc, src("src/components/layout/CenteredMain.tsx"), src("src/components/newgame/CampaignPlaceholder.tsx")]) {
+    for (const code of [screenSrc, pickerSrc, src("src/components/layout/CenteredMain.tsx"), src("src/components/board/BoardScreen.tsx")]) {
       expect(code).not.toMatch(/\bw-screen\b|\bmin-w-\[|(?<![\w-])w-\[\d{3,}px\]|\bwidth: ?\d{3,}px/);
     }
     expect(screenSrc).toContain("min-w-0"); // grid children may shrink instead of pushing the page wider

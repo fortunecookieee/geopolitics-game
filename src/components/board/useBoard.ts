@@ -1,0 +1,293 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { usePrefersReducedMotion } from "@/components/webgl";
+import {
+  COMMENTARY_DELAYS_MS,
+  FAILURE_COPY,
+  MAX_ADVANCE_CALLS,
+  PLAYBACK_MS,
+  applyEvent,
+  displayOf,
+  fetchAllEvents,
+  fetchEventsAfter,
+  fetchGame,
+  fetchOwnGameIds,
+  postAdvance,
+  wantsCommentary,
+  type BoardEvent,
+  type Display,
+  type Failure,
+  type GameView,
+  type MoveOutcome,
+  type Speed,
+} from "@/lib/board";
+
+const subscribeVisible = (cb: () => void) => {
+  document.addEventListener("visibilitychange", cb);
+  return () => document.removeEventListener("visibilitychange", cb);
+};
+const useVisible = () => useSyncExternalStore(subscribeVisible, () => !document.hidden, () => true);
+
+export type Load = "loading" | "ready" | "missing" | "failed";
+
+/**
+ * Everything the board knows (task 8.5, stage 1). THE SERVER IS THE REFEREE: this only loads what the server says
+ * and plays its events back for the eye. Rules for the loops that call the server (each is bounded, stops when the
+ * page closes or the tab is hidden, and never runs twice at once):
+ *  - advance: at most MAX_ADVANCE_CALLS calls, stops on any error, then waits for the owner to press RESUME;
+ *  - commentary: at most 4 re-reads of GET /events, with growing delays, then "> COMMENTARY UNAVAILABLE".
+ * Playback only animates the display; when it ends or is skipped, the board shows exactly the server's state.
+ */
+export function useBoard(gameId: string) {
+  const { state, getService } = useAuth();
+  const reduced = usePrefersReducedMotion();
+  const visible = useVisible();
+
+  const [load, setLoad] = useState<Load>("loading");
+  const [game, setGame] = useState<GameView | null>(null); // the server's state, once any playback has finished
+  const [display, setDisplay] = useState<Display | null>(null);
+  const [events, setEvents] = useState<BoardEvent[]>([]); // what the feed shows (ascending by seq)
+  const [owner, setOwner] = useState<boolean | null>(null);
+  const [line, setLine] = useState<string | null>(null);
+  const [speed, setSpeed] = useState<Speed>(1);
+  const [queued, setQueued] = useState(0);
+  const [blocked, setBlocked] = useState(false); // the advance loop stopped (error or limit); RESUME clears it
+  const [commentaryGone, setCommentaryGone] = useState(false);
+
+  const alive = useRef(false);
+  const queue = useRef<BoardEvent[]>([]);
+  const pending = useRef<GameView | null>(null); // the server's latest state while a playback is running
+  const lastSeq = useRef(0);
+  const advancing = useRef(false);
+  const calls = useRef(0); // advance calls in the current run of NPC turns; reset when it is the human's turn
+  const commenting = useRef(false);
+  const waiting = useRef<Set<number>>(new Set()); // seqs that should get commentary and have none yet
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      for (const t of timers.current) clearTimeout(t);
+      timers.current = [];
+    };
+  }, []);
+
+  // ---------------------------------------------------------------- loading (no replay: the history goes straight into the feed)
+
+  const loadAll = useCallback(async () => {
+    const [g, ev] = await Promise.all([fetchGame(gameId), fetchAllEvents(gameId)]);
+    if (!alive.current) return;
+    if (!g.ok) {
+      setLoad(g.failure === "not_found" ? "missing" : "failed");
+      return;
+    }
+    queue.current = [];
+    pending.current = null;
+    setQueued(0);
+    setGame(g.value);
+    setDisplay(displayOf(g.value));
+    setEvents(ev.ok ? ev.value : []);
+    lastSeq.current = ev.ok && ev.value.length > 0 ? ev.value[ev.value.length - 1].seq : g.value.lastSeq;
+    setLoad("ready");
+  }, [gameId]);
+
+  useEffect(() => {
+    // the state is set after the requests answer, not synchronously
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadAll();
+  }, [loadAll]);
+
+  // ---------------------------------------------------------------- who is the owner
+
+  const authKey = state.status === "signedIn" ? state.user.uid : state.status;
+  useEffect(() => {
+    if (state.status === "loading") return undefined;
+    if (state.status !== "signedIn") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setOwner(false);
+      return undefined;
+    }
+    let live = true;
+    void (async () => {
+      const token = await getService().getIdToken().catch(() => null);
+      const r = token ? await fetchOwnGameIds(token) : null;
+      if (live && alive.current) setOwner(r !== null && r.ok && r.value.includes(gameId));
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authKey, gameId, getService]);
+
+  // ---------------------------------------------------------------- playback (display only)
+
+  const finish = useCallback(() => {
+    const server = pending.current;
+    pending.current = null;
+    if (server) {
+      setGame(server);
+      setDisplay(displayOf(server));
+    }
+  }, []);
+
+  /** Jumps to the end: every queued event goes into the feed and the board shows exactly the server's state. */
+  const skip = useCallback(() => {
+    const rest = queue.current;
+    queue.current = [];
+    if (rest.length > 0) setEvents((prev) => [...prev, ...rest]);
+    setQueued(0);
+    finish();
+  }, [finish]);
+
+  useEffect(() => {
+    if (queued === 0 || reduced || !visible) return undefined;
+    const t = setTimeout(() => {
+      timers.current = timers.current.filter((x) => x !== t);
+      const next = queue.current.shift();
+      if (next) {
+        setEvents((prev) => [...prev, next]);
+        setDisplay((d) => (d ? applyEvent(d, next) : d));
+      }
+      setQueued(queue.current.length);
+      if (queue.current.length === 0) finish();
+    }, PLAYBACK_MS / speed);
+    timers.current.push(t);
+    return () => {
+      clearTimeout(t);
+      timers.current = timers.current.filter((x) => x !== t);
+    };
+  }, [queued, speed, reduced, visible, finish]);
+
+  // ---------------------------------------------------------------- commentary: bounded re-reads
+
+  const sleepVisible = useCallback(
+    (ms: number) =>
+      new Promise<void>((resolve) => {
+        const wake = () => {
+          if (document.hidden) {
+            // not polling while hidden: wait until the tab is shown again
+            const onShow = () => {
+              if (!document.hidden) {
+                document.removeEventListener("visibilitychange", onShow);
+                resolve();
+              }
+            };
+            document.addEventListener("visibilitychange", onShow);
+          } else resolve();
+        };
+        const t = setTimeout(() => {
+          timers.current = timers.current.filter((x) => x !== t);
+          wake();
+        }, ms);
+        timers.current.push(t);
+      }),
+    [],
+  );
+
+  const readCommentary = useCallback(async () => {
+    if (commenting.current) return; // never two at once; new events just join `waiting`
+    commenting.current = true;
+    setCommentaryGone(false);
+    try {
+      for (const delay of COMMENTARY_DELAYS_MS) {
+        if (waiting.current.size === 0) return;
+        await sleepVisible(delay);
+        if (!alive.current) return;
+        const from = Math.min(...waiting.current) - 1;
+        const r = await fetchEventsAfter(gameId, from, 500);
+        if (!alive.current) return;
+        if (!r.ok) continue;
+        const withText = new Map(r.value.events.filter((e) => e.commentary).map((e) => [e.seq, e]));
+        if (withText.size > 0) {
+          const patch = (e: BoardEvent) => (withText.has(e.seq) ? { ...e, commentary: withText.get(e.seq)!.commentary, commentarySource: withText.get(e.seq)!.commentarySource } : e);
+          queue.current = queue.current.map(patch);
+          setEvents((prev) => prev.map(patch));
+          waiting.current = new Set([...waiting.current].filter((seq) => !withText.has(seq)));
+        }
+      }
+      if (waiting.current.size > 0) {
+        waiting.current = new Set();
+        setCommentaryGone(true);
+      }
+    } finally {
+      commenting.current = false;
+    }
+  }, [gameId, sleepVisible]);
+
+  // ---------------------------------------------------------------- taking in what the server sends
+
+  const take = useCallback(
+    (outcome: MoveOutcome) => {
+      lastSeq.current = Math.max(lastSeq.current, outcome.game.lastSeq);
+      pending.current = outcome.game;
+      queue.current = [...queue.current, ...outcome.events];
+      for (const e of outcome.events) if (wantsCommentary(e) && !e.commentary) waiting.current.add(e.seq);
+      setQueued(queue.current.length);
+      if (reduced || queue.current.length === 0) skip();
+      if (waiting.current.size > 0) void readCommentary();
+    },
+    [reduced, skip, readCommentary],
+  );
+
+  const refusal = useCallback(
+    async (failure: Failure) => {
+      setLine(FAILURE_COPY[failure]);
+      if (failure === "stale") await loadAll(); // silent reload; the action is never retried
+    },
+    [loadAll],
+  );
+
+  // ---------------------------------------------------------------- NPC turns waiting (resume after a reload or a long chain)
+
+  const runAdvance = useCallback(async () => {
+    if (advancing.current) return; // never two at once
+    advancing.current = true;
+    setLine(null);
+    try {
+      while (calls.current < MAX_ADVANCE_CALLS) {
+        if (!alive.current || document.hidden) return;
+        calls.current += 1;
+        const token = await getService().getIdToken().catch(() => null);
+        if (!token) {
+          await refusal("signed_out");
+          setBlocked(true);
+          return;
+        }
+        const r = await postAdvance(gameId, token);
+        if (!alive.current) return;
+        if (!r.ok) {
+          await refusal(r.failure);
+          setBlocked(true);
+          return;
+        }
+        take(r.value);
+        if (!r.value.moreNpcTurns) return;
+      }
+      setLine("> NPC TURNS PAUSED. PRESS RESUME.");
+      setBlocked(true);
+    } finally {
+      advancing.current = false;
+    }
+  }, [gameId, getService, take, refusal]);
+
+  const npcWaiting = owner === true && load === "ready" && game !== null && game.status === "in_progress" && !game.isHumanTurn && queued === 0;
+  useEffect(() => {
+    if (npcWaiting && !blocked && visible) void runAdvance();
+  }, [npcWaiting, blocked, visible, runAdvance]);
+
+  const humanTurn = game?.isHumanTurn === true || game?.status !== "in_progress";
+  useEffect(() => {
+    if (humanTurn) calls.current = 0;
+  }, [humanTurn]);
+
+  const resume = useCallback(() => {
+    calls.current = 0;
+    setBlocked(false);
+    setLine(null);
+  }, []);
+
+  return { load, game, display, events, owner, line, speed, setSpeed, queued, skip, blocked, resume, commentaryGone, reload: loadAll };
+}

@@ -314,8 +314,8 @@ describe("architecture: the Gemini key and model, and the commentary", () => {
     const readsKey = all.filter((f) => /GEMINI_API_KEY|GEMINI_MODEL/.test(code(f)));
     expect(names(readsKey).sort()).toEqual(["lib/env.server.ts", "services/GeminiRestClient.ts"]); // compose.ts only hands process.env to geminiFromEnv
     const callsNetwork = all.filter((f) => /\bfetch\(|new XMLHttpRequest|generativelanguage/.test(code(f)));
-    // lib/newGame.ts and the placeholder game page only call our own /api routes (8.3), never another site.
-    const ownApiCallers = ["lib/auth.client.ts", "lib/firebase.client.ts", "lib/newGame.ts", "components/newgame/CampaignPlaceholder.tsx"];
+    // lib/newGame.ts and lib/board.ts (the game board) only call our own /api routes (8.3), never another site.
+    const ownApiCallers = ["lib/auth.client.ts", "lib/firebase.client.ts", "lib/newGame.ts", "lib/board.ts"];
     expect(names(callsNetwork).filter((f) => !ownApiCallers.includes(f))).toEqual(["services/GeminiRestClient.ts"]);
   });
 

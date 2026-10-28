@@ -296,11 +296,11 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
 - **Starting soldiers** are never worked out in the screen: they are the `soldierValue` the server sends (`soldierValueFromPopulation`). The nine rivals, the seats and the first player are drawn on the server.
 - **Difficulty:** easy, normal (default), hard as boxed choices with one line each. It only changes how well the AI rivals play.
 - **Start:** disabled until a nation is chosen. Pressing locks the whole form (also against a second press), shows `> CONNECTING...` with the segmented bar, then goes to `/games/{id}`. Errors are fixed terse red copy in an `aria-live="assertive"` region (signed out, no connection, too many campaigns, unknown nation, server fault); raw server text is never shown, and the form unlocks to try again.
-- `/games/[id]` is a **placeholder** (`> CAMPAIGN CREATED`, game id, nation, link home) until task 8.5.
+- `/games/[id]` is now the real game board (9.17).
 
 ### 9.15 Page layout: the main area grows (2026-10-28)
 - The page body is a column at least one screen tall (`min-h-dvh`), and every `<main>` is `flex-1`, so the footer always sits at the bottom and a tall screen never shows a gap under short content.
-- **Short pages centre their content** (log in, sign up, the placeholder game page): `CenteredMain` centres the form in the main area from 768px up with at least 32px above and below; on phones it top-aligns with normal padding so the on-screen keyboard never hides the submit button. The landing page does not use it.
+- **Short pages centre their content** (log in, sign up, the placeholder result page): `CenteredMain` centres the form in the main area from 768px up with at least 32px above and below; on phones it top-aligns with normal padding so the on-screen keyboard never hides the submit button. The landing page does not use it.
 - **/new-game:** from 768px the nation list grows with the screen (`clamp(360px, 100dvh - 26rem, 720px)`) and scrolls inside its own box; on phones it is a normal block of at most 60dvh. From 1024px the right column (briefing, difficulty, start) stays at the top while the page scrolls; on phones the start button sits in a bar stuck to the bottom of the screen, with safe-area padding.
 - Nothing may be wider than a 360px phone (no `w-screen`, no fixed wide boxes); grid children use `min-w-0`.
 
@@ -309,6 +309,15 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
 - **Contrast:** `tests/glass.test.ts` recomputes it against the brightest possible background pixel (a full `--dither-wave` pixel at `--bg-strength` over `--bg`, ignoring the page fade, which only darkens): text 12.8:1, muted 8.1:1, phosphor 6.3:1, **lowest: orange (the footer's headings) 4.6:1**.
 - **Header:** a floating, sticky glass box: 12px in from the screen edges on phones, 16px on desktop (and centred, 1280px wide, on very wide screens). **Blur: 4px on phones** (a lighter blur keeps scrolling smooth; the box is already almost opaque) and 10px from 768px up. Same links, account strip, SOUND toggle and focus rules as before. `--header-h` (scroll padding and the sticky offset for the `/new-game` column) is now 140px on phones and 96px from 768px: the box plus the gaps, so `#how-it-works` is not hidden under it.
 - **Footer:** a single glass panel inset from the screen edges. The black band is gone: the page fade (`PageFade`) is positioned against `<body>` so it runs under the footer and ends in no line, and the fixed dither continues to the bottom of the page.
+
+### 9.17 Game board, `/games/[id]` (task 8.5, stage 1: read-only, 2026-10-28)
+- **The server is the referee.** The board only displays what the server sent (the game view and the events, whose payloads carry the soldier counts after each step) and, in later stages, sends intentions. It never rolls, counts a loss or decides an owner. Playback copies the numbers an event reports into the display (`applyEvent`); when it ends or is skipped, the board shows exactly the server's state. Reduced motion = instant.
+- **Layout:** header (round, `SPECTATING` tag when the person is not the owner, whose turn, a ten-segment turn bar in owner colours), then on desktop PLAYERS on the left, THEATRE in the middle, EVENT FEED on the right (metal panels, orange tags). On phones: one column (theatre, feed, players), with the feed and players as collapsed sections with 44px summaries. No new colours, no blue, no WebGL.
+- **Owners are never colour alone:** the owner colour square, the initial and the name ("YOU" for the human, whose card edge is gold). Soldiers always use the shared `soldiersText` helper (1 SOLDIER, 2 SOLDIERS).
+- **Loading and following:** one load of the game and the whole event history (no replay of old turns). The owner is found by looking for the game in their own games list; everyone else, and signed-out visitors, spectate (no action buttons). If it is an NPC's turn, the owner's board calls `advance`; the returned events are played back at 1X, 2X or 4X (900ms per event at 1X), SKIP jumps to the end.
+- **Bounded loops** (stop when the page closes or the tab is hidden, never two at once): `advance` at most 30 calls per run of NPC turns, stopping on any error, then a RESUME button; commentary is re-read from `GET /events` at most 4 times (delays 1.5, 3, 6, 12 seconds), then `> COMMENTARY UNAVAILABLE` and the board carries on. A 409 stale refusal reloads the state silently with a short line and never retries.
+- **Errors** are fixed terse lines (danger red, `aria-live`), never raw server text.
+- `/games/[id]/victory` is a PLACEHOLDER for task 8.9. Stages 2 and 3 add the human's actions, the BATTLE and COMMENTARY panels and the phone action bar.
 
 ### 9.10 Checks that apply to all of the above
 - Reduced motion: scanlines off, cursor static, progress bar fixed, no neon spread, flicker or pulse, canvases a single still frame.

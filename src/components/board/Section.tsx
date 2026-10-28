@@ -1,0 +1,23 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { HudPanel } from "@/components/hud/HudPanel";
+import { useNarrowScreen } from "@/components/webgl";
+
+/** A board panel. On a phone it is a collapsed section (a details element with a 44px summary); elsewhere a normal metal panel. */
+export function Section({ label, index, children, collapsedOnPhone }: { label: string; index: number; children: ReactNode; collapsedOnPhone?: boolean }) {
+  const narrow = useNarrowScreen();
+  if (narrow && collapsedOnPhone) {
+    return (
+      <details className="border border-line-strong bg-surface-1">
+        <summary className="flex min-h-11 cursor-pointer items-center px-3 font-mono text-sm uppercase tracking-[0.08em] text-orange">{label}</summary>
+        <div className="p-3 pt-0">{children}</div>
+      </details>
+    );
+  }
+  return (
+    <HudPanel label={label} metal index={index} className="min-w-0 [--tag:var(--orange)] tag-glow">
+      {children}
+    </HudPanel>
+  );
+}

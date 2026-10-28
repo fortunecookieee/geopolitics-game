@@ -1,0 +1,123 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import { SegmentedBar } from "@/components/hud/SegmentedBar";
+import { TerminalChoice } from "@/components/hud/TerminalChoice";
+import { FAILURE_COPY, homeCodes, namesOf, ownerSlot, resultLine } from "@/lib/board";
+import { EventFeed } from "./EventFeed";
+import { PlayersPanel } from "./PlayersPanel";
+import { Section } from "./Section";
+import { Theatre } from "./Theatre";
+import { useBoard } from "./useBoard";
+
+/**
+ * The game board (task 8.5, DESIGN.md 9.17). Stage 1 is read-only: the real state, the whole event history, and NPC
+ * turns played back at 1X/2X/4X (display only). Anyone can look; the owner's NPC turns are advanced here. Desktop: players
+ * on the left, the theatre in the middle, the feed on the right. Phone: one column, with the feed and players collapsed.
+ */
+export function BoardScreen({ gameId }: { gameId: string }) {
+  const b = useBoard(gameId);
+  const names = useMemo(() => (b.game ? namesOf(b.game) : null), [b.game]);
+  const homes = useMemo(() => homeCodes(b.events), [b.events]);
+
+  if (b.load === "loading") {
+    return (
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-10 md:px-6 lg:px-8">
+        <div role="status" aria-busy="true">
+          <SegmentedBar label="Loading the campaign" />
+        </div>
+      </main>
+    );
+  }
+  if (b.load !== "ready" || !b.game || !b.display || !names) {
+    return (
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-10 md:px-6 lg:px-8">
+        <div role="alert" className="flex max-w-md flex-col gap-3">
+          <p className="font-mono text-sm uppercase tracking-[0.06em] text-danger">{b.load === "missing" ? FAILURE_COPY.not_found : FAILURE_COPY.server}</p>
+          {b.load === "failed" ? <TerminalChoice onClick={() => void b.reload()}>Retry</TerminalChoice> : null}
+        </div>
+      </main>
+    );
+  }
+
+  const { game, display } = b;
+  const current = game.players.find((p) => p.id === display.currentPlayerId);
+  const finished = game.status !== "in_progress";
+  const result = resultLine(game);
+  const spectating = b.owner === false;
+
+  const turnText = finished
+    ? "> GAME OVER"
+    : display.currentPlayerId === game.humanPlayerId && b.owner
+      ? "> YOUR TURN"
+      : `> ${(current?.name ?? "?").toUpperCase()} IS PLAYING`;
+
+  return (
+    <main className="mx-auto w-full max-w-[1280px] min-w-0 flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-8">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="t-h1 text-text">Round {display.round}</h1>
+        {spectating ? (
+          <span role="status" className="cut-sm t-micro inline-block px-2 py-0.5 uppercase tracking-[0.08em] text-orange [--cut-border:var(--orange)] [--cut-fill:var(--bg)]">
+            Spectating
+          </span>
+        ) : null}
+        <p aria-live="polite" className="font-mono text-sm uppercase tracking-[0.08em] text-text">
+          {turnText}
+        </p>
+      </header>
+
+      <div aria-label="Turn order" role="img" className="mt-3 flex gap-1" data-testid="turn-bar">
+        {game.players.map((p) => (
+          <span
+            key={p.id}
+            aria-hidden="true"
+            style={{ backgroundColor: `var(--owner-${Math.max(0, ownerSlot(game.players, p.id)) + 1})` }}
+            className={`h-2 min-w-0 grow ${p.id === display.currentPlayerId ? "opacity-100 outline outline-2 outline-offset-2 outline-grey" : "opacity-40"}`}
+          />
+        ))}
+      </div>
+
+      {result ? (
+        <div className="mt-4 flex flex-col gap-2" role="status">
+          <p className="font-mono text-sm uppercase tracking-[0.06em] text-text">{result}</p>
+          <div className="max-w-xs">
+            <TerminalChoice href={`/games/${encodeURIComponent(game.id)}/victory`} primary>
+              View result
+            </TerminalChoice>
+          </div>
+        </div>
+      ) : null}
+
+      <div aria-live="assertive" data-testid="board-line">
+        {b.line ? <p className="mt-3 font-mono text-sm uppercase tracking-[0.06em] text-danger">{b.line}</p> : null}
+      </div>
+      {b.blocked ? (
+        <div className="mt-2 max-w-xs">
+          <TerminalChoice onClick={b.resume}>Resume</TerminalChoice>
+        </div>
+      ) : null}
+
+      <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[17rem_minmax(0,1fr)_22rem]">
+        <div className="min-w-0 max-lg:order-3 lg:order-1">
+          <Section label="[ 01 ] Players" index={0} collapsedOnPhone>
+            <PlayersPanel game={game} display={display} homes={homes} />
+          </Section>
+        </div>
+        <div className="min-w-0 max-lg:order-1 lg:order-2">
+          <Section label="[ 02 ] Theatre" index={1}>
+            <Theatre game={game} display={display} />
+          </Section>
+        </div>
+        <div className="min-w-0 max-lg:order-2 lg:order-3">
+          <Section label="[ 03 ] Event feed" index={2} collapsedOnPhone>
+            <EventFeed events={b.events} names={names} speed={b.speed} onSpeed={b.setSpeed} queued={b.queued} onSkip={b.skip} commentaryGone={b.commentaryGone} />
+          </Section>
+        </div>
+      </div>
+      <Link href="/new-game" className="mt-6 inline-block font-mono text-sm uppercase tracking-[0.06em] text-phosphor underline underline-offset-4">
+        &gt; New campaign
+      </Link>
+    </main>
+  );
+}
