@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
 import { FAILURE_COPY, battleOf, type Display, type GameView, type Names, homeCodes, namesOf, ownerSlot, resultLine } from "@/lib/board";
@@ -14,6 +14,7 @@ import { Section } from "./Section";
 import { Theatre } from "./Theatre";
 import { useBoard } from "./useBoard";
 import { useCommand } from "./useCommand";
+import { useCompact } from "./useCompact";
 
 /**
  * The game board (task 8.5, DESIGN.md 9.17). Anyone can look: the real state, the whole event history, and NPC turns
@@ -54,6 +55,23 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
   const display = b.display as Display;
   const canAct = b.owner === true && game.isHumanTurn && game.status === "in_progress" && b.queued === 0;
   const c = useCommand(game, display, canAct, b.act, b.busy);
+  const compact = useCompact();
+  // The command bar is fixed to the bottom of the screen on phones; its measured height becomes --command-bar-h, and the page
+  // (body, so the footer too) gets that much bottom padding, so the last card, the panels and the footer scroll fully into view.
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    const root = document.documentElement;
+    if (!compact || !el) return undefined;
+    const measure = () => root.style.setProperty("--command-bar-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty("--command-bar-h");
+    };
+  }, [compact]);
   const battle = useMemo(() => battleOf(b.events), [b.events]);
   const humanTurn = b.owner === true && game.isHumanTurn && game.status === "in_progress";
   const rolled = !!(battle?.last && game.activeAttack && battle.attackerCode === game.activeAttack.attackerCode && battle.defenderCode === game.activeAttack.defenderCode);
@@ -70,20 +88,20 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
       : `> ${(current?.name ?? "?").toUpperCase()} IS PLAYING`;
 
   return (
-    <main className="mx-auto flex w-full max-w-[1280px] min-w-0 flex-1 flex-col px-4 py-6 md:px-6 md:py-8 lg:px-8">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="t-h1 text-text">Round {display.round}</h1>
+    <main className="mx-auto flex w-full max-w-[1280px] min-w-0 flex-1 flex-col px-4 py-3 md:px-6 md:py-8 lg:px-8">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 md:gap-x-4 md:gap-y-2">
+        <h1 className="t-h1 text-text max-md:font-mono max-md:text-sm max-md:uppercase max-md:tracking-[0.08em]">Round {display.round}</h1>
         {spectating ? (
           <span role="status" className="cut-sm t-micro inline-block px-2 py-0.5 uppercase tracking-[0.08em] text-orange [--cut-border:var(--orange)] [--cut-fill:var(--bg)]">
             Spectating
           </span>
         ) : null}
-        <p aria-live="polite" className="font-mono text-sm uppercase tracking-[0.08em] text-text">
+        <p aria-live="polite" className="font-mono text-sm uppercase tracking-[0.08em] text-text max-md:text-xs">
           {turnText}
         </p>
       </header>
 
-      <div aria-label="Turn order" role="img" className="mt-3 flex gap-1" data-testid="turn-bar">
+      <div aria-label="Turn order" role="img" className="mt-2 flex gap-1 md:mt-3" data-testid="turn-bar">
         {game.players.map((p) => (
           <span
             key={p.id}
@@ -122,15 +140,16 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
         </div>
         <div className="min-w-0 max-lg:order-2 lg:col-start-2 lg:row-start-2">
           <Section label="[ 04 ] Battle" index={3}>
-            <BattlePanel battle={battle} game={game} display={display} humanTurn={humanTurn} canRoll={canAct && c.phase === "battle"} busy={b.busy} onRoll={() => void c.roll()} onStop={() => void c.stop()} />
+            <BattlePanel battle={battle} game={game} display={display} humanTurn={humanTurn} canRoll={canAct && c.phase === "battle" && !compact} busy={b.busy} onRoll={() => void c.roll()} onStop={() => void c.stop()} />
           </Section>
         </div>
         <div
+          ref={bar}
           data-testid="command-bar"
-          className="min-w-0 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:order-3 max-lg:-mx-4 max-lg:max-h-[45dvh] max-lg:overflow-y-auto max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:col-start-1 lg:row-start-1"
+          className="min-w-0 max-lg:order-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[40dvh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-3 max-lg:pt-2 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:col-start-1 lg:row-start-1"
         >
           <Section label="[ 00 ] Command" index={4} flatOnPhone>
-            <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} rolled={rolled} onEndTurn={() => void c.endTurn()} />
+            <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} rolled={rolled} battleControls={compact} onEndTurn={() => void c.endTurn()} />
           </Section>
         </div>
         <div className="min-w-0 max-lg:order-4 lg:col-start-2 lg:row-start-3">

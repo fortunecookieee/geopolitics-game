@@ -3,11 +3,13 @@
 import type { ReactNode } from "react";
 import { HudPanel } from "@/components/hud/HudPanel";
 import { useNarrowScreen } from "@/components/webgl";
+import { useCompact } from "./useCompact";
 
 /** A board panel. On a phone it is a collapsed section (a details element with a 44px summary); elsewhere a normal metal panel. */
 export function Section({ label, index, children, collapsedOnPhone, flatOnPhone }: { label: string; index: number; children: ReactNode; collapsedOnPhone?: boolean; flatOnPhone?: boolean }) {
   const narrow = useNarrowScreen();
-  if (narrow && flatOnPhone) {
+  const compact = useCompact();
+  if (compact && flatOnPhone) {
     // the sticky action bar: no cut tag to clip, just a small label above the content
     return (
       <section aria-label={label.replace(/^\[ \d+ \] /, "")}>

@@ -12,7 +12,7 @@ import { useAuth } from "./AuthProvider";
  */
 const label = "text-sm font-normal";
 
-export function AuthNav() {
+export function AuthNav({ compactOnPhone = false }: { compactOnPhone?: boolean }) {
   const { state, getService } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -36,7 +36,7 @@ export function AuthNav() {
 
   if (state.status === "signedOut") {
     return (
-      <nav aria-label="Account" className="grid grid-cols-2 gap-4 md:flex md:items-center">
+      <nav aria-label="Account" className={compactOnPhone ? "flex items-center gap-4" : "grid grid-cols-2 gap-4 md:flex md:items-center"}>
         <ButtonLink
           href="/login"
           variant="secondary"
@@ -45,7 +45,7 @@ export function AuthNav() {
         >
           Log in
         </ButtonLink>
-        <ButtonLink href="/signup" className={`${label} px-4`} aria-current={pathname === "/signup" ? "page" : undefined}>
+        <ButtonLink href="/signup" className={`${label} px-4 ${compactOnPhone ? "max-md:hidden" : ""}`} aria-current={pathname === "/signup" ? "page" : undefined}>
           Sign up
         </ButtonLink>
       </nav>
@@ -54,7 +54,7 @@ export function AuthNav() {
 
   return (
     <nav aria-label="Account" className="flex items-center justify-between gap-4 md:justify-end">
-      <span className="min-w-0 truncate font-mono text-sm uppercase tracking-[0.08em] text-text" title={state.user.displayName}>
+      <span className={`min-w-0 truncate font-mono text-sm uppercase tracking-[0.08em] text-text ${compactOnPhone ? "max-md:sr-only" : ""}`} title={state.user.displayName}>
         Signed in as <strong className="font-medium">{state.user.displayName}</strong>
       </span>
       <Button type="button" variant="secondary" className={`${label} px-4 text-text`} onClick={logOut} disabled={leaving}>

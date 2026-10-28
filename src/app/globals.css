@@ -139,6 +139,8 @@
     line-height: 1.5;
   }
   body {
+    /* the game board's bottom command bar sets --command-bar-h while it is on screen, so nothing scrolls under it */
+    padding-bottom: var(--command-bar-h, 0px);
     background: var(--bg);
     color: var(--text);
     font-variant-numeric: tabular-nums;

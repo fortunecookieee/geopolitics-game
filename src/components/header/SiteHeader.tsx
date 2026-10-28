@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { AuthNav } from "@/components/auth/AuthNav";
 import { HomeLogo } from "@/components/HomeLogo";
 import { SoundToggle } from "@/components/SoundToggle";
@@ -17,15 +18,17 @@ import { SoundToggle } from "@/components/SoundToggle";
  * scrolled to (#how-it-works) is not hidden under it.
  */
 export function SiteHeader() {
+  // On the game board a phone gets a single short row (wordmark, SOUND, one small account control, at most 64px tall).
+  const compact = usePathname().startsWith("/games/");
   return (
     <header id="top" className="glass scanlines sticky top-3 z-40 mx-3 [--glass-blur:4px] md:top-4 md:mx-4 md:[--glass-blur:10px] min-[1312px]:mx-auto min-[1312px]:max-w-[1280px]">
-      <div className="relative mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 md:min-h-14 md:flex-nowrap md:px-6 md:py-1.5 lg:px-8">
+      <div className={`relative mx-auto flex max-w-[1280px] items-center gap-x-4 gap-y-2 px-4 py-2 md:min-h-14 md:flex-nowrap md:px-6 md:py-1.5 lg:px-8 ${compact ? "flex-nowrap" : "flex-wrap"}`}>
         <HomeLogo />
-        <nav aria-label="Main" className="ml-auto flex items-center gap-4">
+        <nav aria-label="Main" className={`flex items-center gap-4 ${compact ? "ml-auto" : "ml-auto"}`}>
           <SoundToggle />
         </nav>
-        <div className="basis-full md:basis-auto">
-          <AuthNav />
+        <div className={compact ? "md:basis-auto" : "basis-full md:basis-auto"}>
+          <AuthNav compactOnPhone={compact} />
         </div>
       </div>
     </header>

@@ -132,7 +132,7 @@ describe("what is offered", () => {
     expect(screen.getByTestId("next-hint")).toHaveTextContent("> NEXT: PLACE 3 REINFORCEMENTS (PICK A COUNTRY)");
     expect(btn(/^attack/i)).toBeDisabled();
     expect(btn(/^end turn/i)).toBeDisabled();
-    expect(screen.getAllByText("> PLACE 3 REINFORCEMENTS FIRST")).toHaveLength(2);
+    expect(screen.getByTestId("reasons")).toHaveTextContent("> ATTACK / END TURN: PLACE 3 REINFORCEMENTS FIRST"); // one line, the same words grouped
     expect(btn(/^place 3/i)).toBeDisabled(); // no country chosen yet
     await click(cardButton("FR"));
     expect(btn(/^place 3/i)).toBeEnabled();
@@ -149,7 +149,7 @@ describe("what is offered", () => {
     game = { ...game, countries: game.countries.map((c) => (c.code === "DE" ? { ...c, soldiers: 1 } : c)) };
     await open();
     expect(btn(/^attack/i)).toBeDisabled();
-    expect(screen.getByText("> NEEDS A COUNTRY WITH 2 SOLDIERS")).toBeInTheDocument();
+    expect(screen.getByTestId("reasons")).toHaveTextContent("ATTACK: NEEDS A COUNTRY WITH 2 SOLDIERS · TRANSFER: NEEDS TWO COUNTRIES");
     expect(btn(/^transfer/i)).toBeDisabled();
     expect(btn(/^end turn/i)).toBeEnabled();
 
@@ -217,8 +217,8 @@ describe("an attack, end to end", () => {
     expect(battle).toBeTruthy();
     expect(screen.getByRole("button", { name: /^roll dice/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /^stop attack/i })).toBeEnabled();
-    expect(screen.getByText("> TRANSFER: LOCKED DURING AN ATTACK")).toBeInTheDocument();
-    expect(screen.getByText("> END TURN: STOP THE ATTACK FIRST")).toBeInTheDocument();
+    expect(screen.getByTestId("reasons")).toHaveTextContent("TRANSFER: LOCKED DURING AN ATTACK");
+    expect(screen.getByTestId("reasons")).toHaveTextContent("END TURN: STOP THE ATTACK FIRST");
     expect(screen.queryByRole("button", { name: /^(attack|transfer|end turn)$/i })).not.toBeInTheDocument();
     expect(card("FR")).toHaveTextContent("ATK");
     expect(card("BR")).toHaveTextContent("DEF");
@@ -273,7 +273,7 @@ describe("an attack, end to end", () => {
     const won = roundEvent({ attackerSoldiersAfter: 7, defenderSoldiersAfter: 0, outcome: "conquered", pairings: [{ attackerDie: 6, defenderDie: 1, winner: "attacker" }], defenderLosses: 1 });
     reply = () => json(200, outcome(withAttack({ revision: 7, conquestPending: true, countries: withAttack().countries.map((c) => (c.code === "BR" ? { ...c, soldiers: 0 } : c)) }), [won]));
     await click(btn(/^roll dice/i));
-    expect(screen.getByText("> BRAZIL HAS FALLEN.")).toBeInTheDocument();
+    expect(screen.getByTestId("next-hint")).toHaveTextContent("> NEXT: CHOOSE EXTRA SOLDIERS, THEN CONFIRM CONQUEST");
     expect(screen.queryByRole("button", { name: /^(attack|transfer|end turn|roll dice|stop attack)/i })).not.toBeInTheDocument();
     expect(screen.getByText("> BRAZIL HAS NO SOLDIERS LEFT. CONQUER IT.")).toBeInTheDocument();
     const more = screen.getByRole("button", { name: "More extra soldiers" });
@@ -291,7 +291,7 @@ describe("an attack, end to end", () => {
     expect(card("BR")).toHaveTextContent("7 SOLDIERS");
     expect(screen.getByText("> BRAZIL CONQUERED.")).toBeInTheDocument();
     expect(btn(/^attack/i)).toBeDisabled(); // one attack per turn
-    expect(screen.getByText("> ONE ATTACK PER TURN")).toBeInTheDocument();
+    expect(screen.getByTestId("reasons")).toHaveTextContent("ATTACK: ONE ATTACK PER TURN");
   });
 
   it("a failed attack is reported as the server says; the attack button stays locked for the turn", async () => {
@@ -459,7 +459,7 @@ describe("phone layout", () => {
   const screenSrc = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
   it("the command panel is a sticky bottom bar on phones with safe-area padding, after the theatre and the battle panel; the feed and players come last", () => {
     expect(screenSrc).toContain('data-testid="command-bar"');
-    expect(screenSrc).toMatch(/max-lg:sticky max-lg:bottom-0/);
+    expect(screenSrc).toMatch(/max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0/);
     expect(screenSrc).toContain("env(safe-area-inset-bottom)");
     const order = (label: string) => Number(new RegExp(`max-lg:order-(\\d)[^>]*>\\s*<Section label="\\[ \\d+ \\] ${label}`).exec(screenSrc)?.[1]);
     expect([order("Theatre"), order("Battle"), order("Command"), order("Commentary"), order("Event feed"), order("Players")]).toEqual([1, 2, 3, 4, 5, 6]);

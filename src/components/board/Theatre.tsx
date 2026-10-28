@@ -26,7 +26,7 @@ export function Theatre({
   toLabel?: string;
 }) {
   return (
-    <ul aria-label="Countries" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+    <ul aria-label="Countries" className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
       {game.countries.map((c) => {
         const now = display.countries[c.code] ?? { ownerId: c.ownerId, soldiers: c.soldiers };
         const mine = now.ownerId === game.humanPlayerId;
@@ -53,19 +53,19 @@ export function Theatre({
           </>
         );
         return (
-          <li key={c.code} data-code={c.code} data-owner={now.ownerId} data-selected={chosenNow ? "true" : undefined} className={`cut-sm min-h-24 min-w-0 ${edge} ${fill}`}>
+          <li key={c.code} data-code={c.code} data-owner={now.ownerId} data-selected={chosenNow ? "true" : undefined} className={`cut-sm min-w-0 lg:min-h-24 ${edge} ${fill}`}>
             {pick ? (
               <button
                 type="button"
                 disabled={pick === "invalid"}
                 aria-pressed={isFrom || isTo}
                 onClick={() => onPick?.(c.code)}
-                className="flex min-h-24 w-full flex-col gap-2 p-3 text-left outline-none -outline-offset-2 focus-visible:outline-2 focus-visible:outline-grey disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex min-h-11 w-full flex-col gap-1 p-2 text-left lg:min-h-24 lg:gap-2 lg:p-3 outline-none -outline-offset-2 focus-visible:outline-2 focus-visible:outline-grey disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {body}
               </button>
             ) : (
-              <div className="flex min-h-24 flex-col gap-2 p-3">{body}</div>
+              <div className="flex min-h-11 flex-col gap-1 p-2 lg:min-h-24 lg:gap-2 lg:p-3">{body}</div>
             )}
           </li>
         );
