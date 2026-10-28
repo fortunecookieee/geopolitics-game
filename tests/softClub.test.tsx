@@ -127,8 +127,8 @@ describe("the soft-club tokens", () => {
     expect(t.muted).toBe(dark.muted);
   });
 
-  it("the transparent header blurs only from 768px", () => {
-    expect(soft).toMatch(/@media \(min-width: 768px\)\s*\{[^}]*header#top[^}]*backdrop-filter: blur\(8px\)/);
-    expect(soft.match(/backdrop-filter/g)).toHaveLength(1);
+  it("the glass is lighter and whiter, with a chrome edge; it adds no second backdrop-filter", () => {
+    expect(soft).toMatch(/--glass-alpha: 70%/);
+    expect(soft).not.toMatch(/backdrop-filter/); // the blur comes from the shared glass recipe
   });
 });

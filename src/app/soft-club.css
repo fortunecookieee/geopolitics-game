@@ -57,16 +57,13 @@
   display: none;
 }
 
-/* Header: transparent with a fine silver border. Blur only from 768px (phones keep a plain, slightly more opaque bar). */
-:root[data-theme="soft-club"] header#top {
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  border-bottom: 1px solid var(--chrome);
+/* Glass (the header and footer): a lighter, whiter glass with a chrome edge and a faint blue shadow. */
+:root[data-theme="soft-club"] {
+  --glass-alpha: 70%;
 }
-@media (min-width: 768px) {
-  :root[data-theme="soft-club"] header#top {
-    background: color-mix(in srgb, var(--bg) 55%, transparent);
-    backdrop-filter: blur(8px);
-  }
+:root[data-theme="soft-club"] .glass {
+  border-color: var(--chrome);
+  box-shadow: inset 0 1px 0 #ffffff, 0 8px 24px rgb(16 36 60 / 0.14);
 }
 
 /* Silver bevelled panels: a light, CSS-only version of the metal panels. */

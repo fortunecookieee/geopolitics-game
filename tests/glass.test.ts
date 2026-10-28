@@ -10,13 +10,13 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 const hex = (c: number[]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v * t + b[i] * (1 - t)); // t of a, the rest of b
 
-describe("glass panels", () => {
-  const strength = Number(/--bg-strength:\s*([\d.]+)/.exec(css)![1]);
-  const alpha = Number(/--glass-alpha:\s*(\d+)%/.exec(css)![1]) / 100;
-  // the brightest background pixel: a full-strength wave pixel at the page's --bg-strength over --bg (the page fade only darkens it)
-  const brightest = mix(rgb(token("dither-wave")), rgb(token("bg")), strength);
-  const glass = hex(mix(rgb(token("surface-1")), brightest, alpha));
+const strength = Number(/--bg-strength:\s*([\d.]+)/.exec(css)![1]);
+const alpha = Number(/--glass-alpha:\s*(\d+)%/.exec(css)![1]) / 100;
+// the brightest background pixel: a full-strength wave pixel at the page's --bg-strength over --bg (the page fade only darkens it)
+const brightest = mix(rgb(token("dither-wave")), rgb(token("bg")), strength);
+const glass = hex(mix(rgb(token("surface-1")), brightest, alpha));
 
+describe("glass panels", () => {
   it("text keeps at least 4.5:1 on the glass over the brightest dither pixel (the lowest value is orange, the footer's headings)", () => {
     const values = Object.fromEntries(["text", "muted", "orange", "phosphor", "grey"].map((n) => [n, contrast(token(n), glass)]));
     for (const [name, value] of Object.entries(values)) expect(value, `--${name} on ${glass}`).toBeGreaterThanOrEqual(4.5);
@@ -41,5 +41,22 @@ describe("the footer", () => {
   it("the page fade is positioned against the body, so it runs under the footer and ends in no line", () => {
     expect(readFileSync("src/app/layout.tsx", "utf8")).toMatch(/<body className="relative /);
     expect(readFileSync("src/app/page.tsx", "utf8")).not.toMatch(/<main className="relative/);
+  });
+});
+
+describe("the floating header", () => {
+  const header = readFileSync("src/components/header/SiteHeader.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  it("is a sticky glass box inset 12px on phones and 16px from 768px, with a 4px blur on phones and 10px on larger screens", () => {
+    const cls = /<header[^>]*className="([^"]+)"/.exec(header)![1];
+    for (const c of ["glass", "sticky", "top-3", "mx-3", "md:top-4", "md:mx-4", "[--glass-blur:4px]", "md:[--glass-blur:10px]"]) expect(cls, c).toContain(c);
+    expect(cls).not.toMatch(/bg-surface|border-b/); // the glass recipe supplies fill and border
+  });
+  it("scroll padding covers the box plus its gaps, so #how-it-works is not hidden under it", () => {
+    expect(css).toMatch(/--header-h: 140px;/); // phones: two rows (about 112px) + 12px above + a gap
+    expect(css).toMatch(/--header-h: 96px;/); // 768px and up: one row (about 64px) + 16px above + a gap
+  });
+  it("text over the glass header at the top of the page keeps 4.5:1 (the same worst case as the footer)", () => {
+    expect(contrast(token("text"), glass)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("muted"), glass)).toBeGreaterThanOrEqual(4.5);
   });
 });

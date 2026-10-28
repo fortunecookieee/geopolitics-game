@@ -85,7 +85,7 @@ describe("the site header", () => {
     const header = readFileSync("src/components/header/SiteHeader.tsx", "utf8");
     const link = readFileSync("src/components/header/HeaderLink.tsx", "utf8");
     const css = readFileSync("src/app/globals.css", "utf8");
-    expect(header).toMatch(/sticky top-0/);
+    expect(header).toMatch(/sticky top-3/);
     expect(header).toMatch(/md:min-h-14/);
     expect(header).toMatch(/gap-x-4/);
     expect(link).toMatch(/min-h-11 min-w-11/);
