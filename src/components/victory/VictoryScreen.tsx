@@ -7,7 +7,7 @@ import { TerminalChoice } from "@/components/hud/TerminalChoice";
 import { RadarFallback } from "@/components/landing/RadarFallback";
 import { RadarScope } from "@/components/landing/RadarScope";
 import { Flag } from "@/components/newgame/Flag";
-import { fetchAllEvents, fetchGame, FAILURE_COPY, homeCodes, resultLine, standingsOf, type BoardEvent, type GameView } from "@/lib/board";
+import { fetchAllEvents, fetchGame, FAILURE_COPY, homeCodes, profileOf, resultLine, standingsOf, type BoardEvent, type GameView } from "@/lib/board";
 import { soldiersText } from "@/lib/newGame";
 import { StatsPanel } from "./StatsPanel";
 
@@ -142,6 +142,7 @@ export function VictoryScreen({ gameId }: { gameId: string }) {
                         <p className="t-micro flex flex-wrap items-center gap-x-2 gap-y-1 normal-case text-muted-foreground">
                           <span className="min-w-0 truncate">{s.player.name}</span>
                           {isWinner ? <span className={`${chip} text-text [--cut-border:var(--owner-1)]`}>Winner</span> : null}
+                          {profileOf(game, s.player.id) ? <span data-testid="profile" className={`${chip} text-muted-foreground [--cut-border:var(--line-strong)]`}>{profileOf(game, s.player.id)}</span> : null}
                           {isYou ? <span className={`${chip} text-text [--cut-border:var(--line-strong)]`}>You</span> : null}
                         </p>
                       </div>

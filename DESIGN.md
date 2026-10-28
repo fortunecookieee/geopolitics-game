@@ -345,6 +345,10 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
 ### 9.20 Statistics panel (bonus feature 1, 2026-10-28)
 - `[ 03 ] STATISTICS` (metal HUD panel) under the standings on the victory screen, which is where My games' `> VIEW RESULT` leads. It shows four small figures (ROUNDS PLAYED, BATTLE ROUNDS, YOUR ATTACKS WON / LOST, YOUR DICE LUCK), one segmented bar of your dice pairs won (the text beside it names the 15-in-36 chance), a BY NATION list (flag, nation, `ATTACKS n WON · n LOST · CONQUESTS n · SOLDIERS LOST n · DICE wins/pairs (luck)`, in standings order) and YOUR COUNTRIES HELD, ROUND BY ROUND: one segmented bar per round (one segment per country; at most 16 rounds, evenly sampled, first and last always shown). No chart package, no canvas, no new colour. An empty log says `> NO STATISTICS: THE EVENT LOG IS EMPTY.`
 
+### 9.21 Spectator LIVE tag and NPC profile tags (2026-10-28; no new style)
+- A spectator's board shows `LIVE` (or `PAUSED` when the tab is hidden or the server is failing) in the same orange boxed chip as `SPECTATING`. The owner and a finished game have no such chip.
+- Each rival has a small grey boxed tag (`AGGRESSIVE`, `BALANCED` or `DEFENSIVE`) beside its name in PLAYERS and under its nation in the victory standings; the human has none. Both reuse the existing chip styles.
+
 ### 9.10 Checks that apply to all of the above
 - Reduced motion: scanlines off, cursor static, progress bar fixed, no neon spread, flicker or pulse, canvases a single still frame.
 - Pause when hidden: cursor, neon pulse, progress stepping, Dither, Radar.

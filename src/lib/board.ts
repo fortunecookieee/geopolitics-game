@@ -42,6 +42,8 @@ export interface GameView {
   conquestPending: boolean;
   players: PlayerView[];
   countries: CountryView[];
+  /** The difficulty and each rival's personality label (public; by in-game player id). Null for a game saved before profiles existed. */
+  npc?: { difficulty: string; profiles: Record<string, string> } | null;
   revision: number;
   lastSeq: number;
 }
@@ -126,6 +128,15 @@ export function ownerSlot(players: readonly PlayerView[], playerId: string): num
   if (human?.id === playerId) return 0;
   const others = players.filter((p) => !p.isHuman).map((p) => p.id).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   return others.indexOf(playerId) + 1;
+}
+
+export const PROFILE_LABELS: Record<string, string> = { aggressive: "AGGRESSIVE", balanced: "BALANCED", defensive: "DEFENSIVE" };
+
+/** A rival's personality label, or null for the human, an unknown id or a game saved without profiles. Only the label is shown, never the numbers behind it. */
+export function profileOf(game: Pick<GameView, "npc" | "players">, playerId: string): string | null {
+  if (game.players.find((p) => p.id === playerId)?.isHuman) return null;
+  const name = game.npc?.profiles?.[playerId];
+  return typeof name === "string" ? (PROFILE_LABELS[name] ?? null) : null;
 }
 
 export function initialOf(name: string): string {

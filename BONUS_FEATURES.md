@@ -12,7 +12,7 @@ The brief says "add 3+ features to take this platform further" and lists ten ide
 | 6 | Difficulty levels for NPCs | **done** |
 | 7 | Alliances and diplomacy | not planned |
 | 8 | Prevent cheating | **done**, with one honest gap (see below) |
-| 9 | NPC profiles | **done** (one gap: the profile is not shown in the UI) |
+| 9 | NPC profiles | **done** (shown as a tag on the board and the result) |
 | 10 | Game URL shared allows viewing in real time | **done** (polling; see the section) |
 
 Six are claimed (2, 4, 6, 8, 9, 10), all built and demonstrable (4 still has the audio to add).
@@ -26,13 +26,13 @@ Six are claimed (2, 4, 6, 8, 9, 10), all built and demonstrable (4 still has the
 **Data flow.** The browser sends `{countryCode, difficulty}` to `POST /api/games`; the server saves the choice in the game (`npc.difficulty`), rebuilds each NPC's brain from it on every NPC turn, and the browser never sends NPC numbers.
 **Marks justification.** The rules never change between levels, only the NPC's judgement, so it is a clean extension of the NPC strategy. Evidence: `tests/npcSettings.test.ts`, `tests/ScoringNpcStrategy.test.ts`, `tests/npcGameSetup.test.ts`, `tests/newGame.test.tsx`, `tests/myGames.test.tsx`, and the slow strength simulations in `tests/strength/` (`npm run test:strength`) that check harder levels play better.
 
-## 9. NPC profiles (done; one gap)
+## 9. NPC profiles (done)
 
-**Components.** `src/domain/npcSettings.ts` (`NPC_PROFILES`: aggressive, balanced, defensive; `assignProfiles`), `ScoringNpcStrategy` (one shared scoring function, with the profile's weights and thresholds), `src/services/GameService.ts` (`createGame` gives each NPC a random profile and saves it).
-**Where it appears.** In every NPC decision's written reason in the event feed on the board (`/games/{id}`). The profile itself is saved in the game (`npc`, public in `GET /api/games/{id}`).
-**Data flow.** `createGame` draws a profile for each of the nine NPCs on the server, saves them with the game, and `NpcTurnService` rebuilds each NPC's brain from them every turn. The browser has no say.
-**Marks justification.** Different personalities from one shared strategy (the brief's "one strategy" is kept; only numbers differ). Evidence: `tests/npcSettings.test.ts`, `tests/npcGameSetup.test.ts`, `tests/ScoringNpcStrategy.test.ts`.
-**Gap.** No screen shows which profile an NPC has; a player only sees the effect in the reasons and behaviour. A small profile tag on the Players panel would close it.
+**Components.** `src/domain/npcSettings.ts` (`NPC_PROFILES`: aggressive, balanced, defensive; `assignProfiles`), `ScoringNpcStrategy` (one shared scoring function, with the profile's weights and thresholds), `src/services/GameService.ts` (`createGame` gives each NPC a random profile and saves it), `src/lib/board.ts` (`profileOf`, which turns the saved name into a label), `PlayersPanel.tsx` and `VictoryScreen.tsx` (the small tag).
+**Where it appears.** A small AGGRESSIVE / BALANCED / DEFENSIVE tag on each rival in the PLAYERS panel of the board (`/games/{id}`) and in the final standings (`/games/{id}/victory`); none on the human's row. The effect also shows in each NPC decision's written reason in the event feed.
+**Data flow.** `createGame` draws a profile for each of the nine NPCs on the server and saves it with the game (`npc.profiles`, by in-game player id, never a uid). `GET /api/games/{id}` already sent that label map, so no API changed. `NpcTurnService` rebuilds each NPC's brain from it every turn. The browser only reads the label; the weights and thresholds behind it never leave the server.
+**Marks justification.** Different personalities from one shared strategy (the brief's "one strategy" is kept; only numbers differ), and visible to the player. Because the label is the whole disclosure, a player learns an NPC's temperament, which is part of the fiction, but not its numbers or its next move.
+**Evidence.** `tests/npcSettings.test.ts`, `tests/npcGameSetup.test.ts`, `tests/ScoringNpcStrategy.test.ts` (the profiles and what they do); `tests/npcProfileTags.test.tsx` (nine tags on the PLAYERS panel and in the standings, none for the human, none for an older game without profiles, the public view holds the labels but no numbers or uid).
 
 ## 2. Analytics per player: game statistics (done)
 
