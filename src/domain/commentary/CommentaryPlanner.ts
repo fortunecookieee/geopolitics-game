@@ -123,6 +123,7 @@ export class CommentaryPlanner {
             outcome: p.status === "won" ? "won" : "lost",
             winnerLabel: winnerId ? ctx.playerLabel(winnerId) : null,
             rounds: event.round,
+            ...(p.resigned === true ? { resigned: true } : {}),
             ...(isStory(p.story) ? { story: p.story } : {}),
           },
         });

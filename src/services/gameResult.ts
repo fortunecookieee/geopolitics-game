@@ -55,6 +55,7 @@ export async function finishGame(events: EventRepository, record: GameRecord, ga
     rounds: game.round,
     conquests: names.length,
     countriesConquered: [...new Set(names)],
+    ...(game.resigned ? { resigned: true } : {}),
   };
 
   const story = buildGameStory(record, game, history);

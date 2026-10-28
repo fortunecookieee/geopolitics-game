@@ -8,12 +8,14 @@ import { HudPanel } from "@/components/hud/HudPanel";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
 import { Flag } from "@/components/newgame/Flag";
+import { ResignControl } from "@/components/board/ResignControl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FAILURE_COPY } from "@/lib/board";
 import {
   FILTERS,
-  STATUS_LABEL,
+  statusLabel,
+  resignFromList,
   actionOf,
   applyFilter,
   difficultyText,
@@ -166,11 +168,24 @@ export function MyGamesScreen() {
                           g.status === "in_progress" ? "text-phosphor [--cut-border:var(--phosphor)]" : g.status === "won" ? "text-text [--cut-border:var(--owner-1)]" : "text-muted-foreground [--cut-border:var(--line-strong)]"
                         }`}
                       >
-                        {STATUS_LABEL[g.status]}
+                        {statusLabel(g)}
                       </span>
                       <TerminalChoice compact href={action.href}>
                         {action.label}
                       </TerminalChoice>
+                      {g.status === "in_progress" ? (
+                        <div className="basis-full">
+                          <ResignControl
+                            onConfirm={async () => {
+                              const token = await getService().getIdToken().catch(() => null);
+                              if (!token) return { ok: false as const, failure: "signed_out" as const };
+                              const r = await resignFromList(g.id, token);
+                              if (r.ok) setAttempt((n) => n + 1); // the list is read again: the row is now RESIGNED and the slot is free
+                              return r.ok ? { ok: true as const } : r;
+                            }}
+                          />
+                        </div>
+                      ) : null}
                     </li>
                   );
                 })}

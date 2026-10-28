@@ -39,6 +39,7 @@ const gameDocSchema = z.object({
       rounds: z.number().int().min(1),
       conquests: z.number().int().min(0),
       countriesConquered: z.array(z.string().min(1)),
+      resigned: z.boolean().optional(),
     })
     .nullable()
     .default(null), // games written before the summary existed have none

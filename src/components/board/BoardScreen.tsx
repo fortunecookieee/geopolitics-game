@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
@@ -10,6 +11,7 @@ import { CommandPanel } from "./CommandPanel";
 import { CommentaryPanel } from "./CommentaryPanel";
 import { EventFeed } from "./EventFeed";
 import { PlayersPanel } from "./PlayersPanel";
+import { ResignControl } from "./ResignControl";
 import { Section } from "./Section";
 import { Theatre } from "./Theatre";
 import { useBoard } from "./useBoard";
@@ -52,6 +54,7 @@ export function BoardScreen({ gameId }: { gameId: string }) {
 
 function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Names; homes: Record<string, string> }) {
   const game = b.game as GameView;
+  const router = useRouter();
   const display = b.display as Display;
   const canAct = b.owner === true && game.isHumanTurn && game.status === "in_progress" && b.queued === 0;
   const c = useCommand(game, display, canAct, b.act, b.busy);
@@ -181,6 +184,17 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
           &gt; My games
         </Link>
       </div>
+      {b.owner === true && game.status === "in_progress" ? (
+        <ResignControl
+          className="mt-2"
+          blocked={game.conquestPending ? "> SETTLE THE CONQUEST BEFORE RESIGNING." : null}
+          onConfirm={async () => {
+            const done = await b.act("resign");
+            if (done) router.push(`/games/${encodeURIComponent(game.id)}/victory`);
+            return done ? { ok: true as const } : { ok: false as const, failure: "refused" as const };
+          }}
+        />
+      ) : null}
     </main>
   );
 }

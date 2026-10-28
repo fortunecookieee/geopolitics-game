@@ -1,5 +1,5 @@
 // The "My games" list (task 8.4). It only reads what GET /api/games sends; the server decides what is on the list.
-import { call, type Result } from "@/lib/board";
+import { call, fetchGame, postMove, type Result } from "@/lib/board";
 
 /** The most unfinished games one person may have (the same number as MAX_IN_PROGRESS_GAMES on the server; a test keeps them equal). */
 export const UNFINISHED_LIMIT = 10;
@@ -12,6 +12,8 @@ export interface MyGame {
   status: "in_progress" | "won" | "lost";
   round: number;
   isYourTurn: boolean;
+  /** The owner resigned this campaign (it is finished and counted as lost). */
+  resigned: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -26,6 +28,9 @@ export const FILTERS: readonly { value: StatusFilter; label: string }[] = [
 ];
 
 export const STATUS_LABEL: Record<MyGame["status"], string> = { in_progress: "IN PROGRESS", won: "WON", lost: "LOST" };
+
+/** The status word shown for a campaign: RESIGNED instead of LOST when the owner gave it up. */
+export const statusLabel = (g: Pick<MyGame, "status" | "resigned">) => (g.resigned ? "RESIGNED" : STATUS_LABEL[g.status]);
 
 export const isFinished = (g: Pick<MyGame, "status">) => g.status !== "in_progress";
 
@@ -84,6 +89,7 @@ const readGame = (g: unknown): MyGame | null => {
     status,
     round: typeof r.round === "number" ? r.round : 1,
     isYourTurn: r.isYourTurn === true,
+    resigned: typeof r.result === "object" && r.result !== null && (r.result as { resigned?: unknown }).resigned === true,
     createdAt: typeof r.createdAt === "string" ? r.createdAt : "",
     updatedAt: typeof r.updatedAt === "string" ? r.updatedAt : "",
   };
@@ -93,3 +99,14 @@ export const fetchMyGames = (token: string, search: string, sort: SortOrder, f: 
   call<MyGame[]>(f, listUrl(search, sort), { headers: { Authorization: `Bearer ${token}` } }, (b) =>
     Array.isArray(b.games) ? (b.games as unknown[]).flatMap((g) => readGame(g) ?? []) : null,
   );
+
+/**
+ * Resigns a campaign from the list. The list does not hold the game's revision, so the current one is read first and sent
+ * with the request; the server still checks it, checks the owner, and decides everything.
+ */
+export async function resignFromList(id: string, token: string, f: typeof fetch = fetch): Promise<Result<true>> {
+  const current = await fetchGame(id, f);
+  if (!current.ok) return current;
+  const done = await postMove(id, "resign", token, { revision: current.value.revision }, f);
+  return done.ok ? { ok: true, value: true } : done;
+}

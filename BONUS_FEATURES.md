@@ -63,7 +63,10 @@ Six are claimed (2, 4, 6, 8, 9, 10), all built and demonstrable (4 still has the
 6. **Browsers never write game data.** `firestore.rules` denies every write to `games` and `events`; only the server (Admin SDK) writes. `src/` has no delete path, and no secret or uid is in a public document (`tests/architecture.test.ts`, `tests/firestoreRules.test.ts`).
 **Where it appears.** Behind every action on the board; visible as the fixed "state was out of date, reloaded" and "action refused" lines.
 **Marks justification.** Anti-cheat is built into the architecture rather than added on, and each claim has a test.
-**Gap (honest).** There is no timeout. An attack left open (or a whole game left unfinished) stays exactly as it is until the owner returns; it never ends the turn by itself. It also counts toward the limit of 10 games in progress, and the app has no way to abandon a game. This cannot be exploited to change an outcome, but it can leave a stuck game. Not fixed yet.
+7. **Resign (added 2026-10-28).** The owner can end a game that was left open: `POST /api/games/{id}/resign` is owner only, revision-checked, takes nothing but the revision, works on any turn (also mid-attack, which is dropped), and is refused while a conquest waits to be settled. The game is saved as lost with no winner and `result.resigned`, and no longer counts toward the limit of 10. Tests: `tests/resign.test.ts`, `tests/resignUi.test.tsx`.
+**Where it appears.** Behind every action on the board; visible as the fixed "state was out of date, reloaded" and "action refused" lines; and the `> RESIGN` control (two taps) on the board and in My games.
+**Marks justification.** Anti-cheat is built into the architecture rather than added on, and each claim has a test.
+**Gap (honest).** There is still no automatic timeout: an attack left open stays exactly as it is until the owner returns or resigns, and until then the game counts toward the limit of 10. It cannot be used to change an outcome. The owner can now end such a game by resigning, so it is no longer stuck for good.
 
 ## 10. Game URL shared allows viewing in real time (done)
 

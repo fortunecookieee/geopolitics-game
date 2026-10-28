@@ -24,6 +24,8 @@ export interface GameResult {
   rounds: number;
   conquests: number;
   countriesConquered: string[];
+  /** True when the owner resigned. */
+  resigned?: boolean;
 }
 /** What GET /api/games/{id} sends (src/services/gameView.ts). */
 export interface GameView {
@@ -192,6 +194,8 @@ export function describeEvent(e: BoardEvent, n: Names): string {
       return `> ${n.player(str(p.playerId))} IS ELIMINATED`;
     case "turn_ended":
       return `> ${who} ENDS THE TURN`;
+    case "player_resigned":
+      return `> ${who} RESIGNS`;
     case "game_over":
       return p.winnerName ? `> GAME OVER. ${String(p.winnerName).toUpperCase()} WINS` : "> GAME OVER";
     default:
@@ -206,6 +210,7 @@ export const wantsCommentary = (e: BoardEvent) => (COMMENTED_TYPES as readonly s
 export function resultLine(game: GameView): string | null {
   if (game.status === "in_progress") return null;
   const r = game.result;
+  if (game.result?.resigned) return "> CAMPAIGN RESIGNED. YOUR NATION STOOD DOWN.";
   if (game.status === "won") return `> VICTORY. ALL TEN NATIONS CONQUERED IN ${r?.rounds ?? game.round} ROUNDS.`;
   return `> DEFEAT. ${game.winnerId ? `${(game.players.find((p) => p.id === game.winnerId)?.name ?? "AN RIVAL").toUpperCase()} WINS.` : "YOUR NATION HAS FALLEN."}`;
 }
@@ -290,7 +295,7 @@ export const postAdvance = (id: string, token: string, f: Fetch = fetch) =>
   call<MoveOutcome>(f, `/api/games/${enc(id)}/advance`, auth(token), (b) => (b.game ? (b as unknown as MoveOutcome) : null));
 
 /** The routes a human move can call (each is `POST /api/games/{id}/<path>`; every body carries the revision the board last saw). */
-export type MovePath = "reinforce" | "transfer" | "attack/start" | "attack/roll" | "attack/stop" | "conquest" | "skip";
+export type MovePath = "reinforce" | "transfer" | "attack/start" | "attack/roll" | "attack/stop" | "conquest" | "skip" | "resign";
 
 /** Sends one intention. The answer is the server's: the board never sends a result. */
 export const postMove = (id: string, path: MovePath, token: string, body: Record<string, unknown>, f: Fetch = fetch) =>

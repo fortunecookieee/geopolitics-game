@@ -31,6 +31,7 @@ const game = (over: Partial<MyGame> = {}): MyGame => ({
   status: "in_progress",
   round: 3,
   isYourTurn: true,
+  resigned: false,
   createdAt: "2026-10-01T10:00:00.000Z",
   updatedAt: "2026-10-01T10:00:00.000Z",
   ...over,

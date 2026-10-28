@@ -88,6 +88,7 @@ export function VictoryScreen({ gameId }: { gameId: string }) {
   }
 
   const won = game.status === "won";
+  const resigned = game.result?.resigned === true;
   const homes = homeCodes(events);
   const standings = standingsOf(game);
   const story = [...events].reverse().find((e) => e.type === "game_over" && e.commentary)?.commentary ?? null;
@@ -97,7 +98,7 @@ export function VictoryScreen({ gameId }: { gameId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
           <h1 data-testid="outcome" className={won ? "t-h1 glow-title text-text" : "t-h1 text-danger"}>
-            {won ? "WIN" : "LOSS"}
+            {won ? "WIN" : resigned ? "RESIGNED" : "LOSS"}
           </h1>
           <p role="status" className="mt-2 font-mono text-sm uppercase tracking-[0.06em] text-text">
             {resultLine(game)}

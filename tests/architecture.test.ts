@@ -261,6 +261,8 @@ export async function POST() { return Response.json({}); }`;
     const owner = ok.replace(/assertCanPlay/g, "assertOwner");
     expect(routeProblems("app/api/games/[id]/advance/route.ts", owner)).toEqual([]);
     expect(routeProblems("app/api/games/[id]/advance/route.ts", ok)).toHaveLength(1); // advance must prove ownership
+    expect(routeProblems("app/api/games/[id]/resign/route.ts", owner)).toEqual([]); // resign is allowed on any turn, but only for the owner
+    expect(routeProblems("app/api/games/[id]/resign/route.ts", ok)).toHaveLength(1);
     expect(routeProblems("app/api/games/[id]/skip/route.ts", owner)).toHaveLength(2); // nobody else may use the exception
     expect(routeProblems("app/api/games/[id]/attack/roll/route.ts", owner)).toHaveLength(2);
   });
@@ -277,6 +279,7 @@ export async function POST() { return Response.json({}); }`;
         "app/api/games/[id]/conquest/route.ts",
         "app/api/games/[id]/events/route.ts",
         "app/api/games/[id]/reinforce/route.ts",
+        "app/api/games/[id]/resign/route.ts",
         "app/api/games/[id]/route.ts",
         "app/api/games/[id]/skip/route.ts",
         "app/api/games/[id]/transfer/route.ts",

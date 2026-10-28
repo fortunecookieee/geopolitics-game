@@ -80,6 +80,7 @@ export function checkResult(game: Game, result: GameResult | undefined): GameRes
   if (result === undefined) throw new GameRuleError("A finished game must be saved with its result summary");
   const same =
     result.outcome === game.status &&
+    (result.resigned === true) === game.resigned &&
     result.winnerId === game.winnerId &&
     result.rounds === game.round &&
     (result.winnerId === null) === (result.winnerName === null) &&

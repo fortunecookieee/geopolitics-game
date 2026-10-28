@@ -222,6 +222,20 @@ export class GameService {
     return this.commitThenNpcs(record, game, this.mechanics.endTurn(game));
   }
 
+  // ------------------------------------------------------------------ resign
+
+  /**
+   * The owner gives the game up. Owner only, on any turn (so an abandoned attack or a game left in the middle of NPC turns
+   * can be ended), revision-checked. The game ends as a loss with no winner; it no longer counts toward the limit of games in progress.
+   */
+  async resign(user: AuthenticatedUser, record: GameRecord, input: RevisionOnlyInput): Promise<MoveOutcome> {
+    assertOwner(user, record);
+    if (record.status !== "in_progress") throw new AccessError(409, "This game is finished.");
+    if (input.revision !== record.revision) throw new StaleRevisionError(record.revision);
+    const game = Game.fromSnapshot(record.snapshot);
+    return this.commit(record, game, this.mechanics.resign(game));
+  }
+
   // --------------------------------------------------------------- 5.8 advance
 
   /**

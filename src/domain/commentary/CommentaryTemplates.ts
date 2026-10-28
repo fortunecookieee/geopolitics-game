@@ -34,6 +34,7 @@ export class CommentaryTemplates {
         return pick([`${facts.eliminatedLabel} has lost its last country and is out of the game.`, `That is the end for ${facts.eliminatedLabel}: eliminated by ${facts.byLabel}.`], variant);
       case "game_over":
         if (facts.story) return summaryFromStory(facts, facts.story);
+        if (facts.resigned) return `The human player resigned in round ${facts.rounds}. The game is over.`;
         return facts.outcome === "won"
           ? `The world has been conquered in ${facts.rounds} round${facts.rounds === 1 ? "" : "s"}: ${facts.winnerLabel ?? "the winner"} owns every country.`
           : `The human player has been eliminated in round ${facts.rounds}. The game is over.`;
@@ -48,6 +49,8 @@ function summaryFromStory(facts: Extract<CommentaryFacts, { kind: "game_over" }>
   const first = story.conquests[0];
   if (facts.outcome === "won") {
     parts.push(`${story.humanCountry} began as one country among ten and ended the war as master of the world in round ${facts.rounds}.`);
+  } else if (facts.resigned) {
+    parts.push(`${story.humanCountry} stood down in round ${facts.rounds}, when the human player resigned and the game ended.`);
   } else {
     parts.push(`${story.humanCountry} fought on until round ${facts.rounds}, when the last of its land fell and the game ended.`);
   }

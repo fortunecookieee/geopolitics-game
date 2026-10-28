@@ -29,6 +29,7 @@ export const EVENT_TYPES = [
   "attack_stopped",
   "conquest",
   "player_eliminated",
+  "player_resigned",
   "turn_ended",
   "game_over",
 ] as const;
@@ -104,6 +105,8 @@ export interface GameResult {
   conquests: number;
   /** The names of the different countries the human conquered, in the order they first did. */
   countriesConquered: string[];
+  /** True when the human resigned (the outcome is then "lost" with no winner). Absent on older games. */
+  resigned?: boolean;
 }
 
 /** What is stored for one game. `snapshot` is the source of truth; the other facts are derived from it. */

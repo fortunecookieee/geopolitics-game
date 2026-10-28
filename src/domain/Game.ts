@@ -58,6 +58,8 @@ export interface GameSnapshot {
   activeAttack: AttackPair | null;
   status: GameStatus;
   winnerId: string | null;
+  /** Present (true) only when the human resigned. Older snapshots do not have it. */
+  resigned?: boolean;
 }
 
 /** A game's state once checked and turned into `Player` and `Country` objects. */
@@ -72,6 +74,7 @@ interface GameState {
   activeAttack: AttackPair | null;
   status: GameStatus;
   winnerId: string | null;
+  resigned: boolean;
 }
 
 /**
@@ -91,6 +94,7 @@ export class Game {
   private activeAttackPair: AttackPair | null;
   private outcome: GameStatus;
   private winner: string | null;
+  private resignedFlag: boolean;
 
   private constructor(data: GameState) {
     this.seats = data.players;
@@ -103,6 +107,7 @@ export class Game {
     this.activeAttackPair = data.activeAttack ? { ...data.activeAttack } : null;
     this.outcome = data.status;
     this.winner = data.winnerId;
+    this.resignedFlag = data.resigned;
     // Elimination follows from owning nothing, so it is not part of the saved data.
     for (const player of this.seats) if (this.countOwnedBy(player.id) === 0) player.eliminate();
   }
@@ -160,6 +165,7 @@ export class Game {
       activeAttack: this.activeAttackPair ? { ...this.activeAttackPair } : null,
       status: this.outcome,
       winnerId: this.winner,
+      ...(this.resignedFlag ? { resigned: true } : {}),
     };
   }
 
@@ -180,6 +186,11 @@ export class Game {
 
   get isOver(): boolean {
     return this.outcome !== "in_progress";
+  }
+
+  /** True when the human gave the game up (the game is then lost, with no winner). */
+  get resigned(): boolean {
+    return this.resignedFlag;
   }
 
   /** The player who owns every country, if there is one. */
@@ -358,6 +369,22 @@ export class Game {
     };
   }
 
+  // ----------------------------------------------------------- resigning
+
+  /**
+   * The human gives the game up: the game is lost, nobody has won, and any attack in progress is dropped. Allowed on any
+   * turn, but not while a defeated country is waiting to be conquered (settle that first), and never after the game is over.
+   * No other rule changes.
+   */
+  resign(): void {
+    if (this.isOver) throw new GameRuleError("The game is already over");
+    if (this.pendingConquest) throw new GameRuleError("Settle the conquest before resigning");
+    this.activeAttackPair = null;
+    this.outcome = "lost";
+    this.winner = null;
+    this.resignedFlag = true;
+  }
+
   // ----------------------------------------------------------- turn: end
 
   /**
@@ -504,9 +531,17 @@ function parseSnapshot(raw: unknown): GameState {
   if (raw.status !== "in_progress" && raw.status !== "won" && raw.status !== "lost") bad("status is not recognised");
   const winnerId = raw.winnerId === null ? null : readString(raw.winnerId, "winnerId");
 
-  const expected = computeOutcome(players, countries);
-  if (raw.status !== expected.status) bad(`status "${raw.status}" does not match the countries (expected "${expected.status}")`);
-  if (winnerId !== expected.winnerId) bad("winnerId does not match the countries");
+  if (raw.resigned !== undefined && typeof raw.resigned !== "boolean") bad("resigned must be true or false");
+  const resigned = raw.resigned === true;
+  if (resigned) {
+    // A resigned game is lost with nobody the winner, whatever the countries say.
+    if (raw.status !== "lost") bad("a resigned game must be lost");
+    if (winnerId !== null) bad("a resigned game has no winner");
+  } else {
+    const expected = computeOutcome(players, countries);
+    if (raw.status !== expected.status) bad(`status "${raw.status}" does not match the countries (expected "${expected.status}")`);
+    if (winnerId !== expected.winnerId) bad("winnerId does not match the countries");
+  }
 
   const activeAttack = parseActiveAttack(
     raw.activeAttack,
@@ -540,6 +575,7 @@ function parseSnapshot(raw: unknown): GameState {
     activeAttack,
     status: raw.status,
     winnerId,
+    resigned,
   };
 }
 

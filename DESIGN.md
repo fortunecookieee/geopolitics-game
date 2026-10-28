@@ -349,6 +349,10 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
 - A spectator's board shows `LIVE` (or `PAUSED` when the tab is hidden or the server is failing) in the same orange boxed chip as `SPECTATING`. The owner and a finished game have no such chip.
 - Each rival has a small grey boxed tag (`AGGRESSIVE`, `BALANCED` or `DEFENSIVE`) beside its name in PLAYERS and under its nation in the victory standings; the human has none. Both reuse the existing chip styles.
 
+### 9.22 Resign (task 8.13, 2026-10-28; reuses existing styles only)
+- `> RESIGN` is a quiet underlined grey mono link at the bottom of the board (under `> NEW CAMPAIGN` / `> MY GAMES`, never in the phone command bar) and under in-progress rows in My games. One tap opens the line `> RESIGN THIS CAMPAIGN? THIS CANNOT BE UNDONE.` with two boxed choices, `> CANCEL` (focused) and `> CONFIRM RESIGN`; nothing is sent before the second. While a conquest waits to be settled the link is replaced by `> SETTLE THE CONQUEST BEFORE RESIGNING.`
+- A resigned game shows `RESIGNED` in place of LOST (My games status chip), `> CAMPAIGN RESIGNED. YOUR NATION STOOD DOWN.` on the board, and a `RESIGNED` headline in the loss style on the victory screen, with no WINNER row.
+
 ### 9.10 Checks that apply to all of the above
 - Reduced motion: scanlines off, cursor static, progress bar fixed, no neon spread, flicker or pulse, canvases a single still frame.
 - Pause when hidden: cursor, neon pulse, progress stepping, Dither, Radar.

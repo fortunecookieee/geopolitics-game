@@ -36,7 +36,7 @@ export type CommentaryFacts =
       defenderLosses?: number;
     }
   | { kind: "elimination"; eliminatedLabel: string; byLabel: string }
-  | { kind: "game_over"; outcome: "won" | "lost"; winnerLabel: string | null; rounds: number; story?: GameStory };
+  | { kind: "game_over"; outcome: "won" | "lost"; winnerLabel: string | null; rounds: number; resigned?: boolean; story?: GameStory };
 
 /**
  * How a finished game went, boiled down from its own public event log (country names and rounds only). When it is

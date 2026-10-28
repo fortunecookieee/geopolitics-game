@@ -173,6 +173,14 @@ export class TurnMechanics {
     return events;
   }
 
+  /** The human gives up: one event for the resignation and the usual game_over. */
+  resign(game: Game): NewEvent[] {
+    const actorId = game.players().find((p) => p.isHuman)!.id;
+    const round = game.round;
+    game.resign();
+    return [{ type: "player_resigned", round, actorId, payload: { playerId: actorId } }, this.gameOver(game)];
+  }
+
   /** Ends the current turn and starts the next one (or records that the game is over). */
   endTurn(game: Game): NewEvent[] {
     const actorId = game.currentPlayerId;
@@ -189,7 +197,12 @@ export class TurnMechanics {
       type: "game_over",
       round: game.round,
       actorId: game.winnerId,
-      payload: { status: game.status, winnerId: game.winnerId, winnerName: game.winnerId ? game.getPlayer(game.winnerId).name : null },
+      payload: {
+        status: game.status,
+        winnerId: game.winnerId,
+        winnerName: game.winnerId ? game.getPlayer(game.winnerId).name : null,
+        ...(game.resigned ? { resigned: true } : {}),
+      },
     };
   }
 }
