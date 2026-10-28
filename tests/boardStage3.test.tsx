@@ -7,8 +7,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { BattlePanel } from "@/components/board/BattlePanel";
 import { BoardScreen } from "@/components/board/BoardScreen";
 import { CommentaryPanel } from "@/components/board/CommentaryPanel";
-import { ResultScreen } from "@/components/board/ResultScreen";
-import { battleOf, commandOf, displayOf, namesOf, nextHint, standingsOf, type BoardEvent, type GameView, type HintInput } from "@/lib/board";
+import { battleOf, commandOf, displayOf, namesOf, nextHint, type BoardEvent, type GameView, type HintInput } from "@/lib/board";
 import { HUMAN, ev, history, makeGame, resetSeq } from "./helpers/boardFixtures";
 import { fakeAuthService } from "./helpers/fakeAuth";
 
@@ -242,71 +241,6 @@ describe("BATTLE panel states", () => {
     events[1] = { ...events[1], payload: { ...events[1].payload, defenderSoldiersAfter: 0, outcome: "conquered" } };
     panel(events, makeGame({ currentPlayerId: "p4", isHumanTurn: false }), false);
     expect(screen.getByTestId("DEF-soldiers")).toHaveTextContent("3 SOLDIERS > 0 SOLDIERS");
-  });
-});
-
-describe("the ending: the placeholder result page", () => {
-  beforeEach(() => {
-    vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
-  });
-  afterEach(() => vi.unstubAllGlobals());
-  const serve = (g: GameView | null, status = 200) => vi.stubGlobal("fetch", vi.fn(async () => (g ? json(status, { game: g }) : json(404, {}))));
-  const done = async () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
-
-  const finished = (status: "won" | "lost"): GameView => {
-    const g = makeGame({ status, isHumanTurn: false, winnerId: status === "won" ? HUMAN : "p4", round: 6, result: { outcome: status, winnerId: status === "won" ? HUMAN : null, winnerName: null, rounds: 6, conquests: 3, countriesConquered: [] } });
-    // the real final state: the winner holds all ten countries
-    const winner = status === "won" ? HUMAN : "p4";
-    return { ...g, countries: g.countries.map((c) => (c.code === (status === "won" ? "DE" : "EG") ? c : { ...c, ownerId: winner })) };
-  };
-
-  it("WIN: shows WIN, the result line, standings from the real state (most countries first), and a link to start a new campaign", async () => {
-    serve(finished("won"));
-    render(<ResultScreen gameId="g1" />);
-    await done();
-    expect(screen.getByTestId("outcome")).toHaveTextContent("WIN");
-    expect(screen.getByText("> VICTORY. ALL TEN NATIONS CONQUERED IN 6 ROUNDS.")).toBeInTheDocument();
-    const rows = within(screen.getByRole("list", { name: "Final standings" })).getAllByRole("listitem");
-    expect(rows).toHaveLength(10);
-    expect(rows[0]).toHaveAttribute("data-player", HUMAN);
-    expect(rows[0]).toHaveTextContent("10 COUNTRIES");
-    expect(rows.at(-1)).toHaveTextContent("OUT"); // everyone else holds nothing
-    expect(screen.getByRole("link", { name: /start a new campaign/i })).toHaveAttribute("href", "/new-game");
-    expect(screen.getByRole("link", { name: /back to the board/i })).toHaveAttribute("href", "/games/g1");
-  });
-
-  it("LOSS: shows LOSS and who won", async () => {
-    serve(finished("lost"));
-    render(<ResultScreen gameId="g1" />);
-    await done();
-    expect(screen.getByTestId("outcome")).toHaveTextContent("LOSS");
-    expect(screen.getByText(/> DEFEAT\. .* WINS\./)).toBeInTheDocument();
-    expect(within(screen.getByRole("list", { name: "Final standings" })).getAllByRole("listitem")[0]).toHaveAttribute("data-player", "p4");
-    expect(screen.getByRole("link", { name: /start a new campaign/i })).toBeInTheDocument();
-  });
-
-  it("standings come from the real state: sorted by countries, then soldiers, with no invented numbers", () => {
-    const rows = standingsOf(finished("won"));
-    expect(rows.map((r) => r.countries)).toEqual([...rows.map((r) => r.countries)].sort((a, b) => b - a));
-    expect(rows.reduce((n, r) => n + r.countries, 0)).toBe(10);
-  });
-
-  it("a game still in progress says so and offers the board; a missing game shows a fixed error", async () => {
-    serve(makeGame());
-    const { unmount } = render(<ResultScreen gameId="g1" />);
-    await done();
-    expect(screen.getByText("> THIS CAMPAIGN IS NOT FINISHED YET.")).toBeInTheDocument();
-    unmount();
-    serve(null);
-    render(<ResultScreen gameId="nope" />);
-    await done();
-    expect(screen.getByRole("alert")).toHaveTextContent("> ERROR: CAMPAIGN NOT FOUND.");
-  });
-
-  it("the victory route is the placeholder for 8.9 and renders the result screen", () => {
-    const page = readFileSync("src/app/games/[id]/victory/page.tsx", "utf8");
-    expect(page).toContain("PLACEHOLDER for task 8.9");
-    expect(page).toContain("<ResultScreen");
   });
 });
 

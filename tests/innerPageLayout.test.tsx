@@ -26,7 +26,7 @@ describe("the shared layout", () => {
     expect(main.className).not.toMatch(/overflow-x|w-screen|min-w-\[/);
   });
 
-  it("log in, sign up and the placeholder result page use it; the landing page does not change", () => {
+  it("log in, sign up and the result page use it; the landing page does not change", () => {
     for (const f of ["src/app/login/page.tsx", "src/app/signup/page.tsx", "src/app/games/[id]/victory/page.tsx"]) {
       expect(src(f), f).toContain("<CenteredMain");
     }
