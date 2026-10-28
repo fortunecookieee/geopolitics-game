@@ -57,6 +57,7 @@ export function useBoard(gameId: string) {
   const [queued, setQueued] = useState(0);
   const [blocked, setBlocked] = useState(false); // the advance loop stopped (error or limit); RESUME clears it
   const [commentaryGone, setCommentaryGone] = useState(false);
+  const [commentaryLoading, setCommentaryLoading] = useState(false);
   const [busy, setBusy] = useState(false); // a move is in flight: every action button is disabled
 
   const alive = useRef(false);
@@ -194,6 +195,7 @@ export function useBoard(gameId: string) {
   const readCommentary = useCallback(async () => {
     if (commenting.current) return; // never two at once; new events just join `waiting`
     commenting.current = true;
+    setCommentaryLoading(true);
     setCommentaryGone(false);
     try {
       for (const delay of COMMENTARY_DELAYS_MS) {
@@ -218,6 +220,7 @@ export function useBoard(gameId: string) {
       }
     } finally {
       commenting.current = false;
+      if (alive.current) setCommentaryLoading(false);
     }
   }, [gameId, sleepVisible]);
 
@@ -331,5 +334,5 @@ export function useBoard(gameId: string) {
     setLine(null);
   }, []);
 
-  return { load, game, display, events, owner, line, speed, setSpeed, queued, skip, blocked, resume, commentaryGone, reload: loadAll, act, busy };
+  return { load, game, display, events, owner, line, speed, setSpeed, queued, skip, blocked, resume, commentaryGone, commentaryLoading, reload: loadAll, act, busy };
 }

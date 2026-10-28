@@ -28,7 +28,6 @@ export function EventFeed({
   onSpeed,
   queued,
   onSkip,
-  commentaryGone,
 }: {
   events: readonly BoardEvent[];
   names: Names;
@@ -36,7 +35,6 @@ export function EventFeed({
   onSpeed: (s: Speed) => void;
   queued: number;
   onSkip: () => void;
-  commentaryGone: boolean;
 }) {
   const newestFirst = [...events].reverse();
   return (
@@ -56,13 +54,10 @@ export function EventFeed({
           &gt; {queued} more to show
         </p>
       ) : null}
-      {commentaryGone ? (
-        <p className="t-micro uppercase tracking-[0.08em] text-muted-foreground">&gt; COMMENTARY UNAVAILABLE</p>
-      ) : null}
       {newestFirst.length === 0 ? (
         <p className="font-mono text-sm uppercase tracking-[0.06em] text-muted-foreground">&gt; No events yet.</p>
       ) : (
-        <ol aria-label="Events" className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain pr-1">
+        <ol aria-label="Events" className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 lg:max-h-[clamp(18rem,calc(100dvh-14rem),60rem)]">
           {newestFirst.map((e) => (
             <li key={e.seq} data-seq={e.seq} data-type={e.type} className="border-l-2 border-l-line-strong pl-2">
               <p className="font-mono text-sm uppercase tracking-[0.04em] text-text">{describeEvent(e, names)}</p>

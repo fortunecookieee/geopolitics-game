@@ -7,6 +7,7 @@ import { TerminalChoice } from "@/components/hud/TerminalChoice";
 import { FAILURE_COPY, battleOf, type Display, type GameView, type Names, homeCodes, namesOf, ownerSlot, resultLine } from "@/lib/board";
 import { BattlePanel } from "./BattlePanel";
 import { CommandPanel } from "./CommandPanel";
+import { CommentaryPanel } from "./CommentaryPanel";
 import { EventFeed } from "./EventFeed";
 import { PlayersPanel } from "./PlayersPanel";
 import { Section } from "./Section";
@@ -54,6 +55,9 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
   const canAct = b.owner === true && game.isHumanTurn && game.status === "in_progress" && b.queued === 0;
   const c = useCommand(game, display, canAct, b.act, b.busy);
   const battle = useMemo(() => battleOf(b.events), [b.events]);
+  const humanTurn = b.owner === true && game.isHumanTurn && game.status === "in_progress";
+  const rolled = !!(battle?.last && game.activeAttack && battle.attackerCode === game.activeAttack.attackerCode && battle.defenderCode === game.activeAttack.defenderCode);
+  const toLabel = c.mode === "attack" ? "Target" : c.mode === "reinforce" ? "Place here" : "To";
   const current = game.players.find((p) => p.id === display.currentPlayerId);
   const finished = game.status !== "in_progress";
   const result = resultLine(game);
@@ -66,7 +70,7 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
       : `> ${(current?.name ?? "?").toUpperCase()} IS PLAYING`;
 
   return (
-    <main className="mx-auto w-full max-w-[1280px] min-w-0 flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-8">
+    <main className="mx-auto flex w-full max-w-[1280px] min-w-0 flex-1 flex-col px-4 py-6 md:px-6 md:py-8 lg:px-8">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="t-h1 text-text">Round {display.round}</h1>
         {spectating ? (
@@ -110,15 +114,15 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
         </div>
       ) : null}
 
-      <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[17rem_minmax(0,1fr)_22rem]">
+      <div className="mt-6 grid min-w-0 flex-1 gap-6 max-lg:content-start lg:grid-cols-[17rem_minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto_1fr]">
         <div className="min-w-0 max-lg:order-1 lg:col-start-2 lg:row-start-1">
           <Section label="[ 02 ] Theatre" index={1}>
-            <Theatre game={game} display={display} selectable={c.selectable} onPick={c.pick} chosen={{ from: c.from, to: c.to }} />
+            <Theatre game={game} display={display} selectable={c.selectable} onPick={c.pick} chosen={{ from: c.from, to: c.to }} toLabel={toLabel} />
           </Section>
         </div>
         <div className="min-w-0 max-lg:order-2 lg:col-start-2 lg:row-start-2">
           <Section label="[ 04 ] Battle" index={3}>
-            <BattlePanel battle={battle} game={game} display={display} canRoll={canAct && c.phase === "battle"} busy={b.busy} onRoll={() => void c.roll()} onStop={() => void c.stop()} />
+            <BattlePanel battle={battle} game={game} display={display} humanTurn={humanTurn} canRoll={canAct && c.phase === "battle"} busy={b.busy} onRoll={() => void c.roll()} onStop={() => void c.stop()} />
           </Section>
         </div>
         <div
@@ -126,15 +130,20 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
           className="min-w-0 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:order-3 max-lg:-mx-4 max-lg:max-h-[45dvh] max-lg:overflow-y-auto max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:col-start-1 lg:row-start-1"
         >
           <Section label="[ 00 ] Command" index={4} flatOnPhone>
-            <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} onEndTurn={() => void c.endTurn()} />
+            <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} rolled={rolled} onEndTurn={() => void c.endTurn()} />
           </Section>
         </div>
-        <div className="min-w-0 max-lg:order-4 lg:col-start-3 lg:row-span-2 lg:row-start-1">
+        <div className="min-w-0 max-lg:order-4 lg:col-start-2 lg:row-start-3">
+          <Section label="[ 05 ] Commentary" index={5} collapsedOnPhone>
+            <CommentaryPanel events={b.events} names={names} loading={b.commentaryLoading} gone={b.commentaryGone} />
+          </Section>
+        </div>
+        <div className="min-w-0 max-lg:order-5 lg:col-start-3 lg:row-span-3 lg:row-start-1">
           <Section label="[ 03 ] Event feed" index={2} collapsedOnPhone>
-            <EventFeed events={b.events} names={names} speed={b.speed} onSpeed={b.setSpeed} queued={b.queued} onSkip={b.skip} commentaryGone={b.commentaryGone} />
+            <EventFeed events={b.events} names={names} speed={b.speed} onSpeed={b.setSpeed} queued={b.queued} onSkip={b.skip} />
           </Section>
         </div>
-        <div className="min-w-0 max-lg:order-5 lg:col-start-1 lg:row-start-2">
+        <div className="min-w-0 max-lg:order-6 lg:col-start-1 lg:row-span-2 lg:row-start-2">
           <Section label="[ 01 ] Players" index={0} collapsedOnPhone>
             <PlayersPanel game={game} display={display} homes={homes} />
           </Section>

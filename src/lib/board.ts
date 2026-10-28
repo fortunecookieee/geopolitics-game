@@ -335,6 +335,8 @@ export interface Round {
   outcome: string | null;
 }
 export interface Battle {
+  /** Who started the attack (a player id). */
+  actorId: string | null;
   attackerCode: string;
   defenderCode: string;
   startAttacker: number | null;
@@ -355,6 +357,7 @@ export function battleOf(events: readonly BoardEvent[]): Battle | null {
   if (start < 0) return null;
   const p = events[start].payload;
   const battle: Battle = {
+    actorId: events[start].actorId,
     attackerCode: String(p.attackerCode),
     defenderCode: String(p.defenderCode),
     startAttacker: num(p.attackerSoldiers),
@@ -383,6 +386,62 @@ export function battleOf(events: readonly BoardEvent[]): Battle | null {
     else if (e.type === "conquest") battle.ended = "conquered";
   }
   return battle;
+}
+
+// ---------------------------------------------------------------- the one-line hint, commentary and standings
+
+export interface HintInput {
+  game: GameView;
+  command: Command;
+  spectating: boolean;
+  /** Rivals are playing, or events are still being shown. */
+  waiting: boolean;
+  mode: "attack" | "transfer" | "reinforce" | null;
+  from: string | null;
+  to: string | null;
+  amount: number;
+  /** The attack in progress has had at least one roll. */
+  rolled: boolean;
+}
+
+/** The one line that always says what to do next. It reads the same state the buttons do; it decides nothing. */
+export function nextHint(h: HintInput): string {
+  const { game, command: c } = h;
+  if (game.status !== "in_progress") return "> GAME OVER.";
+  if (h.spectating) return "> SPECTATING.";
+  if (h.waiting || c.phase === "watching") return "> WAITING FOR RIVALS...";
+  if (c.phase === "conquest") return "> NEXT: CHOOSE EXTRA SOLDIERS, THEN CONFIRM CONQUEST";
+  if (c.phase === "battle") return h.rolled ? "> NEXT: ROLL AGAIN OR STOP THE ATTACK (STOPPING ENDS YOUR TURN)" : "> NEXT: ROLL THE DICE";
+  if (c.phase === "reinforce") {
+    return h.to ? `> NEXT: PRESS PLACE ${h.amount}` : `> NEXT: PLACE ${reinforcementsText(game.pendingReinforcements)} (PICK A COUNTRY)`;
+  }
+  if (h.mode === "attack") return !h.from ? "> NEXT: PICK YOUR ATTACKER (2+ SOLDIERS)" : !h.to ? "> NEXT: PICK A TARGET" : "> NEXT: PRESS START ATTACK";
+  if (h.mode === "transfer") return !h.from ? "> NEXT: PICK THE COUNTRY TO TAKE SOLDIERS FROM" : !h.to ? "> NEXT: PICK THE COUNTRY TO RECEIVE THEM" : `> NEXT: PRESS TRANSFER ${h.amount}`;
+  if (!c.attackBlocked) return "> NEXT: ATTACK, TRANSFER OR END TURN";
+  if (!c.transferBlocked) return "> NEXT: TRANSFER OR END TURN";
+  return "> NEXT: END TURN";
+}
+
+/** The newest event that has commentary text (from the server only), or null. */
+export function latestCommentary(events: readonly BoardEvent[]): BoardEvent | null {
+  for (let i = events.length - 1; i >= 0; i--) if (events[i].commentary) return events[i];
+  return null;
+}
+
+export interface Standing {
+  player: PlayerView;
+  countries: number;
+  soldiers: number;
+}
+
+/** The final table from the real state: most countries first, then most soldiers. (Sums of the server's numbers, for display.) */
+export function standingsOf(game: GameView): Standing[] {
+  return game.players
+    .map((player) => {
+      const owned = game.countries.filter((c) => c.ownerId === player.id);
+      return { player, countries: owned.length, soldiers: owned.reduce((n, c) => n + c.soldiers, 0) };
+    })
+    .sort((a, b) => b.countries - a.countries || b.soldiers - a.soldiers || a.player.id.localeCompare(b.player.id, "en", { numeric: true }));
 }
 
 // ---------------------------------------------------------------- bounds for the loops that call the server

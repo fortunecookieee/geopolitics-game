@@ -129,7 +129,7 @@ describe("what is offered", () => {
   it("from round 2 the allowance must be placed first: Attack and End turn are disabled with the reason, then Place sends the count", async () => {
     game = twoCountries({ pendingReinforcements: 3 });
     await open();
-    expect(screen.getByTestId("reinforce-step")).toHaveTextContent("PLACE 3 REINFORCEMENTS");
+    expect(screen.getByTestId("next-hint")).toHaveTextContent("> NEXT: PLACE 3 REINFORCEMENTS (PICK A COUNTRY)");
     expect(btn(/^attack/i)).toBeDisabled();
     expect(btn(/^end turn/i)).toBeDisabled();
     expect(screen.getAllByText("> PLACE 3 REINFORCEMENTS FIRST")).toHaveLength(2);
@@ -141,7 +141,7 @@ describe("what is offered", () => {
     reply = () => json(200, outcome(twoCountries({ revision: 6, pendingReinforcements: 1 }), [ev("reinforcements_placed", { countryCode: "FR", count: 2, soldiersAfter: 9, remaining: 1 }, { actorId: HUMAN })]));
     await click(btn(/^place 2/i));
     expect(moves).toEqual([{ path: "reinforce", body: { revision: 5, placements: [{ code: "FR", count: 2 }] }, auth: "Bearer aaa.bbb.ccc" }]);
-    expect(screen.getByTestId("reinforce-step")).toHaveTextContent("PLACE 1 REINFORCEMENT."); // singular
+    expect(screen.getByTestId("next-hint")).toHaveTextContent("> NEXT: PLACE 1 REINFORCEMENT (PICK A COUNTRY)"); // singular
   });
 
   it("a country with 1 soldier can never be the attacker: Attack is disabled when no country has 2, and a 1-soldier card cannot be chosen", async () => {
@@ -187,8 +187,8 @@ describe("what is offered", () => {
 
   it("spectators and signed-out visitors get no command buttons at all", async () => {
     await open(false);
-    expect(screen.getByText("> SPECTATING. NO COMMANDS.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^(attack|transfer|end turn|place|start attack|continue attack|stop attack)/i })).not.toBeInTheDocument();
+    expect(screen.getByTestId("next-hint")).toHaveTextContent("> SPECTATING.");
+    expect(screen.queryByRole("button", { name: /^(attack|transfer|end turn|place|start attack|roll dice|stop attack)/i })).not.toBeInTheDocument();
   });
 
   it("while the rivals play there are no commands, only a waiting line", async () => {
@@ -196,7 +196,7 @@ describe("what is offered", () => {
     served = game;
     await open();
     expect(screen.queryByRole("button", { name: /^(attack|transfer|end turn)/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/THE RIVALS ARE PLAYING|WAITING FOR YOUR TURN/)).toBeInTheDocument();
+    expect(screen.getByTestId("next-hint")).toHaveTextContent("> WAITING FOR RIVALS...");
   });
 });
 
@@ -210,12 +210,12 @@ describe("an attack, end to end", () => {
     await click(btn(/^start attack/i));
   }
 
-  it("start sends the two countries and the revision; the BATTLE panel then offers Continue and Stop, and the transfer is locked with the reason", async () => {
+  it("start sends the two countries and the revision; the BATTLE panel then offers Roll dice and Stop, and the transfer is locked with the reason", async () => {
     await startAttack();
     expect(moves[0]).toEqual({ path: "attack/start", body: { revision: 5, from: "FR", to: "BR" }, auth: "Bearer aaa.bbb.ccc" });
     const battle = screen.getByRole("region", { name: /battle/i }) ?? document.body;
     expect(battle).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^continue attack/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^roll dice/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /^stop attack/i })).toBeEnabled();
     expect(screen.getByText("> TRANSFER: LOCKED DURING AN ATTACK")).toBeInTheDocument();
     expect(screen.getByText("> END TURN: STOP THE ATTACK FIRST")).toBeInTheDocument();
@@ -245,14 +245,14 @@ describe("an attack, end to end", () => {
       { actorId: HUMAN },
     );
     reply = () => json(200, outcome(withAttack({ revision: 7, countries: withAttack().countries.map((c) => (c.code === "FR" ? { ...c, soldiers: 6 } : c.code === "BR" ? { ...c, soldiers: 1 } : c)) }), [round]));
-    await click(btn(/^continue attack/i));
+    await click(btn(/^roll dice/i));
     expect(moves.filter((m) => m.path === "attack/roll")).toEqual([{ path: "attack/roll", body: { revision: 6 }, auth: "Bearer aaa.bbb.ccc" }]); // exactly one roll, no loop
     const tiles = within(screen.getByRole("list", { name: "Dice, in pair order" })).getAllByRole("listitem");
     expect(tiles.map((t) => t.textContent)).toEqual(["6v2ATK", "3v3TIE", "1v5DEF"]);
     expect(tiles.map((t) => t.getAttribute("data-pair"))).toEqual(["1", "2", "3"]);
     expect(screen.getByTestId("losses")).toHaveTextContent("> LOSSES: ATK 1, DEF 1.");
-    expect(screen.getByTestId("ATK-soldiers")).toHaveTextContent("7 > 6");
-    expect(screen.getByTestId("DEF-soldiers")).toHaveTextContent("2 > 1");
+    expect(screen.getByTestId("ATK-soldiers")).toHaveTextContent("7 SOLDIERS > 6 SOLDIERS");
+    expect(screen.getByTestId("DEF-soldiers")).toHaveTextContent("2 SOLDIERS > 1 SOLDIER");
     expect(screen.getByText("> THE ATTACK CONTINUES.")).toBeInTheDocument();
     await settle(60_000);
     expect(moves.filter((m) => m.path === "attack/roll")).toHaveLength(1); // nothing rolled on its own
@@ -262,19 +262,19 @@ describe("an attack, end to end", () => {
     await startAttack();
     const odd = ev("battle_round", { attackerCode: "FR", defenderCode: "BR", pairings: [{ attackerDie: 2, defenderDie: 2, winner: "tie" }], attackerLosses: 0, defenderLosses: 5, attackerSoldiersAfter: 70, defenderSoldiersAfter: 0, outcome: "continue" }, { actorId: HUMAN });
     reply = () => json(200, outcome(withAttack({ revision: 7 }), [odd]));
-    await click(btn(/^continue attack/i));
+    await click(btn(/^roll dice/i));
     expect(screen.getByTestId("losses")).toHaveTextContent("DEF 5");
-    expect(screen.getByTestId("ATK-soldiers")).toHaveTextContent("7 > 70");
-    expect(screen.getByTestId("DEF-soldiers")).toHaveTextContent("2 > 0");
+    expect(screen.getByTestId("ATK-soldiers")).toHaveTextContent("7 SOLDIERS > 70 SOLDIERS");
+    expect(screen.getByTestId("DEF-soldiers")).toHaveTextContent("2 SOLDIERS > 0 SOLDIERS");
   });
 
   it("conquest: the defender at 0 asks how many extra soldiers to move in (0 to the attacker's soldiers minus 1), then sends it", async () => {
     await startAttack();
     const won = roundEvent({ attackerSoldiersAfter: 7, defenderSoldiersAfter: 0, outcome: "conquered", pairings: [{ attackerDie: 6, defenderDie: 1, winner: "attacker" }], defenderLosses: 1 });
     reply = () => json(200, outcome(withAttack({ revision: 7, conquestPending: true, countries: withAttack().countries.map((c) => (c.code === "BR" ? { ...c, soldiers: 0 } : c)) }), [won]));
-    await click(btn(/^continue attack/i));
-    expect(screen.getByText("> BRAZIL HAS FALLEN. MOVE EXTRA SOLDIERS IN?")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^(attack|transfer|end turn|continue attack|stop attack)/i })).not.toBeInTheDocument();
+    await click(btn(/^roll dice/i));
+    expect(screen.getByText("> BRAZIL HAS FALLEN.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(attack|transfer|end turn|roll dice|stop attack)/i })).not.toBeInTheDocument();
     expect(screen.getByText("> BRAZIL HAS NO SOLDIERS LEFT. CONQUER IT.")).toBeInTheDocument();
     const more = screen.getByRole("button", { name: "More extra soldiers" });
     await click(more);
@@ -299,7 +299,7 @@ describe("an attack, end to end", () => {
     const fail = roundEvent({ attackerSoldiersAfter: 1, defenderSoldiersAfter: 2, outcome: "failed", attackerLosses: 6, defenderLosses: 0 });
     const stopped = ev("attack_stopped", { attackerCode: "FR", defenderCode: "BR", reason: "failed" }, { actorId: HUMAN });
     reply = () => json(200, outcome(twoCountries({ revision: 7, hasAttackedThisTurn: true }), [fail, stopped]));
-    await click(btn(/^continue attack/i));
+    await click(btn(/^roll dice/i));
     expect(screen.getByText("> ATTACK FAILED. FRANCE KEEPS ITS COUNTRY.")).toBeInTheDocument();
     expect(btn(/^attack/i)).toBeDisabled();
     expect(btn(/^end turn/i)).toBeEnabled();
@@ -370,7 +370,7 @@ describe("when something goes wrong", () => {
     await act(async () => gate.resolve(json(200, outcome(withAttack(), attackStarted()))));
     await settle(0);
     expect(moves).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /^continue attack/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^roll dice/i })).toBeEnabled();
   });
 
   it("a stale revision (409) reloads the state silently, shows a short line, and is never retried", async () => {
@@ -462,7 +462,7 @@ describe("phone layout", () => {
     expect(screenSrc).toMatch(/max-lg:sticky max-lg:bottom-0/);
     expect(screenSrc).toContain("env(safe-area-inset-bottom)");
     const order = (label: string) => Number(new RegExp(`max-lg:order-(\\d)[^>]*>\\s*<Section label="\\[ \\d+ \\] ${label}`).exec(screenSrc)?.[1]);
-    expect([order("Theatre"), order("Battle"), order("Command"), order("Event feed"), order("Players")]).toEqual([1, 2, 3, 4, 5]);
+    expect([order("Theatre"), order("Battle"), order("Command"), order("Commentary"), order("Event feed"), order("Players")]).toEqual([1, 2, 3, 4, 5, 6]);
   });
   it("all targets are at least 44px: steppers and choices are 44px, cards 96px, and nothing is wider than the screen", () => {
     expect(readFileSync("src/components/board/Stepper.tsx", "utf8")).toContain("size-11");

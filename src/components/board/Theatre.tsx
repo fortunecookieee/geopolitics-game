@@ -15,12 +15,15 @@ export function Theatre({
   selectable,
   onPick,
   chosen,
+  toLabel = "To",
 }: {
   game: GameView;
   display: Display;
   selectable?: (code: string) => Pickable;
   onPick?: (code: string) => void;
   chosen?: { from: string | null; to: string | null };
+  /** What the second choice is called: Target (attack), To (transfer) or Place here (reinforce). */
+  toLabel?: string;
 }) {
   return (
     <ul aria-label="Countries" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
@@ -31,7 +34,9 @@ export function Theatre({
         const isFrom = chosen?.from === c.code;
         const isTo = chosen?.to === c.code;
         const tag = game.activeAttack?.attackerCode === c.code ? "ATK" : game.activeAttack?.defenderCode === c.code ? "DEF" : null;
+        const chosenNow = isFrom || isTo;
         const edge = isFrom ? "[--cut-border:var(--phosphor)]" : isTo ? "[--cut-border:var(--orange)]" : mine ? "[--cut-border:var(--owner-1)]" : "[--cut-border:var(--line-strong)]";
+        const fill = chosenNow ? "[--cut-fill:var(--surface-3)]" : "[--cut-fill:var(--surface-2)]";
         const body = (
           <>
             <span className="flex items-center gap-2">
@@ -42,13 +47,13 @@ export function Theatre({
             <span className="flex items-center justify-between gap-2">
               <span className="font-mono text-sm tabular-nums text-text">{soldiersText(now.soldiers)}</span>
               {tag || isFrom || isTo ? (
-                <span className="t-micro font-semibold uppercase tracking-[0.08em] text-orange">{tag ?? (isFrom ? "From" : "To")}</span>
+                <span className="t-micro font-semibold uppercase tracking-[0.08em] text-orange" data-testid="card-tag">{isFrom || isTo ? `▶ ${isFrom ? "From" : toLabel} · selected` : tag}</span>
               ) : null}
             </span>
           </>
         );
         return (
-          <li key={c.code} data-code={c.code} data-owner={now.ownerId} className={`cut-sm min-h-24 min-w-0 ${edge} [--cut-fill:var(--surface-2)]`}>
+          <li key={c.code} data-code={c.code} data-owner={now.ownerId} data-selected={chosenNow ? "true" : undefined} className={`cut-sm min-h-24 min-w-0 ${edge} ${fill}`}>
             {pick ? (
               <button
                 type="button"

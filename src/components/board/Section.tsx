@@ -25,7 +25,7 @@ export function Section({ label, index, children, collapsedOnPhone, flatOnPhone 
     );
   }
   return (
-    <HudPanel label={label} metal index={index} className="min-w-0 [--tag:var(--orange)] tag-glow">
+    <HudPanel label={label} metal index={index} className="h-full min-w-0 [--tag:var(--orange)] tag-glow">
       {children}
     </HudPanel>
   );

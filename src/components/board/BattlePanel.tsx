@@ -9,6 +9,7 @@ const MARK: Record<string, string> = { attacker: "ATK", defender: "DEF", tie: "T
 function Side({ role, code, game, display, before, after }: { role: "ATK" | "DEF"; code: string; game: GameView; display: Display; before: number | null; after: number | null }) {
   const country = game.countries.find((c) => c.code === code);
   const ownerId = display.countries[code]?.ownerId ?? country?.ownerId ?? "";
+  const rolled = before !== null && after !== null;
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-side={role}>
       <p className="t-micro uppercase tracking-[0.08em] text-muted-foreground">{role === "ATK" ? "Attacker" : "Defender"}</p>
@@ -17,10 +18,9 @@ function Side({ role, code, game, display, before, after }: { role: "ATK" | "DEF
         <p className="min-w-0 truncate font-mono text-sm uppercase text-text">{country?.name ?? code}</p>
       </div>
       <OwnerBadge players={game.players} ownerId={ownerId} />
+      <p className="t-micro uppercase tracking-[0.08em] text-muted-foreground">{rolled ? "Before > after" : "Now"}</p>
       <p className="font-mono text-sm tabular-nums text-text" data-testid={`${role}-soldiers`}>
-        {before !== null && after !== null && before !== after ? `${before} > ${after}` : null}
-        {before !== null && after !== null && before !== after ? " · " : ""}
-        {soldiersText(after ?? before ?? 0)}
+        {rolled ? `${soldiersText(before)} > ${soldiersText(after)}` : soldiersText(display.countries[code]?.soldiers ?? 0)}
       </p>
     </div>
   );
@@ -35,6 +35,7 @@ export function BattlePanel({
   battle,
   game,
   display,
+  humanTurn,
   canRoll,
   busy,
   onRoll,
@@ -43,12 +44,18 @@ export function BattlePanel({
   battle: Battle | null;
   game: GameView;
   display: Display;
+  /** It is the human's turn (the owner's own turn), so a rival's finished battle is not "current". */
+  humanTurn: boolean;
   canRoll: boolean;
   busy: boolean;
   onRoll: () => void;
   onStop: () => void;
 }) {
   if (!battle) return <p className="font-mono text-sm uppercase tracking-[0.06em] text-muted-foreground">&gt; NO BATTLE YET.</p>;
+  // On the human's own turn, with no attack in progress, a rival's earlier battle is not shown as if it were current.
+  if (humanTurn && !game.activeAttack && battle.actorId !== game.humanPlayerId) {
+    return <p className="font-mono text-sm uppercase tracking-[0.06em] text-muted-foreground">&gt; NO ATTACK IN PROGRESS.</p>;
+  }
   const last = battle.last;
   const name = (code: string) => game.countries.find((c) => c.code === code)?.name.toUpperCase() ?? code;
   const resultLine = (() => {
@@ -61,6 +68,9 @@ export function BattlePanel({
   })();
   return (
     <div className="flex flex-col gap-4">
+      <p className="t-micro font-semibold uppercase tracking-[0.08em] text-orange" data-testid="battle-label">
+        {battle.ended ? "Last battle" : "Live"}
+      </p>
       <div className="flex items-start gap-3">
         <Side role="ATK" code={battle.attackerCode} game={game} display={display} before={last ? last.attackerBefore : battle.startAttacker} after={last ? last.attackerAfter : battle.startAttacker} />
         <p aria-hidden="true" className="pt-6 font-mono text-sm text-muted-foreground">
@@ -100,7 +110,7 @@ export function BattlePanel({
       {canRoll ? (
         <div className="flex flex-col gap-2 sm:flex-row">
           <TerminalChoice primary disabled={busy} onClick={onRoll}>
-            Continue attack
+            Roll dice
           </TerminalChoice>
           <TerminalChoice disabled={busy} onClick={onStop}>
             Stop attack
