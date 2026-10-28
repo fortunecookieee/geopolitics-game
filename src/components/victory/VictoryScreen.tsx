@@ -9,6 +9,7 @@ import { RadarScope } from "@/components/landing/RadarScope";
 import { Flag } from "@/components/newgame/Flag";
 import { fetchAllEvents, fetchGame, FAILURE_COPY, homeCodes, resultLine, standingsOf, type BoardEvent, type GameView } from "@/lib/board";
 import { soldiersText } from "@/lib/newGame";
+import { StatsPanel } from "./StatsPanel";
 
 const tag = "[--tag:var(--orange)] tag-glow";
 const chip = "t-micro cut-sm px-1.5 py-px uppercase tracking-[0.08em] [--cut-fill:var(--surface-1)]";
@@ -162,6 +163,8 @@ export function VictoryScreen({ gameId }: { gameId: string }) {
           </p>
         </HudPanel>
       ) : null}
+
+      <StatsPanel game={game} events={events} />
 
       <nav aria-label="Next" className="flex flex-wrap gap-2">
         <TerminalChoice compact primary href="/new-game">

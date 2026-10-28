@@ -6,6 +6,15 @@ You pick a country, nine others are chosen at random, and you play against NPC o
 > **Work in progress.** The full README (how to run, environment variables, architecture, test account,
 > assumptions, the bonus feature) is written in task 11.1. This page currently records the data credits.
 
+## Bonus features (plan)
+
+Details, components and marks justification are in [`BONUS_FEATURES.md`](BONUS_FEATURES.md).
+
+1. **Game statistics** (built): attacks won and lost, dice luck, soldiers lost and conquests per nation, rounds played and territory over time, worked out only from the saved events and shown on the result screen.
+2. **Replay** (planned, Phase 9): play a finished or running game back from its event log, with speed control, pause and a battle-by-battle jump list.
+3. **Retro audio system** (planned, task 8.12): short synthesised sound effects for dice, conquest, turns and the ending, off until the visitor switches sound on.
+4. Spare, only if time allows: a campaign analytics page across all of a player's games.
+
 ## The NPC brain
 
 NPC profiles (aggressive, defensive, balanced) and difficulty levels (easy, normal, hard) are part of the NPC brain: each is a named set of numbers in `src/domain/npcSettings.ts`. The player picks the difficulty when starting a game, each NPC is given a random profile, and both are saved with the game. `npm test` is the fast run; `npm run test:strength` runs the slow NPC strength simulations.

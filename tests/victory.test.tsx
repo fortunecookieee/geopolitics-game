@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VictoryScreen } from "@/components/victory/VictoryScreen";
 import { standingsOf, type GameView } from "@/lib/board";
 import { HUMAN, history, makeGame } from "./helpers/boardFixtures";
+import { smallLog } from "./helpers/statsLog";
 
 // Task 8.11: the real victory and defeat screen. The server is replaced by a fake fetch.
 
@@ -135,6 +136,16 @@ describe("the story, when the server wrote one", () => {
     await done();
     expect(screen.queryByTestId("story")).not.toBeInTheDocument();
     expect(within(screen.getByRole("table", { name: "Final standings" })).getAllByRole("row")).toHaveLength(11);
+  });
+});
+
+describe("the statistics", () => {
+  it("are shown under the standings, from the saved events", async () => {
+    serve(finished("won"), smallLog());
+    render(<VictoryScreen gameId="g1" />);
+    await done();
+    expect(screen.getByTestId("stat-rounds")).toHaveTextContent("3");
+    expect(screen.getByTestId("stat-battles")).toHaveTextContent("5");
   });
 });
 
