@@ -77,6 +77,9 @@
      which orange text keeps 4.6:1 (the weakest pair) even over the brightest wave pixel. */
   --bg-strength: 0.9;
 
+  /* Glass panels (the footer, the floating header; DESIGN.md 9.17): how much of the surface colour covers what is behind. */
+  --glass-alpha: 97%;
+
   /* Four colours: black backgrounds and grey structure, phosphor green for the player and everything interactive,
      orange for attacks, warnings and the system voice. Two functional exceptions: danger red (errors and losses only)
      and gold (the human and the winner's row only). No blue anywhere (DESIGN.md section 1). */
@@ -309,6 +312,25 @@
 /* Strong glow (24px): the active turn only. Put it on a wrapper, like .cut-host. */
 @utility glow-strong {
   filter: drop-shadow(0 0 1px var(--glow, var(--phosphor))) drop-shadow(0 0 20px color-mix(in srgb, var(--glow, var(--phosphor)) 34%, transparent));
+}
+
+/*
+ * Glass (DESIGN.md 9.17): a translucent --surface-1 box over the page background, with a blur, a fine grey border with an
+ * inner top highlight and a soft shadow. --glass-alpha is how much surface colour covers the background; it is high enough
+ * that text keeps 4.5:1 over the brightest dither pixel (tests/glass.test.ts recomputes the worst case). --glass-blur is the
+ * blur radius (the header lowers it on phones). Browsers without backdrop-filter get a solid surface instead.
+ */
+@utility glass {
+  background: color-mix(in srgb, var(--surface-1) var(--glass-alpha), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 10px));
+  backdrop-filter: blur(var(--glass-blur, 10px));
+  border: 1px solid color-mix(in srgb, var(--grey) 38%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--grey) 28%, transparent),
+    0 10px 28px rgb(0 0 0 / 0.35);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--surface-1);
+  }
 }
 
 /* Terminal cursor and the stepping block spinner. Both stand still under reduced motion (see below). */

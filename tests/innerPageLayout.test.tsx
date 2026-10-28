@@ -13,7 +13,7 @@ const src = (path: string) => readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*
 describe("the shared layout", () => {
   it("the page body is at least one screen tall (100dvh) and a column, so the footer sits at the bottom", () => {
     const layout = src("src/app/layout.tsx");
-    expect(layout).toMatch(/<body className="min-h-dvh flex flex-col"/);
+    expect(layout).toMatch(/<body className="relative min-h-dvh flex flex-col"/);
   });
 
   it("CenteredMain grows (flex-1), centres from 768px up with 32px or more above and below, and top-aligns on phones", () => {

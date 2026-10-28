@@ -92,12 +92,11 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
   }
 
   return (
-    <footer className="relative mt-16 border-t border-line-strong bg-bg">
-      <span className="cut-sm absolute -top-3.5 left-4 inline-block px-2 py-0.5 font-mono text-sm uppercase tracking-[0.08em] text-orange [--cut-border:var(--orange)] [--cut-fill:var(--bg)] md:left-6 lg:left-8">
-        [ SYS ] Footer
-      </span>
-
-      <div className="mx-auto max-w-[1280px] px-4 pb-6 pt-10 md:px-6 lg:px-8">
+    <footer className="relative mt-16 px-3 pb-4 md:px-4 md:pb-6">
+      <div data-testid="footer-panel" className="glass relative mx-auto max-w-[1280px] px-5 pb-6 pt-10 md:px-8">
+        <span className="cut-sm absolute -top-3.5 left-4 inline-block px-2 py-0.5 font-mono text-sm uppercase tracking-[0.08em] text-orange [--cut-border:var(--orange)] [--cut-fill:var(--bg)] md:left-6">
+          [ SYS ] Footer
+        </span>
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
           <Column>
             <p className="font-display text-3xl uppercase leading-none tracking-wide text-phosphor">GeoDominion</p>

@@ -19,10 +19,11 @@ describe("the page background", () => {
     expect(hero).not.toMatch(/hero-vignette|radial-gradient|linear-gradient/); // no hero vignette: it made a visible seam
   });
 
-  it("one background canvas for the whole landing page, with the fade overlay inside <main>", () => {
+  it("one background canvas for the whole landing page, with the fade overlay positioned against the body (it runs under the footer)", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect((page.match(/<BackgroundDither \/>/g) ?? []).length).toBe(1);
-    expect(page).toMatch(/<main className="relative[^"]*">\s*<PageFade \/>/);
+    expect(page).toMatch(/<main className="[^"]*">\s*<PageFade \/>/);
+    expect(page).not.toMatch(/<main className="relative/); // so the fade's containing block is the body
   });
 
   it("the fade is a pure CSS gradient on a page-length overlay that scrolls with the content (not fixed, no listeners)", () => {

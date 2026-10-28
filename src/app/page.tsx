@@ -10,7 +10,7 @@ export default function Home() {
     <>
       {/* The page background: one fixed Dither canvas behind everything, darkened down the page by PageFade (DESIGN.md 9.8). */}
       <BackgroundDither />
-      <main className="relative flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col">
         <PageFade />
         <LandingHero />
         <StartBlock />

@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${vt323.variable} ${plexMono.variable} ${plexSans.variable} h-full antialiased`}
     >
-      <body className="min-h-dvh flex flex-col">
+      <body className="relative min-h-dvh flex flex-col">
         <PageVisibility />
         <ThemeFromUrl />
         <AuthProvider>

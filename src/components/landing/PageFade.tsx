@@ -1,6 +1,6 @@
 /**
  * The fade down the page (DESIGN.md 9.8): a pure CSS gradient on a page-length overlay that scrolls with the content
- * (absolutely positioned inside <main>, not fixed; no scroll listeners). It is one continuous gradient from the top of the
+ * (absolutely positioned against <body>, so it covers the whole page including the footer and does not end in a hard line above it; not fixed; no scroll listeners). It is one continuous gradient from the top of the
  * page, so there is no seam where the hero ends (the hero used to have its own vignette, which made a visible band).
  * It darkens slowly: clear at the top, about a third dark one screen down and about two thirds dark three screens down,
  * never solid, so the dither stays visible all the way to the footer. It sits above the fixed background canvas and

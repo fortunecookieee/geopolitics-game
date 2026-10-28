@@ -178,7 +178,7 @@ describe("metal panels in use, opt-in", () => {
     expect(panel.querySelector(".metal-sheen")).not.toBeNull();
   });
 
-  it("the landing blocks are metal: hero panel, briefing, three step cards, radar frame, section title; the footer stays plain black (owner, 2026-10-27)", () => {
+  it("the landing blocks are metal: hero panel, briefing, three step cards, radar frame, section title; the footer is one glass panel (owner, 2026-10-28)", () => {
     const read = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const hero = read("src/components/landing/LandingHero.tsx");
     expect(hero).toMatch(/<MetalPanel cut="lg"/);
@@ -188,8 +188,8 @@ describe("metal panels in use, opt-in", () => {
     expect((how.match(/\bmetal\b/g) ?? []).length).toBe(2); // the step cards (mapped) and the radar frame
     const footer = read("src/components/footer/SiteFooter.tsx");
     expect(footer).not.toMatch(/MetalPanel|metal-panel|\bmetal\b|LabelChip/); // plain black, amber headings straight on it
-    expect(footer).toContain("bg-bg");
-    expect(footer).toMatch(/text-orange mb-2/); // amber headings on the black footer (4.9:1)
+    expect(footer).toContain("glass");
+    expect(footer).toMatch(/text-orange mb-2/); // amber headings on the glass (4.6:1 over the brightest dither)
   });
 });
 
