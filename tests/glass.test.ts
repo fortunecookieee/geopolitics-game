@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrast } from "./helpers/contrast";
 
-// DESIGN.md 9.17: glass panels (the footer, the floating header). Text must keep 4.5:1 over the BRIGHTEST dither pixel.
+// DESIGN.md 9.16: glass panels (the footer, the floating header). Text must keep 4.5:1 over the BRIGHTEST dither pixel.
 const css = readFileSync("src/app/globals.css", "utf8");
 const root = /:root\s*\{([\s\S]*?)\n\}/.exec(css)![1];
 const token = (name: string) => new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(root)![1];
