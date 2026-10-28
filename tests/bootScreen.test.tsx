@@ -71,10 +71,12 @@ describe("the boot screen", () => {
     expect(screen.getByTestId("boot-screen")).toHaveAttribute("data-leaving");
   });
 
-  it("a click or tap anywhere ends it at once", () => {
+  it("a click or tap on the screen no longer ends it; it only unlocks the sound", () => {
     render(<BootScreen />);
     fireEvent.pointerDown(screen.getByTestId("boot-screen"));
-    expect(screen.getByTestId("boot-screen")).toHaveAttribute("data-leaving");
+    fireEvent.click(screen.getByTestId("boot-screen"));
+    expect(screen.getByTestId("boot-screen")).not.toHaveAttribute("data-leaving");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("makes no sound before the attempt, and on a cold visit (no interaction yet) stays silent without creating audio", () => {
@@ -83,37 +85,67 @@ describe("the boot screen", () => {
     expect(audio.log.contexts).toBe(0);
   });
 
-  it("does not play late sounds on a later click after a silent boot", () => {
+  it("when audio is allowed and ON: the jingle plays on load, and the entry tone when it ends", () => {
+    setUserActivation(true);
+    render(<BootScreen />);
+    const jingle = audio.log.oscillators;
+    expect(jingle).toBe(4 + 3 + 10); // arpeggio, a blip per line, a chirp per bar segment
+    advance(BOOT_FADE_AT_MS);
+    expect(audio.log.oscillators).toBe(jingle + 1); // plus the entry tone
+    expect(audio.log.lastStop).toBeLessThan(4);
+  });
+
+  it("when the browser blocks audio it stays silent, then the first press unlocks it and plays the jingle from where the boot is", () => {
+    render(<BootScreen />);
+    advance(1200);
+    expect(audio.log.contexts).toBe(0);
+    setUserActivation(true);
+    fireEvent.pointerUp(document.body);
+    // gone by 1.2 s: the arpeggio, two blips and the first three chirps; left: 7 chirps and the last blip
+    expect(audio.log.oscillators).toBe(8);
+    fireEvent.pointerUp(document.body);
+    fireEvent.keyDown(document.body, { key: "a" });
+    expect(audio.log.oscillators).toBe(8); // once only
+  });
+
+  it("a key press unlocks it too", () => {
+    render(<BootScreen />);
+    setUserActivation(true);
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(audio.log.oscillators).toBe(17);
+  });
+
+  it("nothing plays after the boot ends: a press afterwards is silent, and Skip cuts what is left of the jingle", () => {
+    setUserActivation(true);
+    render(<BootScreen />);
+    const before = audio.log.stopCalls.length;
+    fireEvent.click(screen.getByRole("button", { name: /skip/i }));
+    expect(audio.log.stopCalls.length).toBe(before + 17 + 1); // every jingle note is cut, plus the entry tone's own end
+    const notes = audio.log.oscillators;
+    advance(BOOT_TOTAL_MS * 2);
+    fireEvent.pointerUp(document.body);
+    fireEvent.keyDown(document.body, { key: "a" });
+    expect(audio.log.oscillators).toBe(notes);
+  });
+
+  it("a silent boot that ends never plays late sounds on a later press", () => {
     render(<BootScreen />);
     advance(BOOT_TOTAL_MS);
     setUserActivation(true);
-    fireEvent.pointerDown(document.body);
-    fireEvent.click(document.body);
+    fireEvent.pointerUp(document.body);
+    fireEvent.keyDown(document.body, { key: "a" });
     advance(5000);
     expect(audio.log.contexts).toBe(0);
-  });
-
-  it("when audio is allowed and ON: beeps while typing and the entry tone when it ends", () => {
-    setUserActivation(true);
-    render(<BootScreen />);
-    expect(audio.log.oscillators).toBe(3); // three beeps, scheduled with the lines
-    advance(BOOT_FADE_AT_MS);
-    expect(audio.log.oscillators).toBe(4); // plus the entry tone
-  });
-
-  it("ending it with a click (an interaction) lets the entry tone play then", () => {
-    render(<BootScreen />);
-    setUserActivation(true);
-    fireEvent.pointerDown(screen.getByTestId("boot-screen"));
-    expect(audio.log.oscillators).toBe(1);
   });
 
   it("is silent when the toggle is OFF: it never attempts sound", () => {
     writeSoundPref("off");
     setUserActivation(true);
     render(<BootScreen />);
+    fireEvent.pointerUp(document.body);
+    fireEvent.keyDown(document.body, { key: "a" });
     advance(BOOT_TOTAL_MS);
-    expect(audio.log.contexts).toBe(0);
+    expect(audio.log.contexts).toBe(0); // the audio engine is never created or touched
   });
 
   it("never throws or logs when audio is blocked", () => {

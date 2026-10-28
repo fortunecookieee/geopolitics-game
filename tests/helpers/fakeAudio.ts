@@ -2,7 +2,7 @@ import type { AudioContextLike } from "@/lib/sound";
 
 /** A recording stand-in for the Web Audio engine, and a switch for "the browser allows audio now". */
 export function fakeAudio() {
-  const log = { contexts: 0, oscillators: 0, resumed: 0, masterGain: [] as number[], peaks: [] as number[], lastStop: 0 };
+  const log = { contexts: 0, oscillators: 0, resumed: 0, masterGain: [] as number[], peaks: [] as number[], lastStop: 0, stopCalls: [] as number[], starts: [] as number[] };
   const param = (sink?: number[]) => ({
     value: 0,
     setValueAtTime: () => {},
@@ -29,7 +29,17 @@ export function fakeAudio() {
       },
       createOscillator: () => {
         log.oscillators += 1;
-        return { type: "square", frequency: param(), connect: () => {}, start: () => {}, stop: (t: number) => void (log.lastStop = Math.max(log.lastStop, t)) };
+        const osc = {
+          type: "square",
+          frequency: param(),
+          connect: () => {},
+          start: (t: number) => void log.starts.push(t),
+          stop: (t: number) => {
+            log.stopCalls.push(t);
+            log.lastStop = Math.max(log.lastStop, t);
+          },
+        };
+        return osc;
       },
     };
   };

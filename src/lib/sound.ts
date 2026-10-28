@@ -95,9 +95,19 @@ export function setAudioFactoryForTests(f: Factory | null): void {
   master = null;
 }
 
-type Tone = { freq: number; to?: number; at: number; dur: number; type?: "square" | "sine" | "triangle" };
+type Tone = { freq: number; to?: number; at: number; dur: number; type?: "square" | "sine" | "triangle"; /** Loudness from 0 to 1 before the master gain (default 1). */ vol?: number };
 
+/** What a scheduled run of tones lets its caller do: cut whatever has not finished yet. */
+export interface Scheduled {
+  stop(): void;
+}
+
+/** Plays the tones; true if they were handed to the audio engine. */
 function play(tones: Tone[]): boolean {
+  return schedule(tones) !== null;
+}
+
+function schedule(tones: Tone[]): Scheduled | null {
   try {
     if (!context) {
       context = factory();
@@ -108,6 +118,7 @@ function play(tones: Tone[]): boolean {
     const ctx = context;
     if (ctx.state === "suspended") void Promise.resolve(ctx.resume?.()).catch(() => {});
     const base = ctx.currentTime;
+    const started: OscLike[] = [];
     for (const tone of tones) {
       const osc = ctx.createOscillator();
       const env = ctx.createGain();
@@ -117,18 +128,30 @@ function play(tones: Tone[]): boolean {
       osc.frequency.setValueAtTime(tone.freq, start);
       if (tone.to) osc.frequency.exponentialRampToValueAtTime(tone.to, end);
       env.gain.setValueAtTime(0.0001, start);
-      env.gain.linearRampToValueAtTime(1, start + Math.min(0.01, tone.dur / 4));
+      env.gain.linearRampToValueAtTime(Math.min(1, Math.max(0, tone.vol ?? 1)), start + Math.min(0.01, tone.dur / 4));
       env.gain.linearRampToValueAtTime(0.0001, end);
       osc.connect(env);
       env.connect(master);
       osc.start(start);
       osc.stop(end + 0.02);
+      started.push(osc);
     }
-    return true;
+    return {
+      stop() {
+        // Cuts every tone of this run that is still to come or still sounding. Never throws.
+        for (const osc of started) {
+          try {
+            osc.stop(ctx.currentTime);
+          } catch {
+            // already finished
+          }
+        }
+      },
+    };
   } catch {
     context = null;
     master = null;
-    return false;
+    return null;
   }
 }
 
@@ -137,10 +160,62 @@ export function canAttemptSound(): boolean {
   return readSoundPref() === "on" && audioAllowed();
 }
 
-/** Beeps for the boot screen's typed lines (at the given seconds from now). Silent unless allowed. Never throws. */
-export function playTypingBeeps(at: readonly number[]): boolean {
-  if (!canAttemptSound()) return false;
-  return play(at.map((t, i) => ({ freq: i === at.length - 1 ? 990 : 660, at: t, dur: 0.06 })));
+/** When things happen on the boot screen, in seconds after it opens (BootScreen.tsx owns the numbers; the jingle follows them). */
+export interface BootTimeline {
+  /** When each typed line starts. */
+  lines: readonly number[];
+  /** When the loading bar starts to fill, how many segments it has, and how long each segment takes. */
+  barStart: number;
+  barSegments: number;
+  barStep: number;
+}
+
+/**
+ * The 8-bit boot jingle (about 2.5 seconds, played once, never looping), made of square and triangle waves:
+ *  1. a short rising four-note arpeggio as the screen opens (C5 E5 G5 C6, square);
+ *  2. a soft blip (triangle) as each line starts to type;
+ *  3. a stepped "loading" chirp, one rising square tick per bar segment, so it follows the bar;
+ *  4. the rising entry tone at the end is NOT part of this: BootScreen plays `playEntryTone` when the screen ends, so a Skip
+ *     or Esc still gets it, and cuts whatever is left of this jingle first.
+ * `elapsed` is how many seconds of the boot have already gone by; only the notes still to come are played, shifted to start
+ * now (used when the jingle starts late because the browser needed a tap or key press first). Silent, and nothing is created,
+ * unless the toggle is ON and the browser allows audio now. Returns a handle to cut it short, or null if nothing was played.
+ * Never throws and never logs.
+ */
+export function playBootJingle(timeline: BootTimeline, elapsed = 0): Scheduled | null {
+  if (!canAttemptSound()) return null;
+  const tones: Tone[] = [];
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => tones.push({ freq, at: i * 0.06, dur: 0.07, type: "square", vol: 0.9 }));
+  timeline.lines.forEach((at, i) => tones.push({ freq: i === timeline.lines.length - 1 ? 1318.5 : 880, at, dur: 0.05, type: "triangle", vol: 0.5 }));
+  for (let i = 0; i < timeline.barSegments; i++) tones.push({ freq: 440 + i * 55, at: timeline.barStart + i * timeline.barStep, dur: 0.04, type: "square", vol: 0.6 });
+  const remaining = tones.filter((t) => t.at >= elapsed - 1e-6).map((t) => ({ ...t, at: Math.max(0, t.at - elapsed) }));
+  return remaining.length > 0 ? schedule(remaining) : null;
+}
+
+const UNLOCK_EVENTS = ["pointerdown", "pointerup", "touchend", "keydown"] as const;
+
+/**
+ * Arms a ONE-TIME unlock for a browser that blocked audio: the first pointer press or key press (Esc is left to whoever uses it)
+ * after which the browser reports that audio may start calls `onUnlock` once, then everything is disarmed. A press that does
+ * not yet count as an interaction (a mouse-down on some browsers, a touch-start) keeps it armed for the release that does.
+ * Returns a function that disarms it (safe to call twice). Touches no audio and logs nothing.
+ */
+export function armSoundUnlock(onUnlock: () => void): () => void {
+  let armed = true;
+  const disarm = () => {
+    if (!armed) return;
+    armed = false;
+    for (const type of UNLOCK_EVENTS) document.removeEventListener(type, onEvent, true);
+  };
+  function onEvent(e: Event) {
+    if (!armed) return;
+    if (e.type === "keydown" && (e as KeyboardEvent).key === "Escape") return;
+    if (!audioAllowed()) return;
+    disarm();
+    onUnlock();
+  }
+  for (const type of UNLOCK_EVENTS) document.addEventListener(type, onEvent, true);
+  return disarm;
 }
 
 /** The short rising entry tone, when the boot screen ends. Silent unless allowed. Never throws. */

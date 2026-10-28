@@ -6,16 +6,18 @@ import { Cursor } from "@/components/hud/Cursor";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { usePrefersReducedMotion } from "@/components/webgl";
 import { BOOT_SEEN_KEY, setBootGate } from "@/lib/bootGate";
-import { playEntryTone, playTypingBeeps } from "@/lib/sound";
+import { armSoundUnlock, playBootJingle, playEntryTone, readSoundPref, type BootTimeline, type Scheduled } from "@/lib/sound";
 
 /**
  * The start-up screen (DESIGN.md 9.11): a full-screen terminal dialog on the first landing-page visit of each session.
- * It plays by itself and fades into the landing page in under 3 seconds; a click or tap anywhere, Esc, or Skip ends it
- * at once. It is rendered only after the page has loaded (never in the server HTML), so search engines and a slow page
+ * It plays by itself and fades into the landing page in under 3 seconds; Esc or Skip ends it at once (a click or tap on the
+ * screen does NOT end it: it only unlocks the sound, below). It is rendered only after the page has loaded (never in the server HTML), so search engines and a slow page
  * are never blocked; while open, the page behind it is inert. Under reduced motion it is not shown at all.
  *
- * Sound follows the header toggle and the browser: beeps while the lines type and a rising entry tone as it ends, each
- * attempted only if allowed at that moment (see src/lib/sound.ts). Nothing is queued: a blocked boot stays silent.
+ * Sound follows the header toggle and the browser: an 8-bit jingle (arpeggio, a blip per line, a chirp per bar segment) while
+ * it plays and a rising entry tone as it ends (src/lib/sound.ts). On load it tries to play. If the browser blocks audio it stays
+ * silent without any error, and the first press or key while the screen is open unlocks the audio and plays the jingle from
+ * where the boot has got to. OFF means the audio engine is never created or touched. Nothing plays after the screen ends.
  */
 const SEEN_KEY = BOOT_SEEN_KEY;
 let seenInMemory = false;
@@ -56,15 +58,27 @@ export const FADE_MS = 300;
 /** When the fade starts (ms after opening) and when the screen is gone. */
 export const BOOT_FADE_AT_MS = Math.round((TYPED + HOLD) * 1000);
 export const BOOT_TOTAL_MS = BOOT_FADE_AT_MS + FADE_MS;
+/** What the jingle follows: the same numbers that drive the typing and the bar. */
+const TIMELINE: BootTimeline = { lines: LINES.map((l) => l.delay), barStart: BAR_START, barSegments: BAR_SEGMENTS, barStep: BAR_STEP };
 
 export function BootScreen() {
   const reduced = usePrefersReducedMotion();
   const [phase, setPhase] = useState<"closed" | "open" | "leaving">("closed");
   const ref = useRef<HTMLDivElement>(null);
   const ended = useRef(false);
+  const jingle = useRef<Scheduled | null>(null);
+  const openedAt = useRef(0);
+  const disarm = useRef<(() => void) | null>(null);
 
   // Leaving the page (or any unmount) never leaves the page hidden.
-  useEffect(() => () => setBootGate(null), []);
+  useEffect(
+    () => () => {
+      setBootGate(null);
+      disarm.current?.();
+      jingle.current?.stop();
+    },
+    [],
+  );
 
   useEffect(() => {
     // After mount only, so the server HTML and the first paint never contain the dialog.
@@ -80,13 +94,25 @@ export function BootScreen() {
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPhase("open");
-    playTypingBeeps(LINES.map((l) => l.delay));
+    openedAt.current = Date.now();
+    jingle.current = playBootJingle(TIMELINE);
+    if (!jingle.current && readSoundPref() === "on") {
+      // Blocked (or not allowed yet): stay silent, and let the first press or key while the screen is open unlock it.
+      disarm.current = armSoundUnlock(() => {
+        disarm.current = null;
+        if (!ended.current) jingle.current = playBootJingle(TIMELINE, (Date.now() - openedAt.current) / 1000);
+      });
+    }
   }, []);
 
   /** Ends the boot once: the entry tone is attempted now (never later), then the screen fades or closes. */
   const end = useCallback(() => {
     if (ended.current) return;
     ended.current = true;
+    disarm.current?.(); // no unlock after the end: nothing plays late
+    disarm.current = null;
+    jingle.current?.stop(); // and whatever is left of the jingle is cut
+    jingle.current = null;
     playEntryTone();
     setBootGate(reduced ? null : "leaving"); // the page shows through the fading screen; the canvases wait until it is gone
     setPhase(reduced ? "closed" : "leaving");
@@ -144,8 +170,7 @@ export function BootScreen() {
       aria-labelledby="boot-title"
       data-testid="boot-screen"
       data-leaving={phase === "leaving" ? "" : undefined}
-      onPointerDown={end}
-      className="boot-overlay scanlines fixed inset-0 z-50 flex cursor-pointer flex-col overflow-y-auto bg-bg"
+      className="boot-overlay scanlines fixed inset-0 z-50 flex flex-col overflow-y-auto bg-bg"
     >
       <h2 id="boot-title" className="sr-only">
         GeoDominion is starting. Press Escape or Skip to go straight to the page.
