@@ -84,7 +84,7 @@ describe("the metal campaign card is the Start a campaign block", () => {
     renderBlock(true);
     const link = screen.getByRole("link", { name: /start a campaign/i });
     expect(link).toHaveAttribute("href", "/new-game");
-    expect(link.className).toMatch(/orange/);
+    expect(link.className).toMatch(/fill-action/); // the orange call to action (--fill-action is --orange in the dark theme)
     expect(screen.queryByText(/campaigns open soon/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /continue/i })).not.toBeInTheDocument();
   });

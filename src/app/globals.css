@@ -24,6 +24,8 @@
   --color-line-strong: var(--line-strong);
   --color-control-border: var(--control-border);
   --color-on-fill: var(--on-fill);
+  --color-on-primary: var(--on-primary);
+  --color-on-action: var(--on-action);
 
   /* shadcn names, remapped. text-muted-foreground is the DESIGN.md --muted text colour. */
   --color-background: var(--bg);
@@ -94,6 +96,14 @@
   --line-strong: #696b69; /* panel borders (3:1 or better on all four surfaces) */
   --control-border: #7c7f7d; /* inputs and buttons: 3:1 on every surface */
   --on-fill: #050505; /* text on any solid accent fill */
+  /* Button fills as tokens (so an alternative theme can restyle them; src/app/soft-club.css). Here they are exactly the
+     colours the buttons always had: the main button is phosphor, the one call to action is orange. */
+  --fill-primary: var(--phosphor);
+  --edge-primary: var(--phosphor);
+  --on-primary: var(--on-fill);
+  --fill-action: var(--orange);
+  --edge-action: var(--orange);
+  --on-action: var(--on-fill);
   /* A shade of the green family used ONLY for the background dither's waves: never for text, borders or buttons, not an
      accent. The owner's olive #8fb655, nudged toward grey (to #9cae86) to stay 10 or more from every owner colour. */
   --dither-wave: #9cae86;

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { IBM_Plex_Mono, IBM_Plex_Sans, VT323 } from "next/font/google";
 import "./globals.css";
+import "./soft-club.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { ThemeFromUrl } from "@/components/ThemeFromUrl";
 import { PageVisibility } from "@/components/hud/PageVisibility";
 import { SiteHeader } from "@/components/header/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
@@ -37,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-dvh flex flex-col">
         <PageVisibility />
+        <ThemeFromUrl />
         <AuthProvider>
           {/* Pages whose address has a changing part (such as /games/{id}) only know the path at request time, so the header and footer, which read it, sit in Suspense. */}
           <Suspense fallback={<div className="h-[var(--header-h)]" />}>

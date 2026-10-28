@@ -13,8 +13,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "[--cut-fill:var(--phosphor)] [--cut-border:var(--phosphor)] text-on-fill",
-        attack: "[--cut-fill:var(--orange)] [--cut-border:var(--orange)] text-on-fill",
+        default: "[--cut-fill:var(--fill-primary)] [--cut-border:var(--edge-primary)] text-on-primary",
+        attack: "[--cut-fill:var(--fill-action)] [--cut-border:var(--edge-action)] text-on-action",
         secondary: "[--cut-fill:transparent] [--cut-border:var(--control-border)] text-grey",
         danger: "[--cut-fill:transparent] [--cut-border:var(--danger)] text-danger",
         ghost: "[--cut-fill:transparent] [--cut-border:transparent] text-phosphor",

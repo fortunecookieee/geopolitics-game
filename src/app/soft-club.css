@@ -1,0 +1,133 @@
+/*
+ * EXPERIMENTAL "soft-club" theme (DESIGN.md 9.16: an experiment, not adopted). A second set of tokens for early-2000s
+ * Sony / Soft Club: pearl and porcelain, ice blue, electric blue, chrome silver, deep navy, and signal orange for the one
+ * main action. It applies only while <html> has data-theme="soft-club", which ThemeFromUrl sets from ?theme=soft-club for
+ * the current visit (nothing is saved). Without it none of this file matches, and the dark theme in globals.css is untouched.
+ * To remove the experiment: delete this file, its import in layout.tsx and ThemeFromUrl.
+ *
+ * This file is plain CSS and comes after globals.css, so its rules beat the Tailwind utilities (those sit in a layer).
+ *
+ * Token adjustments for contrast (all text is 4.5:1 or better; tests/softClub.test.ts recomputes it):
+ *   - electric blue #258DEB is only 3.4:1 on porcelain, so TEXT blue (--phosphor) is the deeper #0856AA; #258DEB is
+ *     used for fills, where deep navy text on it is 4.5:1.
+ *   - signal orange #FF852E is a fill only (navy text on it: 6.5:1). Orange never colours text or borders.
+ *   - chrome silver #AEB8C3 is for hardware edges; text-safe and 3:1 borders use the darker --line-strong / --control-border.
+ *   - --orange (the "system voice" in tags and chips) becomes a mid navy blue, since orange is for the main action only.
+ */
+:root[data-theme="soft-club"] {
+  color-scheme: light;
+
+  --bg: #f4f6f8;
+  --surface-1: #fbfcfd;
+  --surface-2: #edf1f5;
+  --surface-3: #e0e7ee;
+  --text: #10243c;
+  --muted: #455a72;
+  --faint: #66788d;
+  --grey: #2b3e56;
+  --phosphor: #0856aa;
+  --orange: #1f4f8a;
+  --gold: #7a5c00;
+  --danger: #b3261e;
+  --line: #d3dbe3;
+  --line-strong: #7d8da0;
+  --control-border: #6b7c90;
+  --on-fill: #10243c;
+  --dither-wave: #b9dff5;
+  --bg-strength: 0.7;
+
+  --chrome: #aeb8c3;
+  --ice: #b9dff5;
+
+  --fill-primary: linear-gradient(180deg, #62b4f6 0%, #3d9cee 45%, #258deb 100%);
+  --edge-primary: linear-gradient(180deg, #e9eef3, #aeb8c3 55%, #8d99a8);
+  --on-primary: #10243c;
+  --fill-action: linear-gradient(180deg, #ffa766 0%, #ff9442 45%, #ff852e 100%);
+  --edge-action: linear-gradient(180deg, #e9eef3, #aeb8c3 55%, #8d99a8);
+  --on-action: #10243c;
+}
+
+/* Fine porcelain grain over the whole page (behind content, no pointer events). */
+:root[data-theme="soft-club"] body {
+  background-image: repeating-linear-gradient(0deg, rgb(16 36 60 / 0.018) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(16 36 60 / 0.012) 0 1px, transparent 1px 3px);
+}
+
+/* The CRT scanlines belong to the dark theme. */
+:root[data-theme="soft-club"] .scanlines::after {
+  display: none;
+}
+
+/* Header: transparent with a fine silver border. Blur only from 768px (phones keep a plain, slightly more opaque bar). */
+:root[data-theme="soft-club"] header#top {
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-bottom: 1px solid var(--chrome);
+}
+@media (min-width: 768px) {
+  :root[data-theme="soft-club"] header#top {
+    background: color-mix(in srgb, var(--bg) 55%, transparent);
+    backdrop-filter: blur(8px);
+  }
+}
+
+/* Silver bevelled panels: a light, CSS-only version of the metal panels. */
+:root[data-theme="soft-club"] .metal-panel {
+  --cut-fill:
+    repeating-linear-gradient(90deg, rgb(16 36 60 / 0.02) 0 1px, transparent 1px 3px),
+    linear-gradient(135deg, #ffffff 0%, #e9eef3 48%, #f7f9fb 72%, #dde4eb 100%);
+  --cut-border: linear-gradient(135deg, #ffffff, #aeb8c3 45%, #8d99a8);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.9), inset -1px -1px 0 rgb(16 36 60 / 0.12);
+}
+:root[data-theme="soft-club"] .metal-sheen::before {
+  background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.6) 50%, transparent 65%);
+}
+:root[data-theme="soft-club"] .metal-glare {
+  background: radial-gradient(circle 180px at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.7), transparent 70%);
+}
+:root[data-theme="soft-club"] .hud-panel {
+  --cut-fill: var(--surface-1);
+}
+
+/* The label chips and tags keep a clear fill on the light page. */
+:root[data-theme="soft-club"] .hud-tag {
+  --cut-fill: var(--surface-1);
+}
+
+/* The campaign card is a WebGL graphite card: it keeps its dark metal, so the text inside keeps the dark theme's colours. */
+:root[data-theme="soft-club"] .campaign-card {
+  --text: #d6d6d0;
+  --muted: #a8aba9;
+  --bg: #070707;
+  --orange: #c86019;
+  --line-strong: #696b69;
+  --surface-1: #0d0e0e;
+  --grey: #c5c8c6;
+  --phosphor: #1bac3d;
+  --on-fill: #050505;
+}
+
+/* Circular hardware-style sound switch: a silver knob with the state in it. The full words stay for screen readers. */
+:root[data-theme="soft-club"] [data-sound-toggle] {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  min-width: 44px;
+  font-size: 0;
+  border-radius: 50%;
+  border: 1px solid var(--chrome);
+  background: radial-gradient(circle at 35% 28%, #ffffff 0%, #e4eaf0 55%, #c3ccd6 100%);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 -2px 3px rgb(16 36 60 / 0.18), 0 1px 2px rgb(16 36 60 / 0.25);
+  text-decoration: none;
+}
+:root[data-theme="soft-club"] [data-sound-toggle]::after {
+  content: attr(data-short);
+  content: attr(data-short) / "";
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+:root[data-theme="soft-club"] [data-sound-toggle][aria-pressed="true"] {
+  background: radial-gradient(circle at 35% 28%, #d7ecfc 0%, #8ec6f4 55%, #5aa8ee 100%);
+}

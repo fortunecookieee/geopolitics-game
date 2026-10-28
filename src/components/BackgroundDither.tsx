@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Dither from "@/components/Dither";
+import { useSoftClub } from "@/components/ThemeFromUrl";
 import { CANVAS_PRIORITY, useCanvasTurn } from "@/components/useCanvasTurn";
 import { hasWebGL2, useFinePointer, useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
 
@@ -24,6 +25,9 @@ import { hasWebGL2, useFinePointer, useNarrowScreen, usePrefersReducedMotion } f
  */
 export const DITHER_WAVE = "#9cae86";
 export const DITHER_BACKGROUND = "#070707";
+/** The experimental soft-club theme (DESIGN.md 9.16): ice-blue waves on porcelain. Only the colour props change. */
+export const SOFT_CLUB_DITHER_WAVE = "#B9DFF5";
+export const SOFT_CLUB_DITHER_BACKGROUND = "#F4F6F8";
 
 /**
  * While the radar is on screen it has priority (useCanvasTurn): the background does not stop, it slows to this many frames a
@@ -36,6 +40,7 @@ export function BackgroundDither() {
   const reduced = usePrefersReducedMotion();
   const narrow = useNarrowScreen();
   const fine = useFinePointer();
+  const soft = useSoftClub();
   const ref = useRef<HTMLDivElement>(null);
   const myTurn = useCanvasTurn(ref, !reduced, CANVAS_PRIORITY.hero);
   const [webgl, setWebgl] = useState<"checking" | "yes" | "no">("checking");
@@ -62,8 +67,8 @@ export function BackgroundDither() {
         <div className="absolute inset-0 [opacity:var(--bg-strength)]">
           <Dither
             key={reduced ? "still" : "animated"}
-            waveColor={DITHER_WAVE}
-            backgroundColor={DITHER_BACKGROUND}
+            waveColor={soft ? SOFT_CLUB_DITHER_WAVE : DITHER_WAVE}
+            backgroundColor={soft ? SOFT_CLUB_DITHER_BACKGROUND : DITHER_BACKGROUND}
             ditherMode="bayer"
             colorNum={4}
             pixelSize={narrow ? 3 : 2}

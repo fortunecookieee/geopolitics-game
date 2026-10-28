@@ -72,7 +72,7 @@ describe("the site header", () => {
     const header = renderHeader();
     const account = within(header).getByRole("navigation", { name: "Account" });
     expect(within(account).getByRole("link", { name: "Log in" }).className).toContain("[--cut-border:var(--control-border)]");
-    expect(within(account).getByRole("link", { name: "Sign up" }).className).toContain("[--cut-fill:var(--phosphor)]");
+    expect(within(account).getByRole("link", { name: "Sign up" }).className).toContain("[--cut-fill:var(--fill-primary)]");
   });
 
   it("signed in: the account strip shows the name and Log out", () => {
