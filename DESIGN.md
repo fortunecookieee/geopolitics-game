@@ -330,6 +330,12 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
   - **Order:** theatre, battle, the bar, then the collapsed commentary, feed and players. No horizontal scroll (grid children `min-w-0`, nothing viewport-wide).
 - `/games/[id]/victory` is a PLACEHOLDER for task 8.9. Stages 2 and 3 add the human's actions, the BATTLE and COMMENTARY panels and the phone action bar.
 
+### 9.18 My games, `/games` (task 8.4, 2026-10-28)
+- Signed-in only (signed out goes to log in and comes back). The header shows a `MY GAMES` link before the name and LOG OUT; the footer's MY GAMES is a real link; the board has `> MY GAMES` beside `> NEW CAMPAIGN`.
+- One metal HUD panel `[ 01 ] CAMPAIGNS`: a status line `N OF 10 CAMPAIGNS IN PROGRESS` (always the whole list, it only updates from a load with no search) and a `> NEW CAMPAIGN` choice; then, once there is at least one game, the search box (answered by the server after a 300ms pause), the ALL / IN PROGRESS / FINISHED boxed choices (applied in the browser, since FINISHED is two statuses) and `SORT: NEWEST FIRST` / `OLDEST FIRST` (answered by the server).
+- Each row: flag, nation, `DIFFICULTY · ROUND n · LAST PLAYED`, a boxed status tag (IN PROGRESS phosphor, WON gold edge via `--owner-1`, LOST grey) and a `> RESUME` or `> VIEW RESULT` choice. Rows wrap on phones; nothing scrolls sideways.
+- States: loading bar, error with `> RETRY`, empty `> NO CAMPAIGNS YET. START ONE.` (a link to `/new-game`), and `> NO CAMPAIGNS MATCH.` when a search or filter leaves nothing.
+
 ### 9.10 Checks that apply to all of the above
 - Reduced motion: scanlines off, cursor static, progress bar fixed, no neon spread, flicker or pulse, canvases a single still frame.
 - Pause when hidden: cursor, neon pulse, progress stepping, Dither, Radar.

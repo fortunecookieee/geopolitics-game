@@ -63,7 +63,10 @@ export function buildGameView(record: GameRecord, game: Game = Game.fromSnapshot
 /** One row of "my games". */
 export interface GameSummary {
   id: string;
+  humanCountryCode: string;
   humanCountryName: string;
+  /** The difficulty chosen at the start; null for a game saved before it was recorded. */
+  difficulty: NpcSetup["difficulty"] | null;
   status: GameRecord["status"];
   round: number;
   isYourTurn: boolean;
@@ -75,7 +78,9 @@ export interface GameSummary {
 export function buildGameSummary(item: GameListItem): GameSummary {
   return {
     id: item.id,
+    humanCountryCode: item.humanCountryCode,
     humanCountryName: item.humanCountryName,
+    difficulty: item.npc?.difficulty ?? null,
     status: item.status,
     round: item.round,
     isYourTurn: item.status === "in_progress" && item.currentPlayerId === item.humanPlayerId,

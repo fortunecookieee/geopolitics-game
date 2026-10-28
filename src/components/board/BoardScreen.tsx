@@ -168,9 +168,14 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
           </Section>
         </div>
       </div>
-      <Link href="/new-game" className="mt-6 inline-block font-mono text-sm uppercase tracking-[0.06em] text-phosphor underline underline-offset-4">
-        &gt; New campaign
-      </Link>
+      <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm uppercase tracking-[0.06em]">
+        <Link href="/new-game" className="inline-block text-phosphor underline underline-offset-4">
+          &gt; New campaign
+        </Link>
+        <Link href="/games" className="inline-block text-phosphor underline underline-offset-4">
+          &gt; My games
+        </Link>
+      </div>
     </main>
   );
 }

@@ -60,6 +60,7 @@ describe("the account strip at the top of every page", () => {
     act(() => fake.announce({ uid: "u1", displayName: "Ada L." }));
     expect(screen.getByText("Ada L.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "My games" })).toHaveAttribute("href", "/games");
     expect(screen.queryByRole("link", { name: "Log in" })).not.toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/@/);
   });

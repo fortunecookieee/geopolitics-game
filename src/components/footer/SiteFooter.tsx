@@ -31,7 +31,7 @@ export function footerHidden(pathname: string, hiddenOn: readonly string[] = FOO
  */
 export const RESOURCES: readonly { label: string; href?: string }[] = [
   { label: "Rules" },
-  { label: "My games" },
+  { label: "My games", href: "/games" },
   { label: "Replay" },
   { label: "Leaderboard" },
 ];

@@ -216,7 +216,7 @@ export const FAILURE_COPY: Record<Failure, string> = {
 type Fetch = typeof fetch;
 export type Result<T> = { ok: true; value: T } | { ok: false; failure: Failure };
 
-async function call<T>(fetchImpl: Fetch, url: string, init: RequestInit | undefined, read: (body: Record<string, unknown>) => T | null): Promise<Result<T>> {
+export async function call<T>(fetchImpl: Fetch, url: string, init: RequestInit | undefined, read: (body: Record<string, unknown>) => T | null): Promise<Result<T>> {
   let response: Response;
   try {
     response = await fetchImpl(url, init);

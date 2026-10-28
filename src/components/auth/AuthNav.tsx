@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { HeaderLink } from "@/components/header/HeaderLink";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { useAuth } from "./AuthProvider";
 
@@ -57,6 +58,12 @@ export function AuthNav({ compactOnPhone = false }: { compactOnPhone?: boolean }
       <span className={`min-w-0 truncate font-mono text-sm uppercase tracking-[0.08em] text-text ${compactOnPhone ? "max-md:sr-only" : ""}`} title={state.user.displayName}>
         Signed in as <strong className="font-medium">{state.user.displayName}</strong>
       </span>
+      {/* On the game board a phone keeps one small control; the board has its own "My games" link. */}
+      <div className={compactOnPhone ? "max-md:hidden" : undefined}>
+        <HeaderLink href="/games" current={pathname === "/games"} className="px-0">
+          My games
+        </HeaderLink>
+      </div>
       <Button type="button" variant="secondary" className={`${label} px-4 text-text`} onClick={logOut} disabled={leaving}>
         {leaving ? "Logging out…" : "Log out"}
       </Button>
