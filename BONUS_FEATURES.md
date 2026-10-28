@@ -1,53 +1,84 @@
 # Bonus features
 
-At least three bonus features are declared (owner decision, 2026-10-28). One section each: components, where it appears, data flow, marks justification.
+The brief says "add 3+ features to take this platform further" and lists ten ideas. This file uses **the brief's numbering**. Only what is built and can be shown is claimed, with the evidence next to it.
 
-| # | Feature | Status |
-|---|---------|--------|
-| 1 | Game statistics | built |
-| 2 | Replay | planned (Phase 9, task 9.1) |
-| 3 | Retro audio system | planned (task 8.12) |
-| spare | Campaign analytics page | only if time allows (task 9.2) |
+| Brief # | Idea | Status |
+|---|---|---|
+| 1 | LLM NPC decisions | not planned (the NPCs are rule-based by design; Gemini only writes commentary) |
+| 2 | Analytics per player | **done** (game statistics panel) |
+| 3 | Analytics for player and platform | optional, only if time allows |
+| 4 | Graphics and animations | **done** (audio is still to come) |
+| 5 | Replay a battle and game history | optional, only if time allows |
+| 6 | Difficulty levels for NPCs | **done** |
+| 7 | Alliances and diplomacy | not planned |
+| 8 | Prevent cheating | **done**, with one honest gap (see below) |
+| 9 | NPC profiles | **done** (one gap: the profile is not shown in the UI) |
+| 10 | Game URL shared allows viewing in real time | **in progress** (the shared link works; live updates are not built) |
 
----
-
-## Bonus 1: Game statistics (built)
-
-**What it is.** A statistics panel for a finished game: attacks won, lost and stopped; dice luck (the dice pairs a player won, against the 15-in-36 pairs a fair die predicts); soldiers lost and conquests for every nation; rounds played; and how many countries the human held at the end of each round, drawn as segmented terminal bars.
-
-**Components.**
-- `src/lib/gameStats.ts`: the pure function `computeGameStats(events)`, plus `luckText`, `luckOf` and `sampleTerritory`. No clock, no random numbers, no network, no React.
-- `src/components/victory/StatsPanel.tsx`: draws the numbers (HUD panel, `SegmentedBar`); it adds up nothing itself.
-- `src/components/victory/VictoryScreen.tsx`: loads the game and its events and places the panel under the final standings.
-- Tests: `tests/gameStats.test.ts` (answers worked out by hand from `tests/helpers/statsLog.ts`), `tests/statsPanel.test.tsx`, `tests/victory.test.tsx`.
-
-**Where it appears.** At `/games/{id}/victory`, under the final standings. A finished campaign's `> VIEW RESULT` button on My games (`/games`) leads there. A game still in progress shows the board link instead.
-
-**Data flow.** The browser fetches the public game (`GET /api/games/{id}`) and its whole event log (`GET /api/games/{id}/events`, paged). `computeGameStats` reads `game_created` (the players and the starting owners), `battle_round` (each dice pair's winner and each side's losses), `conquest` (the new owner), `attack_stopped` (`failed` or `stopped`) and every event's round. It returns plain numbers; the panel draws them. Nothing is stored: no new collection, no new field, no new endpoint, and no secret or uid is read. The same log always gives the same numbers, so the figures can be re-checked by hand.
-
-**Marks justification.**
-- *Sophistication / Effort:* a real analysis of the event log (ownership tracked through every conquest, both sides of every dice pair counted, an expected-value comparison for luck) rather than a counter.
-- *Architecture:* the logic is a pure, separately tested function in `lib`; the component only draws; the data layer is untouched; no Firebase in the browser.
-- *Testing:* a hand-made game with every figure worked out on paper, plus edge cases (empty log, wrong field types, missing defender id, determinism, input not changed).
-- *Privacy:* computed from the already-public event log, so it reveals nothing new.
-- *UI:* in the project's terminal style (segmented bars instead of a chart library), works at phone width, with a clear empty state.
+Six are claimed (2, 4, 6, 8, 9, 10). Five are finished and demonstrable today (2, 4, 6, 8, 9); 10 counts only once live updates exist.
 
 ---
 
-## Bonus 2: Replay (planned)
+## 6. Difficulty levels for NPCs (done)
 
-*Planned for Phase 9 (task 9.1); not built yet. This section is filled in when it is.*
+**Components.** `src/domain/npcSettings.ts` (`NPC_DIFFICULTIES`: easy, normal, hard, each a named set of numbers for how well an NPC judges fights and how often it blunders); `ScoringNpcStrategy` (reads the numbers); `src/services/moveSchemas.ts` (`createGameSchema` accepts `difficulty`); `src/components/newgame/NewGameScreen.tsx` (the easy / normal / hard choice, one plain line each).
+**Where it appears.** New campaign screen `/new-game`, `[ 03 ] DIFFICULTY`; the difficulty is shown on each row of My games (`/games`).
+**Data flow.** The browser sends `{countryCode, difficulty}` to `POST /api/games`; the server saves the choice in the game (`npc.difficulty`), rebuilds each NPC's brain from it on every NPC turn, and the browser never sends NPC numbers.
+**Marks justification.** The rules never change between levels, only the NPC's judgement, so it is a clean extension of the NPC strategy. Evidence: `tests/npcSettings.test.ts`, `tests/ScoringNpcStrategy.test.ts`, `tests/npcGameSetup.test.ts`, `tests/newGame.test.tsx`, `tests/myGames.test.tsx`, and the slow strength simulations in `tests/strength/` (`npm run test:strength`) that check harder levels play better.
 
-- **Idea:** play a game's stored event log back from the start, with speed control, pause and a battle-by-battle jump list. The board already plays events back for the NPC turns, so replay reuses that playback.
-- **Components, where it appears, data flow, marks justification:** to be written when built.
+## 9. NPC profiles (done; one gap)
 
-## Bonus 3: Retro audio system (planned)
+**Components.** `src/domain/npcSettings.ts` (`NPC_PROFILES`: aggressive, balanced, defensive; `assignProfiles`), `ScoringNpcStrategy` (one shared scoring function, with the profile's weights and thresholds), `src/services/GameService.ts` (`createGame` gives each NPC a random profile and saves it).
+**Where it appears.** In every NPC decision's written reason in the event feed on the board (`/games/{id}`). The profile itself is saved in the game (`npc`, public in `GET /api/games/{id}`).
+**Data flow.** `createGame` draws a profile for each of the nine NPCs on the server, saves them with the game, and `NpcTurnService` rebuilds each NPC's brain from them every turn. The browser has no say.
+**Marks justification.** Different personalities from one shared strategy (the brief's "one strategy" is kept; only numbers differ). Evidence: `tests/npcSettings.test.ts`, `tests/npcGameSetup.test.ts`, `tests/ScoringNpcStrategy.test.ts`.
+**Gap.** No screen shows which profile an NPC has; a player only sees the effect in the reasons and behaviour. A small profile tag on the Players panel would close it.
 
-*Planned for task 8.12; not built yet. This section is filled in when it is.*
+## 2. Analytics per player: game statistics (done)
 
-- **Idea:** short Web Audio effects (no sound files) for dice rolls, conquests, turn changes, victory and defeat, behind the existing SOUND ON/OFF choice; nothing plays until the visitor switches sound on; the master volume stays low.
-- **Components, where it appears, data flow, marks justification:** to be written when built.
+**Components.** `src/lib/gameStats.ts` (the pure function `computeGameStats`, `luckText`, `sampleTerritory`); `src/components/victory/StatsPanel.tsx` (draws it); `src/components/victory/VictoryScreen.tsx` (loads the game and its events).
+**Where it appears.** `/games/{id}/victory`, panel `[ 03 ] STATISTICS`; reached from the `> VIEW RESULT` button on My games. Per nation: attacks won / lost, conquests, soldiers lost, dice wins against the 15-in-36 chance; plus rounds played and the human's territory round by round as segmented bars.
+**Data flow.** The browser fetches `GET /api/games/{id}` and the paged `GET /api/games/{id}/events`; `computeGameStats` reads `game_created`, `battle_round`, `conquest`, `attack_stopped` and each event's round, and returns plain numbers. Nothing is stored, no new endpoint, nothing secret is read.
+**Marks justification.** A real analysis of the event log (ownership followed through every conquest, both sides of every dice pair, an expected-value comparison), with the logic a pure, tested function and the component only drawing. Evidence: `tests/gameStats.test.ts` (answers worked out by hand from `tests/helpers/statsLog.ts`), `tests/statsPanel.test.tsx`, `tests/victory.test.tsx`.
 
-## Spare: campaign analytics page (only if time allows)
+## 4. Graphics and animations (done; audio planned)
 
-Task 9.2: a page across all of a player's games (games played, win rate, countries conquered). Not started.
+**Components and where each appears.**
+- Landing page `/`: the Dither wave background (`BackgroundDither.tsx`, `Dither.tsx`), the metal campaign card (`CampaignCard.tsx`, `ReflectiveCard.tsx`), the boot screen (`BootScreen.tsx`), the radar in "How it works" (`RadarScope.tsx`, `Radar.tsx`, SVG fallback `RadarFallback.tsx`).
+- Every page: scanlines, the blinking cursor, neon hover and press effects, HUD panels with cut corners (`src/app/globals.css`, `src/components/hud/`).
+- Board `/games/{id}`: dice tiles shown in pair order and events played back one by one at 1X / 2X / 4X or skipped (`BattlePanel.tsx`, `EventFeed.tsx`, `useBoard.ts`).
+- Victory screen: the radar for a win, a still radar frame for a loss (`VictoryScreen.tsx`); segmented bars for the statistics.
+- Planned with task 8.12: the retro audio system (Web Audio effects for dice, conquest, turns and the ending, behind the SOUND ON/OFF switch). Not claimed until built.
+**Data flow.** Presentation only. The board's animations play back events the server already saved; they decide nothing.
+**Marks justification.** One strong visual direction, applied everywhere; effects are limited to a few high-impact moments; at most one animated canvas at a time, paused off screen and when the tab is hidden, with a still SVG where WebGL is missing (iPhone) and under reduced motion. Evidence: `tests/designRules.test.ts`, `tests/signatureDetails.test.tsx`, `tests/radarFallback.test.tsx`, `tests/victory.test.tsx`, `tests/colourRule.test.ts`.
+
+## 8. Preventing cheating (done; one gap)
+
+**What the server does, and the test or file that shows it.**
+1. **The server is the referee.** Every rule is applied on the server (`src/domain/`, `src/services/GameService.ts`); the browser sends only intentions such as "attack Brazil from South Africa" (`src/services/moveSchemas.ts`: strict zod schemas, unknown fields refused, so a result cannot even be sent). Tests: `tests/gameApi.test.ts`, `tests/gameFlow.test.ts`, `tests/boardActions.test.tsx` ("the board computes nothing", "no dice, no randomness, no rules engine and no domain import in the board's action code").
+2. **Dice are rolled on the server at the moment of the roll**, and only the result is stored. No seed or pre-rolled dice is in any public document. Test: `tests/gameFlow.test.ts` ("no random state appears in the stored game or events").
+3. **Only the owner can play, and only on their turn.** `withUser` proves who is calling (401), `assertCanPlay` checks owner and turn (403 / 409), and the service repeats the check. Tests: `tests/assertCanPlay.test.ts`, `tests/authGuard.test.ts`, the "guards" tests in `tests/gameFlow.test.ts` and `tests/gameFullFlow.test.ts`. Spectators and other accounts get no controls (`tests/board.test.tsx`).
+4. **Revision check.** Every move carries the game's revision; a stale or repeated request is refused with 409 and applies nothing, and the save itself is all-or-nothing against the revision it loaded. Tests: `tests/gameApi.test.ts` ("a stale revision is 409... a retried request cannot act twice"), `tests/gameFlow.test.ts` ("the same roll sent twice rolls once").
+5. **A closed browser mid-attack is safe.** The attack in progress (and a conquest waiting to be settled) is part of the saved game, so reopening the page resumes the same attack, and a different attack cannot be started to escape a bad roll. Test: `tests/gameFlow.test.ts` ("the attack survives a closed browser and a restarted server: reopening resumes it and cannot be escaped"), `tests/Game.test.ts` (save and restore with an attack in progress or a conquest pending).
+6. **Browsers never write game data.** `firestore.rules` denies every write to `games` and `events`; only the server (Admin SDK) writes. `src/` has no delete path, and no secret or uid is in a public document (`tests/architecture.test.ts`, `tests/firestoreRules.test.ts`).
+**Where it appears.** Behind every action on the board; visible as the fixed "state was out of date, reloaded" and "action refused" lines.
+**Marks justification.** Anti-cheat is built into the architecture rather than added on, and each claim has a test.
+**Gap (honest).** There is no timeout. An attack left open (or a whole game left unfinished) stays exactly as it is until the owner returns; it never ends the turn by itself. It also counts toward the limit of 10 games in progress, and the app has no way to abandon a game. This cannot be exploited to change an outcome, but it can leave a stuck game. Not fixed yet.
+
+## 10. Game URL shared allows viewing in real time (in progress)
+
+**Exists today.** The link `/games/{id}` is public: anyone can open it read-only (`GET /api/games/{id}`, `GET /api/games/{id}/events`), a non-owner sees SPECTATING with no controls, and the board plays back the full history it loads. Tests: `tests/board.test.tsx` (spectator cases).
+**Not built yet.** Live updates: a spectator's page loads once and does not refresh while the owner plays. Plan: see TASKS.md, task 8.10.
+**Components, data flow and marks justification:** written when the live updates are built.
+
+---
+
+## Optional, only if time allows
+
+- **5. Replay a battle and game history** (task 9.1): play the stored event log from the start with speed control, pause and a battle-by-battle jump list. The board's existing playback would be reused.
+- **3. Analytics for player and platform** (task 9.2): a page across all of a player's games (games played, win rate, countries conquered), plus platform totals.
+
+## Not planned
+
+- **1. LLM NPC decisions.** The NPCs are rule-based with a written reason for every decision (the brief's rule); Gemini only writes commentary.
+- **7. Alliances and diplomacy.**

@@ -8,12 +8,11 @@ You pick a country, nine others are chosen at random, and you play against NPC o
 
 ## Bonus features (plan)
 
-Details, components and marks justification are in [`BONUS_FEATURES.md`](BONUS_FEATURES.md).
+The brief asks for 3+ features from its list of ideas; the numbers below are the brief's. Evidence for each (files, routes, tests, where it appears) is in [`BONUS_FEATURES.md`](BONUS_FEATURES.md).
 
-1. **Game statistics** (built): attacks won and lost, dice luck, soldiers lost and conquests per nation, rounds played and territory over time, worked out only from the saved events and shown on the result screen.
-2. **Replay** (planned, Phase 9): play a finished or running game back from its event log, with speed control, pause and a battle-by-battle jump list.
-3. **Retro audio system** (planned, task 8.12): short synthesised sound effects for dice, conquest, turns and the ending, off until the visitor switches sound on.
-4. Spare, only if time allows: a campaign analytics page across all of a player's games.
+- **Claimed:** 6 NPC difficulty levels, 9 NPC profiles, 2 per-player analytics (game statistics), 4 graphics and animations, 8 preventing cheating (server as referee), 10 real-time shared URL (in progress).
+- **Optional, only if time allows:** 5 replay of a battle and game history, 3 analytics for player and platform.
+- **Not planned:** 1 LLM NPC decisions, 7 alliances and diplomacy.
 
 ## The NPC brain
 
