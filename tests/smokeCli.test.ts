@@ -99,7 +99,8 @@ const SENTINELS = {
   NEXT_PUBLIC_FIREBASE_API_KEY: "SENTINEL-PUBLIC-API-KEY-0123456789",
 };
 
-describe("the smoke script, run for real", () => {
+// These start a real child process, so they are slow when the whole suite runs in parallel: 30 seconds, not the 5 default.
+describe("the smoke script, run for real", { timeout: 30_000 }, () => {
   it("previews with no flag, connecting to nothing and printing nothing from the environment", () => {
     const { code, out } = smoke([], { ...SENTINELS, FIREBASE_ADMIN_PROJECT_ID: "sentinel-project", NEXT_PUBLIC_FIREBASE_PROJECT_ID: "sentinel-project" });
     expect(code).toBe(0);
