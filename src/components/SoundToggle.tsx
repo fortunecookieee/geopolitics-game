@@ -17,8 +17,6 @@ export function SoundToggle({ className }: { className?: string }) {
       <button
         type="button"
         aria-pressed={on}
-        data-sound-toggle
-        data-short={on ? "ON" : "OFF"}
         onClick={() => {
           writeSoundPref(on ? "off" : "on");
           if (!on) playBlip();

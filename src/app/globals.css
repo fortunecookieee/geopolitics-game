@@ -99,7 +99,7 @@
   --line-strong: #696b69; /* panel borders (3:1 or better on all four surfaces) */
   --control-border: #7c7f7d; /* inputs and buttons: 3:1 on every surface */
   --on-fill: #050505; /* text on any solid accent fill */
-  /* Button fills as tokens (so an alternative theme can restyle them; src/app/soft-club.css). Here they are exactly the
+  /* Button fills as tokens (so a theme could restyle them). Here they are exactly the
      colours the buttons always had: the main button is phosphor, the one call to action is orange. */
   --fill-primary: var(--phosphor);
   --edge-primary: var(--phosphor);

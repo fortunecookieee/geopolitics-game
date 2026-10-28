@@ -32,8 +32,7 @@ function sourceFiles(dir: string): string[] {
     return statSync(path).isDirectory() ? sourceFiles(path) : /\.(tsx?|css)$/.test(name) ? [path] : [];
   });
 }
-// soft-club.css is the experimental alternative theme (DESIGN.md 9.16); tests/softClub.test.ts checks it. These rules are about the dark theme.
-const files = sourceFiles("src").filter((f) => !f.endsWith("soft-club.css")).map((f) => ({ f, text: readFileSync(f, "utf8") }));
+const files = sourceFiles("src").map((f) => ({ f, text: readFileSync(f, "utf8") }));
 const using = (needle: RegExp) => files.filter(({ text }) => needle.test(text)).map(({ f }) => f);
 
 describe("colour block (DESIGN.md 9.9)", () => {

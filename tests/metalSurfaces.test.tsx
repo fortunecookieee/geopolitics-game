@@ -88,8 +88,8 @@ describe("the campaign card: worst-case brightness from the shader's constants",
   const card = readFileSync("src/components/landing/CampaignCard.tsx", "utf8");
 
   it("is dark graphite metal with the shine and glare turned down: tint #8a8a8a, grayscale 1 (the default), shine 0.3, glare 0.2", () => {
-    expect(card).toContain('theme={soft ? "light" : "dark"}'); // soft-club (the landing page's default) uses the light theme
-    expect(card).toContain('tint={soft ? SOFT_CLUB_TINT : "#8a8a8a"}');
+    expect(card).toContain('theme="dark"');
+    expect(card).toContain('tint="#8a8a8a"');
     expect(card).toContain("shine={0.3}");
     expect(card).toContain("glare={reduced ? 0 : 0.2}");
     expect(card).not.toMatch(/grayscale=\{0/); // grayscale stays at the component's default of 1
@@ -100,15 +100,6 @@ describe("the campaign card: worst-case brightness from the shader's constants",
     expect(Math.round(s)).toBeLessThanOrEqual(82);
     expect(ratio(TEXT.text, L)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(TEXT.text, L)).toBeLessThan(6); // pin the number: the report says 5.4:1
-  });
-
-  it("soft-club: the light branch's darkest surface keeps the deep navy text above 6:1 (muted and green are not used on the card)", () => {
-    // light = tint * (0.83 * (1 - 0.45 * metal * (1 - scene)) + highlight * 0.35); the darkest case has no highlight and the lowest scene,
-    // room() >= 0.12 * (1 - 0.6) = 0.048 (shader constants, ReflectiveCard.tsx), metal = 1; the grain term moves scene by under 0.02.
-    const tint = rgb("#dbe9f6").map((v) => (v / 255) ** 2.2); // the shader's pow(channel, 2.2)
-    const darkest = tint.map((t) => t * 0.83 * (1 - 0.45 * (1 - 0.03)));
-    const L = lum(darkest.map((v) => v ** (1 / 2.2) * 255)); // and pow(color, 1 / 2.2) on the way out
-    expect(ratio(lum(rgb("#10243c")), L)).toBeGreaterThanOrEqual(6);
   });
 
   it("the old settings (tint white, shine 1, glare 0.5) would reach near white, which is why a plate used to be needed", () => {

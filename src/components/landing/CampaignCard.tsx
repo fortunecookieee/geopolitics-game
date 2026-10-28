@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import ReflectiveCard from "@/components/ReflectiveCard";
-import { useSoftClub } from "@/components/useSoftClub";
 import { useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
 
 /**
@@ -20,13 +19,9 @@ import { useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
  * moves it: a tilt and glare that follow the mouse, and a short tilt while a finger presses on a touch screen. Under
  * reduced motion it is one still frame.
  */
-/** The soft-club card (DESIGN.md 9.16): ReflectiveCard's light theme with a pale ice-blue tint. Its darkest possible surface is computed in tests (the dark blue text keeps 6:1). */
-export const SOFT_CLUB_TINT = "#dbe9f6";
-
 export function CampaignCard({ children }: { children: ReactNode }) {
   const reduced = usePrefersReducedMotion();
   const narrow = useNarrowScreen();
-  const soft = useSoftClub();
   const ref = useRef<HTMLDivElement>(null);
 
   // The shine runs only while the card is on screen.
@@ -45,9 +40,9 @@ export function CampaignCard({ children }: { children: ReactNode }) {
   return (
     <div ref={ref} data-testid="campaign-card" data-motion={reduced ? "still" : "animated"} className="campaign-card w-full">
       <ReflectiveCard
-        theme={soft ? "light" : "dark"}
+        theme="dark"
         webcam={false}
-        tint={soft ? SOFT_CLUB_TINT : "#8a8a8a"}
+        tint="#8a8a8a"
         metalness={1}
         roughness={0.3}
         blurStrength={6}
