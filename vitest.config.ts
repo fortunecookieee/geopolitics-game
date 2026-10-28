@@ -9,6 +9,8 @@ export default defineConfig({
   resolve,
   test: {
     environment: "node",
+    // Every test file runs in its own worker, and a full run keeps all the cores busy, so the slowest tests (a spawned script, a worst-case NPC turn, a big screen) can pass 5 s under load while passing in well under 1 s alone.
+    testTimeout: 20000,
     include: ["tests/**/*.test.{ts,tsx}"],
     exclude: ["tests/emulator/**", "tests/strength/**", "node_modules/**"],
     reporters,

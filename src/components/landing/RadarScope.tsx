@@ -2,7 +2,7 @@
 
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import Radar from "@/components/Radar";
-import { hasWebGL2, useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
+import { hasWebGL2, useBootPending, useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
 import { CANVAS_PRIORITY, useCanvasTurn } from "@/components/useCanvasTurn";
 import { RadarFallback } from "./RadarFallback";
 
@@ -35,6 +35,7 @@ class RadarBoundary extends Component<{ onError: () => void; children: ReactNode
 
 export function RadarScope({ className }: { className?: string }) {
   const reduced = usePrefersReducedMotion();
+  const booting = useBootPending(); // the radar does not start until the boot screen has ended
   const narrow = useNarrowScreen();
   const ref = useRef<HTMLDivElement>(null);
   const myTurn = useCanvasTurn(ref, !reduced, CANVAS_PRIORITY.radar);
@@ -59,7 +60,7 @@ export function RadarScope({ className }: { className?: string }) {
     return () => observer.disconnect();
   }, []);
 
-  const live = webgl === "yes" && !failed && !reduced;
+  const live = webgl === "yes" && !failed && !reduced && !booting;
 
   return (
     <div

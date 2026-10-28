@@ -6,6 +6,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { PageVisibility } from "@/components/hud/PageVisibility";
 import { SiteHeader } from "@/components/header/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
+import { BOOT_SCRIPT } from "@/lib/bootGate";
 
 const vt323 = VT323({
   variable: "--font-vt323",
@@ -34,7 +35,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${vt323.variable} ${plexMono.variable} ${plexSans.variable} h-full antialiased`}
+      // The head script below may add data-boot to this element before React starts; that is the only reason for this flag.
+      suppressHydrationWarning
     >
+      <head>
+        {/* Runs before the first paint (src/lib/bootGate.ts): marks a first visit to the landing page so CSS can show the boot screen's black at once. */}
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+      </head>
       <body className="relative min-h-dvh flex flex-col">
         <PageVisibility />
         <AuthProvider>

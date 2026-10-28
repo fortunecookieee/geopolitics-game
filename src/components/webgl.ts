@@ -21,6 +21,20 @@ export function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribe(REDUCED), () => window.matchMedia?.(REDUCED).matches ?? false, () => false);
 }
 
+/**
+ * True while the boot screen is on (data-boot on <html>, src/lib/bootGate.ts): the heavy canvases wait until it has ended.
+ * The server and the first paint say false (the canvases are not drawn then anyway), so nothing can mismatch.
+ */
+const subscribeBoot = (onChange: () => void): (() => void) => {
+  if (typeof MutationObserver === "undefined") return () => {};
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-boot"] });
+  return () => observer.disconnect();
+};
+export function useBootPending(): boolean {
+  return useSyncExternalStore(subscribeBoot, () => document.documentElement.hasAttribute("data-boot"), () => false);
+}
+
 /** True on phone-width screens, where canvases cap their pixel ratio at 1.5 (DESIGN.md 9.7 phone performance). */
 export function useNarrowScreen(): boolean {
   return useSyncExternalStore(subscribe(NARROW), () => window.matchMedia?.(NARROW).matches ?? false, () => false);

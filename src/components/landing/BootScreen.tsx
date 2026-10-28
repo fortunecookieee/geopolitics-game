@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Cursor } from "@/components/hud/Cursor";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { usePrefersReducedMotion } from "@/components/webgl";
+import { BOOT_SEEN_KEY, setBootGate } from "@/lib/bootGate";
 import { playEntryTone, playTypingBeeps } from "@/lib/sound";
 
 /**
@@ -16,7 +17,7 @@ import { playEntryTone, playTypingBeeps } from "@/lib/sound";
  * Sound follows the header toggle and the browser: beeps while the lines type and a rising entry tone as it ends, each
  * attempted only if allowed at that moment (see src/lib/sound.ts). Nothing is queued: a blocked boot stays silent.
  */
-const SEEN_KEY = "geodominion:boot-seen";
+const SEEN_KEY = BOOT_SEEN_KEY;
 let seenInMemory = false;
 
 function hasSeen(): boolean {
@@ -62,11 +63,18 @@ export function BootScreen() {
   const ref = useRef<HTMLDivElement>(null);
   const ended = useRef(false);
 
+  // Leaving the page (or any unmount) never leaves the page hidden.
+  useEffect(() => () => setBootGate(null), []);
+
   useEffect(() => {
     // After mount only, so the server HTML and the first paint never contain the dialog.
-    if (hasSeen()) return;
+    if (hasSeen()) {
+      setBootGate(null);
+      return;
+    }
     markSeen();
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setBootGate(null);
       playEntryTone(); // no boot screen at all; the entry tone still follows the toggle
       return;
     }
@@ -80,6 +88,7 @@ export function BootScreen() {
     if (ended.current) return;
     ended.current = true;
     playEntryTone();
+    setBootGate(reduced ? null : "leaving"); // the page shows through the fading screen; the canvases wait until it is gone
     setPhase(reduced ? "closed" : "leaving");
   }, [reduced]);
 
@@ -92,7 +101,10 @@ export function BootScreen() {
 
   useEffect(() => {
     if (phase !== "leaving") return undefined;
-    const id = window.setTimeout(() => setPhase("closed"), FADE_MS);
+    const id = window.setTimeout(() => {
+      setBootGate(null);
+      setPhase("closed");
+    }, FADE_MS);
     return () => window.clearTimeout(id);
   }, [phase]);
 

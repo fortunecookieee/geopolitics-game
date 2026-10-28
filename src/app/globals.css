@@ -509,6 +509,33 @@ html[data-page-hidden] *::after {
     animation: boot-seg 70ms steps(1, end) calc(var(--bar-d, 1s) + var(--i) * 70ms) backwards;
   }
 }
+/* The boot gate (DESIGN.md 9.11, src/lib/bootGate.ts). A head script sets data-boot="pending" on <html> before the first paint on a
+   first landing-page visit; this covers the page in black and hides it until the boot screen takes over, so nothing flashes.
+   Safety net: if the script's partner (React) never mounts, both rules lift themselves after 5 seconds with a CSS animation, so
+   the page is never stuck hidden. Without the attribute nothing here applies; the HTML itself always holds the full page. */
+@keyframes boot-gate-lift {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes boot-gate-show {
+  to {
+    visibility: visible;
+  }
+}
+html[data-boot="pending"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: var(--bg);
+  animation: boot-gate-lift 0s linear 5s forwards;
+}
+html[data-boot="pending"] body > :not(.boot-overlay) {
+  visibility: hidden;
+  animation: boot-gate-show 0s linear 5s forwards;
+}
 @utility boot-overlay {
   &[data-leaving] {
     opacity: 0;
@@ -672,6 +699,14 @@ html[data-page-hidden] *::after {
   .cut-host {
     animation: none !important;
     transition: none;
+  }
+  /* Reduced motion has no boot screen, so the boot gate never hides anything (the head script does not even set it). */
+  html[data-boot="pending"]::before {
+    display: none;
+  }
+  html[data-boot="pending"] body > :not(.boot-overlay) {
+    visibility: visible;
+    animation: none !important;
   }
   .boot-line,
   .boot-bar [role="progressbar"] > span {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Dither from "@/components/Dither";
 import { CANVAS_PRIORITY, useCanvasTurn } from "@/components/useCanvasTurn";
-import { hasWebGL2, useFinePointer, useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
+import { hasWebGL2, useBootPending, useFinePointer, useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
 
 /**
  * The page background (DESIGN.md 9.8): one React Bits Dither canvas, fixed and viewport-sized, behind all content. It
@@ -34,6 +34,7 @@ export const YIELD_FPS = 15;
 
 export function BackgroundDither() {
   const reduced = usePrefersReducedMotion();
+  const booting = useBootPending(); // the canvas does not start until the boot screen has ended
   const narrow = useNarrowScreen();
   const fine = useFinePointer();
   const ref = useRef<HTMLDivElement>(null);
@@ -47,7 +48,7 @@ export function BackgroundDither() {
     setWebgl(hasWebGL2() ? "yes" : "no");
   }, []);
 
-  const live = webgl === "yes" && !failed;
+  const live = webgl === "yes" && !failed && !booting;
 
   return (
     <div
