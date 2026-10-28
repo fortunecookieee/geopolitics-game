@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useAuth } from "@/components/auth/AuthProvider";
 import { usePrefersReducedMotion } from "@/components/webgl";
 import { useLiveGame } from "./useLiveGame";
+import { playEventSound } from "@/lib/sfx";
 import type { LiveResult } from "@/lib/live";
 import {
   COMMENTARY_DELAYS_MS,
@@ -66,6 +67,8 @@ export function useBoard(gameId: string) {
   const queue = useRef<BoardEvent[]>([]);
   const pending = useRef<GameView | null>(null); // the server's latest state while a playback is running
   const lastSeq = useRef(0);
+  const humanId = useRef<string | null>(null); // the owner's in-game id (null for a spectator), for the game sounds
+  const speedRef = useRef<Speed>(1);
   const knownRevision = useRef(-1); // the newest revision the board has taken in (for live viewing)
   const advancing = useRef(false);
   const sending = useRef(false);
@@ -131,6 +134,13 @@ export function useBoard(gameId: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authKey, gameId, getService]);
 
+  // The game sounds need the owner's id and the playback speed without re-creating the playback timers.
+  const ownerPlayer = owner === true ? (game?.humanPlayerId ?? null) : null;
+  useEffect(() => {
+    humanId.current = ownerPlayer;
+    speedRef.current = speed;
+  }, [ownerPlayer, speed]);
+
   // ---------------------------------------------------------------- playback (display only)
 
   const finish = useCallback(() => {
@@ -147,6 +157,7 @@ export function useBoard(gameId: string) {
     const rest = queue.current;
     queue.current = [];
     if (rest.length > 0) setEvents((prev) => [...prev, ...rest]);
+    for (const e of rest) if (e.type === "game_over") playEventSound(e, { humanId: humanId.current, speed: 4 }); // SKIP is silent, except the ending
     setQueued(0);
     finish();
   }, [finish]);
@@ -157,6 +168,7 @@ export function useBoard(gameId: string) {
       timers.current = timers.current.filter((x) => x !== t);
       const next = queue.current.shift();
       if (next) {
+        playEventSound(next, { humanId: humanId.current, speed: speedRef.current });
         setEvents((prev) => [...prev, next]);
         setDisplay((d) => (d ? applyEvent(d, next) : d));
       }
@@ -240,9 +252,12 @@ export function useBoard(gameId: string) {
       while (!reduced && lead < outcome.events.length && outcome.events[lead].actorId === outcome.game.humanPlayerId) lead += 1;
       const shownNow = outcome.events.slice(0, lead);
       if (shownNow.length > 0) {
+        for (const e of shownNow) playEventSound(e, { humanId: humanId.current, speed: humanId.current === null ? speedRef.current : 1 });
         setEvents((prev) => [...prev, ...shownNow]);
         setDisplay((d) => (d ? shownNow.reduce(applyEvent, d) : d));
       }
+      // Reduced motion skips the playback, but not the sound: your own events still sound, the rivals' ticks do not.
+      if (reduced) for (const e of outcome.events) if (e.type !== "game_over") playEventSound(e, { humanId: humanId.current, speed: 4 });
       queue.current = [...queue.current, ...outcome.events.slice(lead)];
       for (const e of outcome.events) if (wantsCommentary(e) && !e.commentary) waiting.current.add(e.seq);
       setQueued(queue.current.length);

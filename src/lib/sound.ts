@@ -50,6 +50,7 @@ export function subscribeSoundPref(onChange: () => void): () => void {
 // --- the synth ---
 type ParamLike = { value: number; setValueAtTime(v: number, t: number): unknown; linearRampToValueAtTime(v: number, t: number): unknown; exponentialRampToValueAtTime(v: number, t: number): unknown };
 type NodeLike = { connect(to: unknown): unknown };
+type BufferSourceLike = NodeLike & { buffer: unknown; start(t: number): void; stop(t: number): void };
 type GainLike = NodeLike & { gain: ParamLike };
 type OscLike = NodeLike & { type: string; frequency: ParamLike; start(t: number): void; stop(t: number): void };
 export interface AudioContextLike {
@@ -59,6 +60,10 @@ export interface AudioContextLike {
   resume?(): Promise<void> | void;
   createGain(): GainLike;
   createOscillator(): OscLike;
+  /** Optional: used only for noise bursts. Without them a noise tone falls back to a short square tick. */
+  sampleRate?: number;
+  createBuffer?(channels: number, length: number, sampleRate: number): { getChannelData(channel: number): Float32Array };
+  createBufferSource?(): BufferSourceLike;
 }
 type Factory = () => AudioContextLike;
 
@@ -95,11 +100,41 @@ export function setAudioFactoryForTests(f: Factory | null): void {
   master = null;
 }
 
-type Tone = { freq: number; to?: number; at: number; dur: number; type?: "square" | "sine" | "triangle"; /** Loudness from 0 to 1 before the master gain (default 1). */ vol?: number };
+export type Tone = {
+  freq: number;
+  to?: number;
+  at: number;
+  dur: number;
+  type?: "square" | "sine" | "triangle";
+  /** Loudness from 0 to 1 before the master gain (default 1). */
+  vol?: number;
+  /** A burst of noise instead of a pitched tone (a rattle). `freq` is what the fallback tick plays where noise is not available. */
+  noise?: boolean;
+};
+
+/** The same "random" numbers every time (a tiny linear congruential generator): a noise burst is a fixed shape, not a random event. */
+function noiseData(length: number): Float32Array {
+  const data = new Float32Array(length);
+  let x = 12345;
+  for (let i = 0; i < length; i++) {
+    x = (x * 1664525 + 1013904223) >>> 0;
+    data[i] = (x / 0xffffffff) * 2 - 1;
+  }
+  return data;
+}
 
 /** What a scheduled run of tones lets its caller do: cut whatever has not finished yet. */
 export interface Scheduled {
   stop(): void;
+}
+
+/**
+ * Plays the tones if the toggle is ON and the browser allows audio now (nothing is created otherwise). True if they were handed to
+ * the audio engine. This is how the game sounds in sfx.ts reach the speakers; it never throws or logs.
+ */
+export function playTones(tones: Tone[]): boolean {
+  if (!canAttemptSound()) return false;
+  return play(tones);
 }
 
 /** Plays the tones; true if they were handed to the audio engine. */
@@ -118,15 +153,26 @@ function schedule(tones: Tone[]): Scheduled | null {
     const ctx = context;
     if (ctx.state === "suspended") void Promise.resolve(ctx.resume?.()).catch(() => {});
     const base = ctx.currentTime;
-    const started: OscLike[] = [];
+    const started: Array<{ stop(t: number): void }> = [];
     for (const tone of tones) {
-      const osc = ctx.createOscillator();
       const env = ctx.createGain();
-      osc.type = tone.type ?? "square";
       const start = base + tone.at;
       const end = start + tone.dur;
-      osc.frequency.setValueAtTime(tone.freq, start);
-      if (tone.to) osc.frequency.exponentialRampToValueAtTime(tone.to, end);
+      let osc: { connect(to: unknown): unknown; start(t: number): void; stop(t: number): void };
+      if (tone.noise && ctx.createBuffer && ctx.createBufferSource) {
+        const length = Math.max(1, Math.floor((ctx.sampleRate ?? 22050) * tone.dur));
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate ?? 22050);
+        buffer.getChannelData(0).set(noiseData(length));
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        osc = source;
+      } else {
+        const oscillator = ctx.createOscillator();
+        oscillator.type = tone.type ?? "square";
+        oscillator.frequency.setValueAtTime(tone.freq, start);
+        if (tone.to) oscillator.frequency.exponentialRampToValueAtTime(tone.to, end);
+        osc = oscillator;
+      }
       env.gain.setValueAtTime(0.0001, start);
       env.gain.linearRampToValueAtTime(Math.min(1, Math.max(0, tone.vol ?? 1)), start + Math.min(0.01, tone.dur / 4));
       env.gain.linearRampToValueAtTime(0.0001, end);
