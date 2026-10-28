@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ThemeMarker, type SearchParams } from "@/components/ThemeMarker";
 import { CenteredMain } from "@/components/layout/CenteredMain";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { CampaignPlaceholder } from "@/components/newgame/CampaignPlaceholder";
@@ -13,8 +14,10 @@ async function Board({ params }: { params: Promise<{ id: string }> }) {
   return <CampaignPlaceholder gameId={id} />;
 }
 
-export default function GamePage({ params }: { params: Promise<{ id: string }> }) {
+export default function GamePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   return (
+    <>
+    <ThemeMarker routeDefault="dark" searchParams={searchParams} />
     <Suspense
       fallback={
         <CenteredMain width="max-w-xl">
@@ -26,5 +29,6 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
     >
       <Board params={params} />
     </Suspense>
+    </>
   );
 }

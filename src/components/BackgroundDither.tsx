@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Dither from "@/components/Dither";
-import { useSoftClub } from "@/components/ThemeFromUrl";
+import { useSoftClub } from "@/components/useSoftClub";
 import { CANVAS_PRIORITY, useCanvasTurn } from "@/components/useCanvasTurn";
 import { hasWebGL2, useFinePointer, useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
 

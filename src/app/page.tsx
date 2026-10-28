@@ -1,23 +1,12 @@
-import { BackgroundDither } from "@/components/BackgroundDither";
-import { BootScreen } from "@/components/landing/BootScreen";
-import { HowItWorks } from "@/components/landing/HowItWorks";
-import { LandingHero } from "@/components/landing/LandingHero";
-import { PageFade } from "@/components/landing/PageFade";
-import { StartBlock } from "@/components/landing/StartBlock";
+import { LandingPage } from "@/components/landing/LandingPage";
+import { ThemeMarker, type SearchParams } from "@/components/ThemeMarker";
 
-export default function Home() {
+// The landing page shows the soft-club theme by default (DESIGN.md 9.16); ?theme=dark shows the dark one. Every other route is dark.
+export default function Home({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      {/* The page background: one fixed Dither canvas behind everything, darkened down the page by PageFade (DESIGN.md 9.8). */}
-      <BackgroundDither />
-      <main className="flex flex-1 flex-col">
-        <PageFade />
-        <LandingHero />
-        <StartBlock />
-        <HowItWorks />
-      </main>
-      {/* Outside <main>: while it is open the page behind it is made inert, and the dialog must not be. */}
-      <BootScreen />
+      <ThemeMarker routeDefault="soft-club" searchParams={searchParams} />
+      <LandingPage />
     </>
   );
 }

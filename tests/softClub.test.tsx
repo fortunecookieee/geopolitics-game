@@ -1,22 +1,50 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
-import { ThemeFromUrl } from "@/components/ThemeFromUrl";
+import { describe, expect, it, vi } from "vitest";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { DITHER_BACKGROUND, DITHER_WAVE, SOFT_CLUB_DITHER_BACKGROUND, SOFT_CLUB_DITHER_WAVE } from "@/components/BackgroundDither";
+import { LandingPage } from "@/components/landing/LandingPage";
+import { ThemeMarkerView } from "@/components/ThemeMarker";
+import { useSoftClub } from "@/components/useSoftClub";
+import { resolveTheme } from "@/lib/theme";
 import { contrast } from "./helpers/contrast";
+import { fakeAuthService } from "./helpers/fakeAuth";
 
-// The experimental soft-club theme (DESIGN.md 9.16): reversible, URL-switched, and the dark theme must not change.
+// The soft-club theme (DESIGN.md 9.16): the landing page's default, a preview elsewhere; the dark theme must not change.
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(""),
+}));
+vi.mock("next/link", async () => {
+  const React = await import("react");
+  return { default: (props: { href: string; children: React.ReactNode }) => React.createElement("a", props) };
+});
+// The three canvases draw only after mount (and need a real GPU), so they are stood in for here.
+vi.mock("@/components/ReflectiveCard", async () => {
+  const React = await import("react");
+  return { default: (props: { children: React.ReactNode }) => React.createElement("div", { "data-testid": "reflective-card" }, props.children) };
+});
+vi.mock("@/components/Dither", async () => {
+  const React = await import("react");
+  return { default: () => React.createElement("canvas") };
+});
+vi.mock("@/components/Radar", async () => {
+  const React = await import("react");
+  return { default: () => React.createElement("canvas") };
+});
 
 const globals = readFileSync("src/app/globals.css", "utf8");
 const soft = readFileSync("src/app/soft-club.css", "utf8");
 const block = (css: string, open: RegExp) => open.exec(css)![1];
 const tokensOf = (body: string) => Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].replace(/\s*\/\*.*$/, "").trim()]));
 const dark = tokensOf(block(globals, /:root\s*\{([\s\S]*?)\n\}/));
-const light = tokensOf(block(soft, /:root\[data-theme="soft-club"\]\s*\{([\s\S]*?)\n\}/));
+const light = tokensOf(block(soft, /:root:has\(\[data-theme-marker="soft-club"\]\) \{([\s\S]*?)\n\}/));
 
-describe("the default (dark) tokens are unchanged", () => {
+describe("the dark tokens are unchanged", () => {
   it("every colour token has exactly the value it had before the experiment", () => {
     const before: Record<string, string> = {
       bg: "#070707", "surface-1": "#0d0e0e", "surface-2": "#151716", "surface-3": "#1d201f", text: "#d6d6d0", muted: "#a8aba9", faint: "#777a78",
@@ -28,7 +56,7 @@ describe("the default (dark) tokens are unchanged", () => {
     for (const [name, value] of Object.entries(before)) expect(dark[name], `--${name}`).toBe(value);
   });
 
-  it("the new button tokens resolve to the colours the buttons always had", () => {
+  it("the button tokens resolve to the colours the buttons always had", () => {
     expect(dark["fill-primary"]).toBe("var(--phosphor)");
     expect(dark["edge-primary"]).toBe("var(--phosphor)");
     expect(dark["on-primary"]).toBe("var(--on-fill)");
@@ -37,48 +65,96 @@ describe("the default (dark) tokens are unchanged", () => {
     expect(dark["on-action"]).toBe("var(--on-fill)");
   });
 
-  it("every rule in soft-club.css is inside :root[data-theme=\"soft-club\"], so without the switch none of it applies", () => {
+  it("every rule in soft-club.css needs the soft-club marker, so without it none of it applies", () => {
     const css = soft.replace(/\/\*[\s\S]*?\*\//g, "");
-    const selectors = [...css.matchAll(/(^|\})\s*([^{}@]+)\{/gm)].map((m) => m[2].trim()).filter((s) => !/^\d+%|^from|^to/.test(s));
-    expect(selectors.length).toBeGreaterThan(8);
-    for (const s of selectors) for (const part of s.split(",")) expect(part.trim(), part).toMatch(/^:root\[data-theme="soft-club"\]/);
+    const selectors = [...css.matchAll(/(^|\})\s*([^{}@]+)\{/gm)].map((m) => m[2].trim()).filter((x) => !/^\d+%|^from|^to/.test(x));
+    expect(selectors.length).toBeGreaterThan(15);
+    for (const sel of selectors) for (const part of sel.split(/,\s*\n/)) expect(part.trim(), part).toMatch(/^:root:has\(\[data-theme-marker="soft-club"\]\)/);
   });
 });
 
-describe("the switch", () => {
-  afterEach(() => {
-    delete document.documentElement.dataset.theme;
-    window.history.replaceState(null, "", "/");
+describe("which theme a route shows is decided on the server", () => {
+  it("resolveTheme: the route's default, unless ?theme=soft-club or ?theme=dark says otherwise", () => {
+    expect(resolveTheme("soft-club", undefined)).toBe("soft-club");
+    expect(resolveTheme("soft-club", "dark")).toBe("dark");
+    expect(resolveTheme("dark", undefined)).toBe("dark");
+    expect(resolveTheme("dark", "soft-club")).toBe("soft-club");
+    expect(resolveTheme("dark", ["soft-club", "dark"])).toBe("soft-club");
+    expect(resolveTheme("soft-club", "banana")).toBe("soft-club");
+    expect(resolveTheme("dark", "banana")).toBe("dark");
   });
 
-  it("?theme=soft-club turns it on for this visit; nothing is saved", () => {
-    window.history.replaceState(null, "", "/?theme=soft-club");
-    render(<ThemeFromUrl />);
-    expect(document.documentElement.dataset.theme).toBe("soft-club");
-    expect(Object.keys(localStorage)).toEqual([]);
-    expect(document.cookie).toBe("");
+  it("the marker is one hidden element for soft-club and nothing for dark", () => {
+    const a = render(<ThemeMarkerView theme="soft-club" />);
+    expect(a.container.querySelector("[data-theme-marker='soft-club'][hidden]")).not.toBeNull();
+    a.unmount();
+    const b = render(<ThemeMarkerView theme="dark" />);
+    expect(b.container.innerHTML).toBe("");
   });
 
-  it("without the parameter nothing changes, and ?theme=dark switches it off", () => {
-    render(<ThemeFromUrl />);
-    expect(document.documentElement.dataset.theme).toBeUndefined();
-    document.documentElement.dataset.theme = "soft-club";
-    window.history.replaceState(null, "", "/?theme=dark");
-    render(<ThemeFromUrl />);
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+  it("only the landing page defaults to soft-club; log in, sign up, new game and the game page default to dark", () => {
+    const route = (f: string) => readFileSync(f, "utf8");
+    expect(route("src/app/page.tsx")).toContain('routeDefault="soft-club"');
+    for (const f of ["src/app/login/page.tsx", "src/app/signup/page.tsx", "src/app/new-game/page.tsx", "src/app/games/[id]/page.tsx"]) {
+      expect(route(f), f).toContain('routeDefault="dark"');
+    }
   });
 
-  it("an unknown theme name does nothing", () => {
-    window.history.replaceState(null, "", "/?theme=banana");
-    render(<ThemeFromUrl />);
-    expect(document.documentElement.dataset.theme).toBeUndefined();
-  });
-
-  it("the layout loads the theme file after globals.css and mounts the switch", () => {
+  it("nothing in the browser edits the page to switch the theme (no data-theme on <html>, no client theme script)", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
-    expect(layout.indexOf('"./soft-club.css"')).toBeGreaterThan(layout.indexOf('"./globals.css"'));
-    expect(layout).toContain("<ThemeFromUrl />");
+    expect(layout).not.toMatch(/ThemeFromUrl|dataset\.theme|data-theme"/);
+    expect(readFileSync("src/components/useSoftClub.ts", "utf8")).not.toMatch(/dataset\.|setAttribute/);
   });
+
+  it("the canvases follow the marker (useSoftClub)", () => {
+    function Probe() {
+      return <span data-testid="p">{String(useSoftClub())}</span>;
+    }
+    const withMarker = render(
+      <>
+        <ThemeMarkerView theme="soft-club" />
+        <Probe />
+      </>,
+    );
+    expect(withMarker.getByTestId("p").textContent).toBe("true");
+    withMarker.unmount();
+    const without = render(<Probe />);
+    expect(without.getByTestId("p").textContent).toBe("false");
+  });
+});
+
+describe("hydration: the landing page in both themes", () => {
+  for (const theme of ["soft-club", "dark"] as const) {
+    it(`server HTML then hydration makes no hydration error (${theme})`, async () => {
+      const { renderToString } = await import("react-dom/server");
+      const { hydrateRoot } = await import("react-dom/client");
+      const fake = fakeAuthService();
+      const tree = (
+        <AuthProvider service={fake.service}>
+          <ThemeMarkerView theme={theme} />
+          <LandingPage />
+        </AuthProvider>
+      );
+      const html = renderToString(tree);
+      expect(html.includes("data-theme-marker")).toBe(theme === "soft-club");
+      const container = document.createElement("div");
+      container.innerHTML = html;
+      document.body.append(container);
+      vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+      vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} unobserve() {} });
+      const errors = vi.spyOn(console, "error");
+      let root!: ReturnType<typeof hydrateRoot>;
+      await act(async () => {
+        root = hydrateRoot(container, tree);
+      });
+      expect(errors).not.toHaveBeenCalled();
+      expect(container.querySelector("h1")).not.toBeNull();
+      act(() => root.unmount());
+      container.remove();
+      errors.mockRestore();
+      vi.unstubAllGlobals();
+    });
+  }
 });
 
 describe("the soft-club tokens", () => {
@@ -120,15 +196,19 @@ describe("the soft-club tokens", () => {
     expect(DITHER_BACKGROUND).toBe(dark.bg);
   });
 
-  it("the campaign card keeps the dark theme's text colours, because the WebGL card stays graphite", () => {
-    const card = block(soft, /\.campaign-card\s*\{([\s\S]*?)\n\}/);
-    const t = tokensOf(card);
-    expect(t.text).toBe(dark.text);
-    expect(t.muted).toBe(dark.muted);
-  });
-
   it("the glass is lighter and whiter, with a chrome edge; it adds no second backdrop-filter", () => {
     expect(soft).toMatch(/--glass-alpha: 70%/);
     expect(soft).not.toMatch(/backdrop-filter/); // the blur comes from the shared glass recipe
+  });
+
+  it("the look: pill buttons, rounded bevelled panels, a geometric display font (Outfit), no glow on titles, a circular sound knob", () => {
+    expect(soft).toMatch(/\[data-slot="button"\]\.cut-sm \{\s*border-radius: 999px/);
+    expect(soft).toMatch(/\.cut-lg \{\s*border-radius: 24px/);
+    expect(soft).toContain("var(--font-outfit)");
+    expect(soft).toMatch(/font-weight: 800;[\s\S]*?letter-spacing: -0\.04em/);
+    expect(soft).toMatch(/\.glow-title[\s\S]*?text-shadow: none/);
+    expect(soft).toMatch(/\[data-sound-toggle\] \{[\s\S]*?border-radius: 50%/);
+    const layout = readFileSync("src/app/layout.tsx", "utf8");
+    expect(layout).toMatch(/Outfit\(\{[\s\S]*?preload: false/); // dark pages never load it
   });
 });
