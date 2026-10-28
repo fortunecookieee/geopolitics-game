@@ -201,13 +201,16 @@ export function resultLine(game: GameView): string | null {
 
 // ---------------------------------------------------------------- talking to the server
 
-export type Failure = "signed_out" | "not_found" | "stale" | "network" | "server";
+export type Failure = "signed_out" | "not_found" | "stale" | "network" | "server" | "refused" | "forbidden" | "not_turn";
 export const FAILURE_COPY: Record<Failure, string> = {
   signed_out: "> ERROR: YOU ARE SIGNED OUT.",
   not_found: "> ERROR: CAMPAIGN NOT FOUND.",
   stale: "> STATE WAS OUT OF DATE. RELOADED.",
   network: "> ERROR: NO CONNECTION.",
   server: "> ERROR: COULD NOT REACH THE CAMPAIGN. TRY AGAIN.",
+  refused: "> ERROR: ACTION REFUSED. STATE RELOADED.",
+  forbidden: "> ERROR: ONLY THE OWNER CAN PLAY THIS CAMPAIGN.",
+  not_turn: "> ERROR: IT IS NOT YOUR TURN. STATE RELOADED.",
 };
 
 type Fetch = typeof fetch;
@@ -234,6 +237,9 @@ async function call<T>(fetchImpl: Fetch, url: string, init: RequestInit | undefi
   if (response.status === 401) return { ok: false, failure: "signed_out" };
   if (response.status === 404) return { ok: false, failure: "not_found" };
   if (response.status === 409 && body.error === "stale_revision") return { ok: false, failure: "stale" };
+  if (response.status === 409) return { ok: false, failure: "not_turn" };
+  if (response.status === 403) return { ok: false, failure: "forbidden" };
+  if (response.status === 422) return { ok: false, failure: "refused" };
   return { ok: false, failure: "server" };
 }
 
@@ -271,6 +277,113 @@ export const fetchOwnGameIds = (token: string, f: Fetch = fetch) =>
 /** Plays any NPC turns that are waiting (owner only). Takes no body. */
 export const postAdvance = (id: string, token: string, f: Fetch = fetch) =>
   call<MoveOutcome>(f, `/api/games/${enc(id)}/advance`, auth(token), (b) => (b.game ? (b as unknown as MoveOutcome) : null));
+
+/** The routes a human move can call (each is `POST /api/games/{id}/<path>`; every body carries the revision the board last saw). */
+export type MovePath = "reinforce" | "transfer" | "attack/start" | "attack/roll" | "attack/stop" | "conquest" | "skip";
+
+/** Sends one intention. The answer is the server's: the board never sends a result. */
+export const postMove = (id: string, path: MovePath, token: string, body: Record<string, unknown>, f: Fetch = fetch) =>
+  call<MoveOutcome>(f, `/api/games/${enc(id)}/${path}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }, (b) =>
+    b.game ? (b as unknown as MoveOutcome) : null,
+  );
+
+// ---------------------------------------------------------------- what the human may do right now (display only; the server still decides)
+
+export type Phase = "watching" | "conquest" | "battle" | "reinforce" | "main";
+
+export interface Command {
+  phase: Phase;
+  /** Why an action is unavailable, as a terse line; absent when it is available. */
+  attackBlocked?: string;
+  transferBlocked?: string;
+  endTurnBlocked?: string;
+}
+
+export const reinforcementsText = (n: number) => `${n} ${n === 1 ? "REINFORCEMENT" : "REINFORCEMENTS"}`;
+
+/**
+ * The actions to OFFER, read from the flags the server sent (whose turn, the allowance still to place, the attack in
+ * progress, one attack per turn). It exists to hide impossible choices and say why; every action is checked again by
+ * the server, which is the only referee.
+ */
+export function commandOf(game: GameView, canAct: boolean): Command {
+  if (!canAct) return { phase: "watching" };
+  const mine = game.countries.filter((c) => c.ownerId === game.humanPlayerId);
+  const hasStrong = mine.some((c) => c.soldiers >= 2);
+  if (game.conquestPending) return { phase: "conquest" };
+  if (game.activeAttack) return { phase: "battle", transferBlocked: "LOCKED DURING AN ATTACK", endTurnBlocked: "STOP THE ATTACK FIRST" };
+  const placeFirst = game.pendingReinforcements > 0 ? `PLACE ${reinforcementsText(game.pendingReinforcements)} FIRST` : undefined;
+  return {
+    phase: placeFirst ? "reinforce" : "main",
+    attackBlocked: placeFirst ?? (game.hasAttackedThisTurn ? "ONE ATTACK PER TURN" : !hasStrong ? "NEEDS A COUNTRY WITH 2 SOLDIERS" : undefined),
+    transferBlocked: mine.length < 2 ? "NEEDS TWO COUNTRIES" : !hasStrong ? "NEEDS A COUNTRY WITH 2 SOLDIERS" : undefined,
+    endTurnBlocked: placeFirst,
+  };
+}
+
+// ---------------------------------------------------------------- the battle panel reads the events (it computes nothing)
+
+export interface Round {
+  /** Soldiers before this roll, as the server reported them (the previous step's numbers). */
+  attackerBefore: number | null;
+  defenderBefore: number | null;
+  attackerAfter: number | null;
+  defenderAfter: number | null;
+  pairings: { attackerDie: number; defenderDie: number; winner: string }[];
+  attackerLosses: number | null;
+  defenderLosses: number | null;
+  outcome: string | null;
+}
+export interface Battle {
+  attackerCode: string;
+  defenderCode: string;
+  startAttacker: number | null;
+  startDefender: number | null;
+  last: Round | null;
+  ended: "failed" | "stopped" | "conquered" | null;
+}
+
+/** The latest attack in the events shown so far (anyone's): its two countries, and its last roll with the numbers before and after. */
+export function battleOf(events: readonly BoardEvent[]): Battle | null {
+  let start = -1;
+  for (let i = events.length - 1; i >= 0; i--) {
+    if (events[i].type === "attack_started") {
+      start = i;
+      break;
+    }
+  }
+  if (start < 0) return null;
+  const p = events[start].payload;
+  const battle: Battle = {
+    attackerCode: String(p.attackerCode),
+    defenderCode: String(p.defenderCode),
+    startAttacker: num(p.attackerSoldiers),
+    startDefender: num(p.defenderSoldiers),
+    last: null,
+    ended: null,
+  };
+  let prevA = battle.startAttacker;
+  let prevD = battle.startDefender;
+  for (const e of events.slice(start + 1)) {
+    const q = e.payload;
+    if (e.type === "battle_round") {
+      battle.last = {
+        attackerBefore: prevA,
+        defenderBefore: prevD,
+        attackerAfter: num(q.attackerSoldiersAfter),
+        defenderAfter: num(q.defenderSoldiersAfter),
+        pairings: Array.isArray(q.pairings) ? (q.pairings as Round["pairings"]) : [],
+        attackerLosses: num(q.attackerLosses),
+        defenderLosses: num(q.defenderLosses),
+        outcome: str(q.outcome),
+      };
+      prevA = battle.last.attackerAfter;
+      prevD = battle.last.defenderAfter;
+    } else if (e.type === "attack_stopped") battle.ended = q.reason === "failed" ? "failed" : "stopped";
+    else if (e.type === "conquest") battle.ended = "conquered";
+  }
+  return battle;
+}
 
 // ---------------------------------------------------------------- bounds for the loops that call the server
 

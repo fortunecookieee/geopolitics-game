@@ -5,8 +5,17 @@ import { HudPanel } from "@/components/hud/HudPanel";
 import { useNarrowScreen } from "@/components/webgl";
 
 /** A board panel. On a phone it is a collapsed section (a details element with a 44px summary); elsewhere a normal metal panel. */
-export function Section({ label, index, children, collapsedOnPhone }: { label: string; index: number; children: ReactNode; collapsedOnPhone?: boolean }) {
+export function Section({ label, index, children, collapsedOnPhone, flatOnPhone }: { label: string; index: number; children: ReactNode; collapsedOnPhone?: boolean; flatOnPhone?: boolean }) {
   const narrow = useNarrowScreen();
+  if (narrow && flatOnPhone) {
+    // the sticky action bar: no cut tag to clip, just a small label above the content
+    return (
+      <section aria-label={label.replace(/^\[ \d+ \] /, "")}>
+        <p className="t-micro mb-2 uppercase tracking-[0.08em] text-orange">{label}</p>
+        {children}
+      </section>
+    );
+  }
   if (narrow && collapsedOnPhone) {
     return (
       <details className="border border-line-strong bg-surface-1">

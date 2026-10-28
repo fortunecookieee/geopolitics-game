@@ -1,28 +1,67 @@
 import { Flag } from "@/components/newgame/Flag";
 import { soldiersText } from "@/lib/newGame";
 import type { Display, GameView } from "@/lib/board";
+import type { Pickable } from "./useCommand";
 import { OwnerBadge } from "./OwnerBadge";
 
-/** The ten countries as cards: flag, name, owner (colour + initial + name), soldiers. Everything shown is the display state. */
-export function Theatre({ game, display }: { game: GameView; display: Display }) {
+/**
+ * The ten countries as cards: flag, name, owner (colour + initial + name), soldiers. Everything shown is the display state.
+ * While the person is choosing, the cards become buttons: Tab to one, Enter (or Space) chooses it; countries that cannot be
+ * chosen for the action are disabled. Countries in the attack being fought carry an ATK or DEF tag.
+ */
+export function Theatre({
+  game,
+  display,
+  selectable,
+  onPick,
+  chosen,
+}: {
+  game: GameView;
+  display: Display;
+  selectable?: (code: string) => Pickable;
+  onPick?: (code: string) => void;
+  chosen?: { from: string | null; to: string | null };
+}) {
   return (
     <ul aria-label="Countries" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
       {game.countries.map((c) => {
         const now = display.countries[c.code] ?? { ownerId: c.ownerId, soldiers: c.soldiers };
         const mine = now.ownerId === game.humanPlayerId;
-        return (
-          <li
-            key={c.code}
-            data-code={c.code}
-            data-owner={now.ownerId}
-            className={`cut-sm flex min-h-24 min-w-0 flex-col gap-2 p-3 [--cut-border:${mine ? "var(--owner-1)" : "var(--line-strong)"}] [--cut-fill:var(--surface-2)]`}
-          >
-            <div className="flex items-center gap-2">
+        const pick = selectable?.(c.code) ?? null;
+        const isFrom = chosen?.from === c.code;
+        const isTo = chosen?.to === c.code;
+        const tag = game.activeAttack?.attackerCode === c.code ? "ATK" : game.activeAttack?.defenderCode === c.code ? "DEF" : null;
+        const edge = isFrom ? "[--cut-border:var(--phosphor)]" : isTo ? "[--cut-border:var(--orange)]" : mine ? "[--cut-border:var(--owner-1)]" : "[--cut-border:var(--line-strong)]";
+        const body = (
+          <>
+            <span className="flex items-center gap-2">
               <Flag code={c.code} name={c.name} />
-              <h3 className="min-w-0 truncate font-mono text-sm uppercase tracking-[0.04em] text-text">{c.name}</h3>
-            </div>
+              <span className="min-w-0 truncate font-mono text-sm uppercase tracking-[0.04em] text-text">{c.name}</span>
+            </span>
             <OwnerBadge players={game.players} ownerId={now.ownerId} />
-            <p className="font-mono text-sm tabular-nums text-text">{soldiersText(now.soldiers)}</p>
+            <span className="flex items-center justify-between gap-2">
+              <span className="font-mono text-sm tabular-nums text-text">{soldiersText(now.soldiers)}</span>
+              {tag || isFrom || isTo ? (
+                <span className="t-micro font-semibold uppercase tracking-[0.08em] text-orange">{tag ?? (isFrom ? "From" : "To")}</span>
+              ) : null}
+            </span>
+          </>
+        );
+        return (
+          <li key={c.code} data-code={c.code} data-owner={now.ownerId} className={`cut-sm min-h-24 min-w-0 ${edge} [--cut-fill:var(--surface-2)]`}>
+            {pick ? (
+              <button
+                type="button"
+                disabled={pick === "invalid"}
+                aria-pressed={isFrom || isTo}
+                onClick={() => onPick?.(c.code)}
+                className="flex min-h-24 w-full flex-col gap-2 p-3 text-left outline-none -outline-offset-2 focus-visible:outline-2 focus-visible:outline-grey disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {body}
+              </button>
+            ) : (
+              <div className="flex min-h-24 flex-col gap-2 p-3">{body}</div>
+            )}
           </li>
         );
       })}

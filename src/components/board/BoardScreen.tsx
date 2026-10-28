@@ -4,17 +4,21 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
-import { FAILURE_COPY, homeCodes, namesOf, ownerSlot, resultLine } from "@/lib/board";
+import { FAILURE_COPY, battleOf, type Display, type GameView, type Names, homeCodes, namesOf, ownerSlot, resultLine } from "@/lib/board";
+import { BattlePanel } from "./BattlePanel";
+import { CommandPanel } from "./CommandPanel";
 import { EventFeed } from "./EventFeed";
 import { PlayersPanel } from "./PlayersPanel";
 import { Section } from "./Section";
 import { Theatre } from "./Theatre";
 import { useBoard } from "./useBoard";
+import { useCommand } from "./useCommand";
 
 /**
- * The game board (task 8.5, DESIGN.md 9.17). Stage 1 is read-only: the real state, the whole event history, and NPC
- * turns played back at 1X/2X/4X (display only). Anyone can look; the owner's NPC turns are advanced here. Desktop: players
- * on the left, the theatre in the middle, the feed on the right. Phone: one column, with the feed and players collapsed.
+ * The game board (task 8.5, DESIGN.md 9.17). Anyone can look: the real state, the whole event history, and NPC turns
+ * played back at 1X/2X/4X (display only). The owner also plays: COMMAND (what the state allows) and BATTLE (rolls); the
+ * server decides everything. Desktop: command and players on the left, theatre and battle in the middle, the feed on the
+ * right. Phone: one column (theatre, battle, a sticky command bar, then the collapsed feed and players).
  */
 export function BoardScreen({ gameId }: { gameId: string }) {
   const b = useBoard(gameId);
@@ -41,7 +45,15 @@ export function BoardScreen({ gameId }: { gameId: string }) {
     );
   }
 
-  const { game, display } = b;
+  return <Board b={b} names={names} homes={homes} />;
+}
+
+function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Names; homes: Record<string, string> }) {
+  const game = b.game as GameView;
+  const display = b.display as Display;
+  const canAct = b.owner === true && game.isHumanTurn && game.status === "in_progress" && b.queued === 0;
+  const c = useCommand(game, display, canAct, b.act, b.busy);
+  const battle = useMemo(() => battleOf(b.events), [b.events]);
   const current = game.players.find((p) => p.id === display.currentPlayerId);
   const finished = game.status !== "in_progress";
   const result = resultLine(game);
@@ -99,19 +111,32 @@ export function BoardScreen({ gameId }: { gameId: string }) {
       ) : null}
 
       <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[17rem_minmax(0,1fr)_22rem]">
-        <div className="min-w-0 max-lg:order-3 lg:order-1">
-          <Section label="[ 01 ] Players" index={0} collapsedOnPhone>
-            <PlayersPanel game={game} display={display} homes={homes} />
-          </Section>
-        </div>
-        <div className="min-w-0 max-lg:order-1 lg:order-2">
+        <div className="min-w-0 max-lg:order-1 lg:col-start-2 lg:row-start-1">
           <Section label="[ 02 ] Theatre" index={1}>
-            <Theatre game={game} display={display} />
+            <Theatre game={game} display={display} selectable={c.selectable} onPick={c.pick} chosen={{ from: c.from, to: c.to }} />
           </Section>
         </div>
-        <div className="min-w-0 max-lg:order-2 lg:order-3">
+        <div className="min-w-0 max-lg:order-2 lg:col-start-2 lg:row-start-2">
+          <Section label="[ 04 ] Battle" index={3}>
+            <BattlePanel battle={battle} game={game} display={display} canRoll={canAct && c.phase === "battle"} busy={b.busy} onRoll={() => void c.roll()} onStop={() => void c.stop()} />
+          </Section>
+        </div>
+        <div
+          data-testid="command-bar"
+          className="min-w-0 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:order-3 max-lg:-mx-4 max-lg:max-h-[45dvh] max-lg:overflow-y-auto max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:col-start-1 lg:row-start-1"
+        >
+          <Section label="[ 00 ] Command" index={4} flatOnPhone>
+            <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} onEndTurn={() => void c.endTurn()} />
+          </Section>
+        </div>
+        <div className="min-w-0 max-lg:order-4 lg:col-start-3 lg:row-span-2 lg:row-start-1">
           <Section label="[ 03 ] Event feed" index={2} collapsedOnPhone>
             <EventFeed events={b.events} names={names} speed={b.speed} onSpeed={b.setSpeed} queued={b.queued} onSkip={b.skip} commentaryGone={b.commentaryGone} />
+          </Section>
+        </div>
+        <div className="min-w-0 max-lg:order-5 lg:col-start-1 lg:row-start-2">
+          <Section label="[ 01 ] Players" index={0} collapsedOnPhone>
+            <PlayersPanel game={game} display={display} homes={homes} />
           </Section>
         </div>
       </div>

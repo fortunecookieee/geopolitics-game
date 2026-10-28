@@ -15,12 +15,14 @@ import {
   fetchGame,
   fetchOwnGameIds,
   postAdvance,
+  postMove,
   wantsCommentary,
   type BoardEvent,
   type Display,
   type Failure,
   type GameView,
   type MoveOutcome,
+  type MovePath,
   type Speed,
 } from "@/lib/board";
 
@@ -55,12 +57,14 @@ export function useBoard(gameId: string) {
   const [queued, setQueued] = useState(0);
   const [blocked, setBlocked] = useState(false); // the advance loop stopped (error or limit); RESUME clears it
   const [commentaryGone, setCommentaryGone] = useState(false);
+  const [busy, setBusy] = useState(false); // a move is in flight: every action button is disabled
 
   const alive = useRef(false);
   const queue = useRef<BoardEvent[]>([]);
   const pending = useRef<GameView | null>(null); // the server's latest state while a playback is running
   const lastSeq = useRef(0);
   const advancing = useRef(false);
+  const sending = useRef(false);
   const calls = useRef(0); // advance calls in the current run of NPC turns; reset when it is the human's turn
   const commenting = useRef(false);
   const waiting = useRef<Set<number>>(new Set()); // seqs that should get commentary and have none yet
@@ -223,7 +227,15 @@ export function useBoard(gameId: string) {
     (outcome: MoveOutcome) => {
       lastSeq.current = Math.max(lastSeq.current, outcome.game.lastSeq);
       pending.current = outcome.game;
-      queue.current = [...queue.current, ...outcome.events];
+      // The human's own events (their roll, their conquest) show at once; the rivals' turns that follow are paced by the playback.
+      let lead = 0;
+      while (!reduced && lead < outcome.events.length && outcome.events[lead].actorId === outcome.game.humanPlayerId) lead += 1;
+      const shownNow = outcome.events.slice(0, lead);
+      if (shownNow.length > 0) {
+        setEvents((prev) => [...prev, ...shownNow]);
+        setDisplay((d) => (d ? shownNow.reduce(applyEvent, d) : d));
+      }
+      queue.current = [...queue.current, ...outcome.events.slice(lead)];
       for (const e of outcome.events) if (wantsCommentary(e) && !e.commentary) waiting.current.add(e.seq);
       setQueued(queue.current.length);
       if (reduced || queue.current.length === 0) skip();
@@ -235,7 +247,8 @@ export function useBoard(gameId: string) {
   const refusal = useCallback(
     async (failure: Failure) => {
       setLine(FAILURE_COPY[failure]);
-      if (failure === "stale") await loadAll(); // silent reload; the action is never retried
+      // The state is read again after a refusal (and a stale revision); the action itself is never retried.
+      if (failure === "stale" || failure === "refused" || failure === "not_turn") await loadAll();
     },
     [loadAll],
   );
@@ -283,11 +296,40 @@ export function useBoard(gameId: string) {
     if (humanTurn) calls.current = 0;
   }, [humanTurn]);
 
+  /** Sends one of the human's intentions with the revision the board last saw. One at a time: a second press while one is in flight does nothing. */
+  const act = useCallback(
+    async (path: MovePath, body: Record<string, unknown> = {}): Promise<boolean> => {
+      if (sending.current || owner !== true || !game) return false;
+      sending.current = true;
+      setBusy(true);
+      setLine(null);
+      try {
+        const token = await getService().getIdToken().catch(() => null);
+        if (!token) {
+          await refusal("signed_out");
+          return false;
+        }
+        const r = await postMove(gameId, path, token, { revision: game.revision, ...body });
+        if (!alive.current) return false;
+        if (!r.ok) {
+          await refusal(r.failure);
+          return false;
+        }
+        take(r.value);
+        return true;
+      } finally {
+        sending.current = false;
+        if (alive.current) setBusy(false);
+      }
+    },
+    [owner, game, gameId, getService, refusal, take],
+  );
+
   const resume = useCallback(() => {
     calls.current = 0;
     setBlocked(false);
     setLine(null);
   }, []);
 
-  return { load, game, display, events, owner, line, speed, setSpeed, queued, skip, blocked, resume, commentaryGone, reload: loadAll };
+  return { load, game, display, events, owner, line, speed, setSpeed, queued, skip, blocked, resume, commentaryGone, reload: loadAll, act, busy };
 }
