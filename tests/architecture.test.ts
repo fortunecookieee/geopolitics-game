@@ -269,6 +269,7 @@ export async function POST() { return Response.json({}); }`;
     const found = routeFiles().map((f) => rel(f).replace(/\\/g, "/")).sort();
     expect(found).toEqual(
       [
+        "app/api/countries/route.ts",
         "app/api/games/[id]/advance/route.ts",
         "app/api/games/[id]/attack/roll/route.ts",
         "app/api/games/[id]/attack/start/route.ts",
@@ -296,7 +297,7 @@ export async function POST() { return Response.json({}); }`;
       .filter((f) => !/\bwithUser\s*\(/.test(withoutComments(read(f))))
       .map((f) => rel(f).replace(/\\/g, "/"))
       .sort();
-    expect(publicOnes).toEqual(["app/api/games/[id]/events/route.ts", "app/api/games/[id]/route.ts"]);
+    expect(publicOnes).toEqual(["app/api/countries/route.ts", "app/api/games/[id]/events/route.ts", "app/api/games/[id]/route.ts"]); // the country list is static public data (8.3)
   });
 
   it("every method that changes things is covered: PUT, PATCH and DELETE too", () => {
@@ -313,7 +314,9 @@ describe("architecture: the Gemini key and model, and the commentary", () => {
     const readsKey = all.filter((f) => /GEMINI_API_KEY|GEMINI_MODEL/.test(code(f)));
     expect(names(readsKey).sort()).toEqual(["lib/env.server.ts", "services/GeminiRestClient.ts"]); // compose.ts only hands process.env to geminiFromEnv
     const callsNetwork = all.filter((f) => /\bfetch\(|new XMLHttpRequest|generativelanguage/.test(code(f)));
-    expect(names(callsNetwork).filter((f) => f !== "lib/auth.client.ts" && f !== "lib/firebase.client.ts")).toEqual(["services/GeminiRestClient.ts"]);
+    // lib/newGame.ts and the placeholder game page only call our own /api routes (8.3), never another site.
+    const ownApiCallers = ["lib/auth.client.ts", "lib/firebase.client.ts", "lib/newGame.ts", "components/newgame/CampaignPlaceholder.tsx"];
+    expect(names(callsNetwork).filter((f) => !ownApiCallers.includes(f))).toEqual(["services/GeminiRestClient.ts"]);
   });
 
   it("no model name is written in the code: the model comes from GEMINI_MODEL", () => {

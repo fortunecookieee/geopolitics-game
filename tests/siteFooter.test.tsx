@@ -180,6 +180,6 @@ describe("the site footer", () => {
     expect(src).toContain("HeaderLink"); // 44px click areas, neon hover, grey focus ring
     expect(src).not.toMatch(/\banimate-|framer|hugeicons|rounded|from ["']motion/);
     const layout = readFileSync("src/app/layout.tsx", "utf8");
-    expect(layout).toMatch(/\{children\}\s*\{\/\*[\s\S]*?\*\/\}\s*<SiteFooter \/>/);
+    expect(layout).toMatch(/\{children\}\s*\{\/\*[\s\S]*?\*\/\}\s*(?:<Suspense fallback=\{null\}>\s*)?<SiteFooter \/>/);
   });
 });

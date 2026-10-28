@@ -52,6 +52,15 @@ export interface GameServiceDeps {
   commentary?: CommentaryHook;
 }
 
+/** One country as the new-game screen shows it. The starting soldiers are the stored soldier value (worked out by `soldierValueFromPopulation`). */
+export interface CountryChoice {
+  code: string;
+  name: string;
+  continent: string;
+  population: number;
+  soldierValue: number;
+}
+
 /** What every move answers with. */
 export interface MoveOutcome {
   game: GameView;
@@ -82,6 +91,14 @@ export class GameService {
   }
 
   // ------------------------------------------------------------------ 5.1 create
+
+  /** The countries a player may pick, for the new-game screen: public static data, A to Z by name. */
+  async listCountries(): Promise<CountryChoice[]> {
+    const all = await this.countries.list();
+    return all
+      .map((c) => ({ code: c.code, name: c.name, continent: c.continent, population: c.population, soldierValue: c.soldierValue }))
+      .sort((a, b) => a.name.localeCompare(b.name, "en"));
+  }
 
   /** Starts a game for a signed-in user: their chosen country plus nine random others. */
   async createGame(user: AuthenticatedUser, input: CreateGameInput): Promise<MoveOutcome> {

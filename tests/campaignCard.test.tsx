@@ -69,10 +69,10 @@ function showCard(area: number) {
 }
 
 describe("the metal campaign card is the Start a campaign block", () => {
-  it("the card is the Start a campaign block itself: no orange panel and no orange button (owner removed it)", () => {
+  it("the card is the Start a campaign block itself: no orange panel and no button for visitors", () => {
     renderBlock(false);
     const block = readFileSync("src/components/landing/StartBlock.tsx", "utf8");
-    expect(block).not.toMatch(/--cut-fill:var\(--orange\)|fill-block|variant="attack"/); // no orange panel, no orange button
+    expect(block).not.toMatch(/--cut-fill:var\(--orange\)|fill-block/); // no orange panel; the only orange is the signed-in link (8.3)
     expect(screen.getByRole("heading", { name: /start a campaign/i }).className).toContain("text-text"); // the warm off-white title
     expect(screen.getByRole("heading", { name: /start a campaign/i })).toBeInTheDocument();
     expect(screen.getByText(/mission 01 · campaign · open/i)).toBeInTheDocument();
@@ -80,11 +80,13 @@ describe("the metal campaign card is the Start a campaign block", () => {
     expect(screen.queryByRole("link", { name: /start a campaign/i })).not.toBeInTheDocument();
   });
 
-  it("for a signed-in user shows a disabled CONTINUE with the note CAMPAIGNS OPEN SOON", () => {
+  it("for a signed-in user shows an orange > START A CAMPAIGN link to /new-game (task 8.3)", () => {
     renderBlock(true);
-    expect(screen.getByRole("button", { name: /continue/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /continue/i }).className).not.toMatch(/orange/);
-    expect(screen.getByText(/campaigns open soon/i)).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /start a campaign/i });
+    expect(link).toHaveAttribute("href", "/new-game");
+    expect(link.className).toMatch(/orange/);
+    expect(screen.queryByText(/campaigns open soon/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /continue/i })).not.toBeInTheDocument();
   });
 
   it("uses the owner's props, square corners, no webcam and no video", () => {

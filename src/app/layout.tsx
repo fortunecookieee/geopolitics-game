@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { IBM_Plex_Mono, IBM_Plex_Sans, VT323 } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
@@ -37,10 +38,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <PageVisibility />
         <AuthProvider>
-          <SiteHeader />
+          {/* Pages whose address has a changing part (such as /games/{id}) only know the path at request time, so the header and footer, which read it, sit in Suspense. */}
+          <Suspense fallback={<div className="h-[var(--header-h)]" />}>
+            <SiteHeader />
+          </Suspense>
           {children}
           {/* A normal block after the page; a screen turns it off via FOOTER_HIDDEN_ON in SiteFooter.tsx. */}
-          <SiteFooter />
+          <Suspense fallback={null}>
+            <SiteFooter />
+          </Suspense>
         </AuthProvider>
       </body>
     </html>

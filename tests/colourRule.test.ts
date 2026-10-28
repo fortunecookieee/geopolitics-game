@@ -131,7 +131,9 @@ describe("no extra accent colours (owner decision 2026-10-27)", () => {
     const landing = [...files.filter(({ f }) => zone(f)), { f: "src/app/page.tsx", text: readFileSync("src/app/page.tsx", "utf8") }];
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     const text = landing.map(({ text }) => strip(text)).join("\n");
-    expect(text).not.toMatch(/variant="attack"/); // no orange button
+    // The only orange button is the signed-in "> START A CAMPAIGN" link to /new-game (owner, task 8.3).
+    expect(text.match(/variant="attack"/g) ?? []).toHaveLength(1);
+    expect(text).toMatch(/<ButtonLink href="\/new-game" variant="attack"/);
     expect(text.replace(/<LabelChip[\s\S]*?<\/LabelChip>/g, "")).not.toMatch(/\[--cut-fill:var\(--orange\)\]|\bbg-orange\b/); // no orange panel or fill
     expect(text).not.toMatch(/glow-orange/); // the titles are the warm off-white (owner, 2026-10-27), with green highlighted words
     expect((text.match(/\btext-orange\b/g) ?? []).length).toBeGreaterThanOrEqual(2); // the label chip and the campaign tag

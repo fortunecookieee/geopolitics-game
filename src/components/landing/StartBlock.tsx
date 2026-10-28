@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { CampaignCard } from "./CampaignCard";
 
 /**
@@ -10,7 +10,7 @@ import { CampaignCard } from "./CampaignCard";
  * metal (dark graphite: a neutral grey tint, shine 0.3, glare 0.2, whose brightest possible surface the tests compute from the
  * shader: 81/255, so the warm off-white keeps 5.4:1). Only off-white text goes on it (muted, green and amber text would
  * fail there); the amber tag is a black chip. It has no button of its own (the orange button was removed); visitors sign
- * up from the header's SIGN UP. Signed in: a grey, disabled CONTINUE on the right until the new-game screen exists.
+ * up from the header's SIGN UP. Signed in: an orange "> START A CAMPAIGN" link to /new-game (task 8.3) on the right; the one orange call to action.
  */
 export function StartBlock() {
   const { state } = useAuth();
@@ -32,10 +32,9 @@ export function StartBlock() {
           </div>
           {state.status === "signedIn" ? (
             <div className="flex w-full flex-col gap-2 md:w-auto md:min-w-64">
-              <Button variant="secondary" size="lg" aria-disabled disabled>
-                Continue
-              </Button>
-              <p className="t-micro font-mono uppercase tracking-[0.08em] text-text">Campaigns open soon</p>
+              <ButtonLink href="/new-game" variant="attack" size="lg">
+                &gt; Start a campaign
+              </ButtonLink>
             </div>
           ) : null}
         </div>
