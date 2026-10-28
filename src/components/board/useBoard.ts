@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { usePrefersReducedMotion } from "@/components/webgl";
+import { useLiveGame } from "./useLiveGame";
+import type { LiveResult } from "@/lib/live";
 import {
   COMMENTARY_DELAYS_MS,
   FAILURE_COPY,
@@ -64,6 +66,7 @@ export function useBoard(gameId: string) {
   const queue = useRef<BoardEvent[]>([]);
   const pending = useRef<GameView | null>(null); // the server's latest state while a playback is running
   const lastSeq = useRef(0);
+  const knownRevision = useRef(-1); // the newest revision the board has taken in (for live viewing)
   const advancing = useRef(false);
   const sending = useRef(false);
   const calls = useRef(0); // advance calls in the current run of NPC turns; reset when it is the human's turn
@@ -96,6 +99,7 @@ export function useBoard(gameId: string) {
     setDisplay(displayOf(g.value));
     setEvents(ev.ok ? ev.value : []);
     lastSeq.current = ev.ok && ev.value.length > 0 ? ev.value[ev.value.length - 1].seq : g.value.lastSeq;
+    knownRevision.current = g.value.revision;
     setLoad("ready");
   }, [gameId]);
 
@@ -229,6 +233,7 @@ export function useBoard(gameId: string) {
   const take = useCallback(
     (outcome: MoveOutcome) => {
       lastSeq.current = Math.max(lastSeq.current, outcome.game.lastSeq);
+      knownRevision.current = outcome.game.revision;
       pending.current = outcome.game;
       // The human's own events (their roll, their conquest) show at once; the rivals' turns that follow are paced by the playback.
       let lead = 0;
@@ -299,6 +304,35 @@ export function useBoard(gameId: string) {
     if (humanTurn) calls.current = 0;
   }, [humanTurn]);
 
+  // ---------------------------------------------------------------- live viewing (spectators only)
+
+  /**
+   * One live check for a spectator: read the public game; if it has moved, read the events after the last one seen (at most 5
+   * pages) and hand them to the same playback the owner's moves use. Nothing is sent to the server but two GETs.
+   */
+  const poll = useCallback(async (): Promise<LiveResult> => {
+    const g = await fetchGame(gameId);
+    if (!alive.current) return "same";
+    if (!g.ok) return "error";
+    if (g.value.revision === knownRevision.current && g.value.lastSeq <= lastSeq.current) return "same";
+    const fresh: BoardEvent[] = [];
+    let after = lastSeq.current;
+    for (let page = 0; page < 5; page++) {
+      const r = await fetchEventsAfter(gameId, after, 500);
+      if (!alive.current) return "same";
+      if (!r.ok) return "error";
+      fresh.push(...r.value.events);
+      if (!r.value.hasMore) break;
+      after = r.value.nextAfterSeq;
+    }
+    take({ game: g.value, events: fresh, revision: g.value.revision, moreNpcTurns: false });
+    if (fresh.length > 0) lastSeq.current = fresh[fresh.length - 1].seq; // never skip an event the game has but we did not get
+    return "changed";
+  }, [gameId, take]);
+
+  const watching = owner === false && load === "ready" && game !== null && game.status === "in_progress";
+  const live = useLiveGame(watching, visible, poll);
+
   /** Sends one of the human's intentions with the revision the board last saw. One at a time: a second press while one is in flight does nothing. */
   const act = useCallback(
     async (path: MovePath, body: Record<string, unknown> = {}): Promise<boolean> => {
@@ -334,5 +368,5 @@ export function useBoard(gameId: string) {
     setLine(null);
   }, []);
 
-  return { load, game, display, events, owner, line, speed, setSpeed, queued, skip, blocked, resume, commentaryGone, commentaryLoading, reload: loadAll, act, busy };
+  return { load, game, display, events, owner, line, speed, setSpeed, queued, skip, blocked, resume, commentaryGone, commentaryLoading, reload: loadAll, act, busy, live };
 }

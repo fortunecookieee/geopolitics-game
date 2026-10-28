@@ -96,6 +96,11 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
             Spectating
           </span>
         ) : null}
+        {spectating && b.live !== "off" ? (
+          <span data-testid="live" role="status" className="cut-sm t-micro inline-block px-2 py-0.5 uppercase tracking-[0.08em] text-orange [--cut-border:var(--orange)] [--cut-fill:var(--bg)]">
+            {b.live === "live" ? "Live" : "Paused"}
+          </span>
+        ) : null}
         <p aria-live="polite" className="font-mono text-sm uppercase tracking-[0.08em] text-text max-md:text-xs">
           {turnText}
         </p>

@@ -10,7 +10,7 @@ You pick a country, nine others are chosen at random, and you play against NPC o
 
 The brief asks for 3+ features from its list of ideas; the numbers below are the brief's. Evidence for each (files, routes, tests, where it appears) is in [`BONUS_FEATURES.md`](BONUS_FEATURES.md).
 
-- **Claimed:** 6 NPC difficulty levels, 9 NPC profiles, 2 per-player analytics (game statistics), 4 graphics and animations, 8 preventing cheating (server as referee), 10 real-time shared URL (in progress).
+- **Claimed:** 6 NPC difficulty levels, 9 NPC profiles, 2 per-player analytics (game statistics), 4 graphics and animations, 8 preventing cheating (server as referee), 10 real-time shared URL (spectators poll the public routes).
 - **Optional, only if time allows:** 5 replay of a battle and game history, 3 analytics for player and platform.
 - **Not planned:** 1 LLM NPC decisions, 7 alliances and diplomacy.
 

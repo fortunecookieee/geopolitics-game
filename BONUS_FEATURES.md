@@ -13,9 +13,9 @@ The brief says "add 3+ features to take this platform further" and lists ten ide
 | 7 | Alliances and diplomacy | not planned |
 | 8 | Prevent cheating | **done**, with one honest gap (see below) |
 | 9 | NPC profiles | **done** (one gap: the profile is not shown in the UI) |
-| 10 | Game URL shared allows viewing in real time | **in progress** (the shared link works; live updates are not built) |
+| 10 | Game URL shared allows viewing in real time | **done** (polling; see the section) |
 
-Six are claimed (2, 4, 6, 8, 9, 10). Five are finished and demonstrable today (2, 4, 6, 8, 9); 10 counts only once live updates exist.
+Six are claimed (2, 4, 6, 8, 9, 10), all built and demonstrable (4 still has the audio to add).
 
 ---
 
@@ -65,11 +65,14 @@ Six are claimed (2, 4, 6, 8, 9, 10). Five are finished and demonstrable today (2
 **Marks justification.** Anti-cheat is built into the architecture rather than added on, and each claim has a test.
 **Gap (honest).** There is no timeout. An attack left open (or a whole game left unfinished) stays exactly as it is until the owner returns; it never ends the turn by itself. It also counts toward the limit of 10 games in progress, and the app has no way to abandon a game. This cannot be exploited to change an outcome, but it can leave a stuck game. Not fixed yet.
 
-## 10. Game URL shared allows viewing in real time (in progress)
+## 10. Game URL shared allows viewing in real time (done)
 
-**Exists today.** The link `/games/{id}` is public: anyone can open it read-only (`GET /api/games/{id}`, `GET /api/games/{id}/events`), a non-owner sees SPECTATING with no controls, and the board plays back the full history it loads. Tests: `tests/board.test.tsx` (spectator cases).
-**Not built yet.** Live updates: a spectator's page loads once and does not refresh while the owner plays. Plan: see TASKS.md, task 8.10.
-**Components, data flow and marks justification:** written when the live updates are built.
+**Components.** `src/lib/live.ts` (the waiting times: `LIVE_MIN_MS` 3 s, `LIVE_MAX_MS` 30 s, `nextDelay`); `src/components/board/useLiveGame.ts` (the timer: one question at a time, nothing while the tab is hidden); `src/components/board/useBoard.ts` (`poll`, which reads the public game and the events after the last one seen and hands them to the same playback the owner's own moves use); `BoardScreen.tsx` (a small LIVE / PAUSED tag in the existing SPECTATING style).
+**Where it appears.** `/games/{id}` for anyone who is not the owner, signed in or not: SPECTATING plus LIVE. The owner's page has no tag and is not polled; it is driven by their own moves.
+**Data flow.** Every 3 s (doubling to 30 s while nothing changes, and again after a failure; back to 3 s after a change) the page calls `GET /api/games/{id}`. Only when the revision or last event number has moved does it call `GET /api/games/{id}/events?after=<last seen>` (up to 5 pages) and queue those events into the board's playback (1X / 2X / 4X, SKIP, commentary re-reads), which ends on the server's exact state. No hidden tab, no finished game, no write, no new route, no new package, no Firestore listener from the browser.
+**Marks justification.** The shared link is the platform's showcase: a second person watches the same game unfold, with the same reasons, dice and commentary, with no sign-in. Polling reuses the two public routes already covered by the security rules and tests, so it adds no new attack surface. Cost: about 3 to 20 small reads a minute per watching tab, less when idle, none when hidden.
+**Evidence.** `tests/liveView.test.tsx` (fake timers: the waiting times; a visitor without sign-in sees LIVE and sends only GETs; new events arrive and play back; back-off 3, 6, 12 s and back to 3 s after a change; PAUSED and back-off on failures; no questions while the tab is hidden or after the game ended or the page closed; the owner is never polled); `tests/board.test.tsx` (spectator cases).
+**How to test it with two windows.** Start a campaign in window A (signed in). Copy the address `/games/{id}`. Open it in window B, a private window where you are not signed in. B shows SPECTATING and LIVE. Play in A (reinforce, attack, end turn); within about 3 seconds B plays the new events in the feed and the countries change, and the rivals' turns replay in B just as they do in A. Leave A alone: B asks less often (every 6, 12, 24, 30 s). Switch B to another tab: its tag reads PAUSED and it asks nothing until you come back.
 
 ---
 
