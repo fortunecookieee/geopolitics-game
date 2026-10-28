@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { GlobeMark } from "@/components/GlobeMark";
 
 /**
  * The header's GEODOMINION name is the way home (DESIGN.md 9.8b): a real link to "/", named "GeoDominion, home", with the
@@ -22,8 +23,9 @@ export function HomeLogo() {
           const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
           window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
         }}
-        className="inline-flex min-h-11 items-center font-display text-2xl uppercase leading-none tracking-wide text-phosphor outline-none decoration-phosphor decoration-2 underline-offset-[6px] [text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_60%,transparent)] hover:underline focus-visible:underline sm:text-3xl"
+        className="inline-flex min-h-11 items-center gap-2 font-display text-2xl uppercase leading-none tracking-wide text-phosphor outline-none decoration-phosphor decoration-2 underline-offset-[6px] [text-shadow:0_0_10px_color-mix(in_srgb,var(--phosphor)_60%,transparent)] hover:underline focus-visible:underline sm:text-3xl"
       >
+        <GlobeMark />
         GeoDominion
       </Link>
     </span>

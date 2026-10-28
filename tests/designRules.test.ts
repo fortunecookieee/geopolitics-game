@@ -17,9 +17,9 @@ describe("design rules (DESIGN.md)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("no hard-coded hex colours in components (tokens only); the canvas colours (backdrop, radar, card tint) are the one exception", () => {
+  it("no hard-coded hex colours in components (tokens only); the canvas colours (backdrop, radar, card tint) and the logo globe greens (GlobeMark) are the exceptions", () => {
     const offenders = files
-      .filter((f) => f.endsWith(".tsx") && !f.endsWith("BackgroundDither.tsx") && !f.endsWith("RadarScope.tsx") && !f.endsWith("CampaignCard.tsx"))
+      .filter((f) => f.endsWith(".tsx") && !f.endsWith("BackgroundDither.tsx") && !f.endsWith("RadarScope.tsx") && !f.endsWith("CampaignCard.tsx") && !f.endsWith("GlobeMark.tsx"))
       .filter((f) => /#[0-9a-fA-F]{6}\b/.test(readFileSync(f, "utf8")));
     expect(offenders).toEqual([]);
   });

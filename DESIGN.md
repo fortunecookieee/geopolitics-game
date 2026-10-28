@@ -360,6 +360,12 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
 - **Rules:** the SOUND toggle is the only control and its saved choice persists; OFF means the audio engine is never created or touched. Nothing plays before the browser reports an interaction, and a blocked or missing engine is silent with no throw and no console message. Master gain at most 0.15 and every note at most 1 of it. No sound loops, none is longer than about a second. **At most 4 sounds in any one second in total**, and rivals' ticks use at most 2 of them. Reduced motion does not change sound (its playback is skipped, so your own events still sound, the rivals' ticks do not).
 - **No visual change.** The click listener is a component that draws nothing.
 
+### 9.24 Logo and icon (2026-10-29)
+- The source logo is `public/logo.png` (charcoal #191919 square, glowing wireframe globe, GEO above and DOMINION below). The hero logo and boot screen do not use it yet.
+- **Favicon** is the globe only (text is unreadable at 16px): `src/app/icon.svg` (dark #191919 rounded tile, outline, two meridians, two latitude lines, flat strokes, no filters), `src/app/icon.png` (32px) and `src/app/apple-icon.png` (180px, square tile). Next.js adds the link tags itself; the old default `favicon.ico` was removed.
+- **Logo greens** (kept inside `GlobeMark.tsx`, not `:root` tokens): outline #43A185, meridians #219791, latitudes #CCDEBD. A test checks each is at least 10 OKLab distance from the owner olive #98B224.
+- **Nav mark**: `GlobeMark` (28px) sits left of the GEODOMINION wordmark inside the same single link ("GeoDominion, home", tap target at least 44px). The server renders the still SVG; after mount a 2D canvas turns the meridians once every 20 seconds, at about 30fps, paused off screen and in a hidden tab, and not started at all under reduced motion. If the canvas fails, the SVG stays.
+
 ### 9.10 Checks that apply to all of the above
 - Reduced motion: scanlines off, cursor static, progress bar fixed, no neon spread, flicker or pulse, canvases a single still frame.
 - Pause when hidden: cursor, neon pulse, progress stepping, Dither, Radar.
