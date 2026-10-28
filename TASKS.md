@@ -113,6 +113,12 @@ Design first, then build. Use shadcn blocks and 21st.dev for structure, React Bi
 - [ ] 8.12 [AGENT] **Game sound effects** (new, 2026-10-27), built on the base from the landing page: `src/lib/sound.ts` (Web Audio, no files, master gain at most 0.15), the saved SOUND ON/OFF choice (`localStorage`, header toggle) and the rule that sound plays only after the visitor chose it. Short effects for dice rolls, a conquest, a turn change and victory/defeat; all silent when off, never throwing when audio is blocked, tested with the fake audio engine in `tests/sound.test.tsx`.
 - Note (footer, 2026-10-27): the footer's RESOURCES column lists RULES, MY GAMES, REPLAY and LEADERBOARD as grey "SOON" text (no links) because those pages do not exist yet. Each becomes a real link (an `href` in `RESOURCES`, `src/components/footer/SiteFooter.tsx`) when its page is built; there is no task for a RULES page yet.
 
+## Landing page polish (later)
+- [ ] 1. Favicon (original SVG).
+- [ ] 2. Phone checks on Safari and Chrome for the radar, background, nav and footer.
+- [ ] 3. Animation and performance review using the local design skills (do this last).
+- [ ] 4. Optional: hero-33 swap, probably dropped.
+
 ## PHASE 9: Bonus feature (one) *(Sophistication, Effort)*
 - [ ] 9.1 [AGENT] **Replay:** a "Replay" button on finished (and in-progress) games that plays the stored event log from the start, with speed control and pause. Include a battle-by-battle jump list. **Footer:** when the REPLAY page exists, give its entry in `RESOURCES` (`src/components/footer/SiteFooter.tsx`) an `href` so the grey "SOON" text becomes a real link.
 - [ ] 9.2 **OPTIONAL, only if time is left after everything else.** [AGENT] Simple stats page: games played, win rate, countries conquered. **Footer:** when the LEADERBOARD page exists, give its entry in `RESOURCES` (`src/components/footer/SiteFooter.tsx`) an `href` so the grey "SOON" text becomes a real link.
