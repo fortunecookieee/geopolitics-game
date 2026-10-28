@@ -92,10 +92,9 @@ describe("which theme a route shows is decided on the server", () => {
     expect(b.container.innerHTML).toBe("");
   });
 
-  it("only the landing page defaults to soft-club; log in, sign up, new game and the game page default to dark", () => {
+  it("every route defaults to dark, the landing page included (owner preference, 2026-10-28); soft-club is a ?theme=soft-club preview", () => {
     const route = (f: string) => readFileSync(f, "utf8");
-    expect(route("src/app/page.tsx")).toContain('routeDefault="soft-club"');
-    for (const f of ["src/app/login/page.tsx", "src/app/signup/page.tsx", "src/app/new-game/page.tsx", "src/app/games/[id]/page.tsx"]) {
+    for (const f of ["src/app/page.tsx", "src/app/login/page.tsx", "src/app/signup/page.tsx", "src/app/new-game/page.tsx", "src/app/games/[id]/page.tsx"]) {
       expect(route(f), f).toContain('routeDefault="dark"');
     }
   });
