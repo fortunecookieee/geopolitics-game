@@ -4,7 +4,7 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
-import { ALL_CONTINENTS, continentsOf, filterCountries, nationsText, populationText, type CountryChoice } from "@/lib/newGame";
+import { ALL_CONTINENTS, continentsOf, filterCountries, nationsText, populationText, soldiersText, type CountryChoice } from "@/lib/newGame";
 import { cn } from "cn";
 import { Flag } from "./Flag";
 
@@ -114,9 +114,8 @@ export function CountryPicker({
                     {outsideFilter ? " · OUTSIDE FILTER" : ""}
                   </span>
                 </span>
-                <span className="shrink-0 font-mono text-sm tabular-nums text-text" aria-label={`${country.soldierValue} starting soldiers`}>
-                  {country.soldierValue}
-                  <span aria-hidden="true" className="t-micro ml-1 text-muted-foreground">SOLDIERS</span>
+                <span className="shrink-0 font-mono text-sm tabular-nums text-text" aria-label={`${soldiersText(country.soldierValue).toLowerCase()} at the start`}>
+                  {soldiersText(country.soldierValue)}
                 </span>
               </div>
             );

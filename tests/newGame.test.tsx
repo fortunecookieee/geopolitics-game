@@ -7,7 +7,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { NewGameScreen } from "@/components/newgame/NewGameScreen";
 import { loadCountryRecords } from "@/data/countryDataFiles";
 import { soldierValueFromPopulation } from "@/domain/soldierValue";
-import type { CountryChoice } from "@/lib/newGame";
+import { soldiersText, type CountryChoice } from "@/lib/newGame";
 import { deferred, fakeAuthService } from "./helpers/fakeAuth";
 
 // Task 8.3: the new-game screen. The server is replaced by a fake fetch; the country list is the project's real data.
@@ -156,7 +156,7 @@ describe("choosing a nation", () => {
       const preview = within(screen.getByTestId("preview"));
       expect(preview.getByText(country.name)).toBeInTheDocument();
       expect(preview.getByText(new Intl.NumberFormat("en-US").format(country.population))).toBeInTheDocument();
-      expect(preview.getByText(String(soldierValueFromPopulation(country.population)))).toBeInTheDocument();
+      expect(preview.getByText(soldiersText(soldierValueFromPopulation(country.population)))).toBeInTheDocument();
       expect(preview.getByText(/nine rivals will be drawn at random/i)).toBeInTheDocument();
     }
     expect(startButton()).toBeEnabled();
@@ -192,6 +192,23 @@ describe("choosing a nation", () => {
     expect(option("South Africa").className).toContain("min-h-11");
     expect(screen.getByRole("group", { name: "Continent" }).className).toContain("flex-wrap");
     expect(screen.getByRole("listbox").className).not.toMatch(/overflow-x-(auto|scroll)/);
+  });
+});
+
+describe("the soldier plural", () => {
+  it("says 1 SOLDIER and 2 SOLDIERS, through one helper, in the list rows and the briefing", async () => {
+    expect(soldiersText(1)).toBe("1 SOLDIER");
+    expect(soldiersText(2)).toBe("2 SOLDIERS");
+    expect(soldiersText(9)).toBe("9 SOLDIERS");
+    const user = userEvent.setup();
+    await ready();
+    const one = COUNTRIES.find((c) => c.soldierValue === 1)!;
+    const two = COUNTRIES.find((c) => c.soldierValue === 2)!;
+    expect(option(one.name)).toHaveTextContent("1 SOLDIER");
+    expect(option(one.name)).not.toHaveTextContent("1 SOLDIERS");
+    expect(option(two.name)).toHaveTextContent("2 SOLDIERS");
+    await user.click(option(one.name));
+    expect(within(screen.getByTestId("preview")).getByText("1 SOLDIER")).toBeInTheDocument();
   });
 });
 

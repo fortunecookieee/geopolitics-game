@@ -55,6 +55,11 @@ export function nationsText(count: number): string {
   return `${count} ${count === 1 ? "NATION" : "NATIONS"}`;
 }
 
+/** "1 SOLDIER", "2 SOLDIERS": the one place the plural is decided. */
+export function soldiersText(count: number): string {
+  return `${count} ${count === 1 ? "SOLDIER" : "SOLDIERS"}`;
+}
+
 export function populationText(population: number): string {
   return new Intl.NumberFormat("en-US").format(population);
 }

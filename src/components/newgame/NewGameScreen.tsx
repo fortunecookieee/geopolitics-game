@@ -15,6 +15,7 @@ import {
   FAILURE_COPY,
   loadCountries,
   populationText,
+  soldiersText,
   startCampaign,
   type CountryChoice,
   type Difficulty,
@@ -133,7 +134,7 @@ export function NewGameScreen() {
                   <dt className="text-muted-foreground">Population</dt>
                   <dd className="text-right tabular-nums text-text">{populationText(chosen.population)}</dd>
                   <dt className="text-muted-foreground">Starting soldiers</dt>
-                  <dd className="text-right tabular-nums text-text">{chosen.soldierValue}</dd>
+                  <dd className="text-right tabular-nums text-text">{soldiersText(chosen.soldierValue)}</dd>
                 </dl>
                 <p className="font-mono text-sm uppercase tracking-[0.06em] text-text">Nine rivals will be drawn at random</p>
               </div>
