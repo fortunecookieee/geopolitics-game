@@ -35,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${vt323.variable} ${plexMono.variable} ${plexSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-dvh flex flex-col">
         <PageVisibility />
         <AuthProvider>
           {/* Pages whose address has a changing part (such as /games/{id}) only know the path at request time, so the header and footer, which read it, sit in Suspense. */}

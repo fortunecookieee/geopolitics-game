@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CenteredMain } from "@/components/layout/CenteredMain";
 import { HudPanel } from "@/components/hud/HudPanel";
 
 /**
@@ -27,8 +28,8 @@ export function CampaignPlaceholder({ gameId }: { gameId: string }) {
   }, [gameId]);
 
   return (
-    <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-10 md:px-6 md:py-14 lg:px-8">
-      <HudPanel label="[ 01 ] Campaign" metal className="max-w-xl [--tag:var(--orange)] tag-glow">
+    <CenteredMain width="max-w-xl">
+      <HudPanel label="[ 01 ] Campaign" metal className="w-full [--tag:var(--orange)] tag-glow">
         <h1 className="t-h2 text-text">&gt; CAMPAIGN CREATED</h1>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-sm uppercase tracking-[0.06em]">
           <dt className="text-muted-foreground">Game ID</dt>
@@ -41,6 +42,6 @@ export function CampaignPlaceholder({ gameId }: { gameId: string }) {
           &gt; Back to home
         </Link>
       </HudPanel>
-    </main>
+    </CenteredMain>
   );
 }

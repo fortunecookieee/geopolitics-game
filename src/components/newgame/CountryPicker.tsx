@@ -84,7 +84,7 @@ export function CountryPicker({
           role="listbox"
           aria-label="Nations"
           aria-disabled={disabled || undefined}
-          className="max-h-[22rem] overflow-y-auto overscroll-contain border border-line-strong bg-surface-1"
+          className="max-h-[60dvh] overflow-y-auto overscroll-contain border border-line-strong bg-surface-1 md:max-h-[clamp(22.5rem,calc(100dvh-26rem),45rem)]"
         >
           {rows.map(({ country, outsideFilter }, index) => {
             const isSelected = country.code === selected;

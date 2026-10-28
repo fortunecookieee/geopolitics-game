@@ -122,7 +122,8 @@ export function NewGameScreen() {
           )}
         </HudPanel>
 
-        <div className="flex min-w-0 flex-col gap-8">
+        {/* Desktop: this column stays at the top while the page scrolls. Phones: `contents` makes its panels part of the page grid, so the start bar below can stick to the bottom of the screen. */}
+        <div className="flex min-w-0 flex-col gap-8 max-lg:contents lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:self-start">
           <HudPanel label="[ 02 ] Briefing" metal index={1} className={tag}>
             {chosen ? (
               <div data-testid="preview" className="flex flex-col gap-3">
@@ -156,7 +157,10 @@ export function NewGameScreen() {
             </div>
           </HudPanel>
 
-          <div className="flex flex-col gap-3">
+          <div
+            data-testid="start-bar"
+            className="flex flex-col gap-3 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:-mx-4 max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
+          >
             <Button variant="attack" size="lg" disabled={!chosen || busy} aria-disabled={!chosen || busy} onClick={start}>
               &gt; Start campaign
             </Button>

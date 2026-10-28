@@ -298,6 +298,12 @@ What makes the app look like *this* game: a 90s cyber war room. Mood comes from 
 - **Start:** disabled until a nation is chosen. Pressing locks the whole form (also against a second press), shows `> CONNECTING...` with the segmented bar, then goes to `/games/{id}`. Errors are fixed terse red copy in an `aria-live="assertive"` region (signed out, no connection, too many campaigns, unknown nation, server fault); raw server text is never shown, and the form unlocks to try again.
 - `/games/[id]` is a **placeholder** (`> CAMPAIGN CREATED`, game id, nation, link home) until task 8.5.
 
+### 9.15 Page layout: the main area grows (2026-10-28)
+- The page body is a column at least one screen tall (`min-h-dvh`), and every `<main>` is `flex-1`, so the footer always sits at the bottom and a tall screen never shows a gap under short content.
+- **Short pages centre their content** (log in, sign up, the placeholder game page): `CenteredMain` centres the form in the main area from 768px up with at least 32px above and below; on phones it top-aligns with normal padding so the on-screen keyboard never hides the submit button. The landing page does not use it.
+- **/new-game:** from 768px the nation list grows with the screen (`clamp(360px, 100dvh - 26rem, 720px)`) and scrolls inside its own box; on phones it is a normal block of at most 60dvh. From 1024px the right column (briefing, difficulty, start) stays at the top while the page scrolls; on phones the start button sits in a bar stuck to the bottom of the screen, with safe-area padding.
+- Nothing may be wider than a 360px phone (no `w-screen`, no fixed wide boxes); grid children use `min-w-0`.
+
 ### 9.10 Checks that apply to all of the above
 - Reduced motion: scanlines off, cursor static, progress bar fixed, no neon spread, flicker or pulse, canvases a single still frame.
 - Pause when hidden: cursor, neon pulse, progress stepping, Dither, Radar.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CenteredMain } from "@/components/layout/CenteredMain";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { CampaignPlaceholder } from "@/components/newgame/CampaignPlaceholder";
 
@@ -16,11 +17,11 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-10 md:px-6 lg:px-8">
+        <CenteredMain width="max-w-xl">
           <div role="status" aria-busy="true">
             <SegmentedBar label="Loading the campaign" />
           </div>
-        </main>
+        </CenteredMain>
       }
     >
       <Board params={params} />
