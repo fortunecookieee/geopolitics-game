@@ -66,6 +66,11 @@ export interface CommentaryServiceDeps {
   /** Where problems are reported. Never given anything secret. */
   warn?: (message: string) => void;
   breakerMs?: number;
+  /**
+   * Asks whether this game's owner may still use one more Gemini call today (and counts it). Left out: no per-user cap.
+   * An answer of false, or a throw, means a template line is written instead.
+   */
+  dailyCap?: (ownerUid: string) => Promise<boolean>;
 }
 
 export class CommentaryService {
@@ -78,6 +83,7 @@ export class CommentaryService {
   private readonly now: () => number;
   private readonly warn: (message: string) => void;
   private readonly breakerMs: number;
+  private readonly dailyCap: ((ownerUid: string) => Promise<boolean>) | undefined;
   /** Until this time (ms) the circuit breaker is open: no Gemini calls, template lines only. In memory, per server instance. */
   private breakerOpenUntil = 0;
 
@@ -91,16 +97,17 @@ export class CommentaryService {
     this.jobBudgetMs = deps.jobBudgetMs ?? COMMENTARY_JOB_BUDGET_MS;
     this.warn = deps.warn ?? ((m) => console.warn(m));
     this.breakerMs = deps.breakerMs ?? QUOTA_BREAKER_MS;
+    this.dailyCap = deps.dailyCap;
   }
 
   /** Writes and attaches every line, in order. Never throws. */
-  async run(gameId: string, jobs: readonly CommentaryJob[]): Promise<void> {
+  async run(gameId: string, jobs: readonly CommentaryJob[], ownerUid?: string): Promise<void> {
     const deadline = this.now() + this.jobBudgetMs;
     for (const job of jobs) {
       try {
         let text: string | null = null;
         let source: CommentarySource = "template";
-        if (job.mode === "ai" && this.gemini && this.now() < deadline && this.now() >= this.breakerOpenUntil && this.limiter.tryTake()) {
+        if (job.mode === "ai" && this.gemini && this.now() < deadline && this.now() >= this.breakerOpenUntil && this.limiter.tryTake() && (await this.withinDailyCap(ownerUid))) {
           text = await this.askGemini(this.gemini, job.facts);
           if (text) source = "ai";
         }
@@ -109,6 +116,16 @@ export class CommentaryService {
       } catch (error) {
         this.warn(`Commentary for event ${job.seq} could not be saved: ${error instanceof Error ? error.name : "error"}`);
       }
+    }
+  }
+
+  /** Whether the owner still has Gemini calls left today. Never throws: a failing check means no AI line (a template instead). */
+  private async withinDailyCap(ownerUid: string | undefined): Promise<boolean> {
+    if (!this.dailyCap || ownerUid === undefined) return true;
+    try {
+      return await this.dailyCap(ownerUid);
+    } catch {
+      return false;
     }
   }
 

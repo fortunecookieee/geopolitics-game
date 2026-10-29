@@ -33,3 +33,5 @@ export const RATE_MOVE: RateRule = { name: "move", limit: 120, windowMs: 60_000 
 export const RATE_READ_USER: RateRule = { name: "read-user", limit: 300, windowMs: 60_000 };
 /** The public reads (a game, its events, the country list): per IP address. Looser, because a classroom can share one address and a spectator polls every few seconds. */
 export const RATE_READ_IP: RateRule = { name: "read-ip", limit: 600, windowMs: 60_000 };
+/** AI commentary (Gemini) calls per signed-in user per 24 hours, all their games together. Two full games' worth (the per-game cap is 40). Over it, template lines are written instead. */
+export const RATE_AI_DAILY: RateRule = { name: "ai-daily", limit: 80, windowMs: 24 * 60 * 60_000 };

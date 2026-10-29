@@ -28,7 +28,7 @@ export class PlanningCommentaryHook implements CommentaryHook {
 
   constructor(
     /** Runs the jobs in the background (in production: after the response has been sent). Must not throw. */
-    private readonly start: (gameId: string, jobs: CommentaryJob[]) => void,
+    private readonly start: (gameId: string, jobs: CommentaryJob[], ownerUid: string) => void,
     private readonly aiEnabled: boolean,
   ) {}
 
@@ -52,7 +52,7 @@ export class PlanningCommentaryHook implements CommentaryHook {
           const event = saved[line.eventIndex];
           return event ? [{ seq: event.seq, facts: line.facts, mode: line.mode }] : [];
         });
-        if (jobs.length > 0) this.start(record.id, jobs);
+        if (jobs.length > 0) this.start(record.id, jobs, record.ownerUid);
       },
     };
   }

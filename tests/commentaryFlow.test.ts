@@ -15,8 +15,8 @@ import type { GameRecord } from "@/domain/ports";
 const owner: { uid: string; displayName: string } = { uid: PEOPLE.owner.uid, displayName: PEOPLE.owner.name };
 
 function collecting(aiEnabled = true) {
-  const started: { gameId: string; jobs: CommentaryJob[] }[] = [];
-  const hook = new PlanningCommentaryHook((gameId, jobs) => started.push({ gameId, jobs }), aiEnabled);
+  const started: { gameId: string; jobs: CommentaryJob[]; ownerUid: string }[] = [];
+  const hook = new PlanningCommentaryHook((gameId, jobs, ownerUid) => started.push({ gameId, jobs, ownerUid }), aiEnabled);
   return { hook, started, jobs: () => started.flatMap((s) => s.jobs) };
 }
 
@@ -41,6 +41,7 @@ describe("the commentary hooked into moves", () => {
     const roll = rolled.events.find((e) => e.type === "battle_round")!;
     expect(c.jobs()).toHaveLength(1);
     expect(c.jobs()[0]).toMatchObject({ seq: roll.seq, mode: "ai", facts: { kind: "round", attackerName: "Country 3", defenderName: "Country 1", humanIs: "attacker" } });
+    expect(c.started[0].ownerUid).toBe(record.ownerUid); // the daily cap is counted against the game's owner
     expect((await api.games.find(record.id))!.aiCommentaryCalls).toBe(1);
   });
 
