@@ -56,6 +56,8 @@ export interface ApiOptions {
   /** Use the real NPC brain (built from each game's saved profile). Without it, the scripted do-nothing NPC plays, so older tests stay predictable. */
   realNpc?: boolean;
   now?: () => number;
+  /** The clock the game list and the 10-game limit use to tell which games are abandoned (milliseconds). */
+  gameNow?: () => number;
   budgetMs?: number;
   /** Plans the AI commentary (tests give one that collects the jobs). Left out: no commentary. */
   commentary?: CommentaryHook;
@@ -68,12 +70,12 @@ const openStore: RateLimitRepository = { hit: async () => ({ allowed: true, retr
 
 export function buildApi(options: ApiOptions = {}): Api {
   const store = options.store ?? new InMemoryStore();
-  const games = new InMemoryGameRepository(store);
+  const games = new InMemoryGameRepository(store, options.gameNow ? { clock: () => new Date(options.gameNow!()) } : {});
   const events = new InMemoryEventRepository(store);
   const countries = new InMemoryCountryRepository(loadCountryRecords());
   const mechanics = new TurnMechanics(new BattleEngine(options.dice ?? new DiceRoller(new SeededRandomSource(99))));
   const npc = new NpcTurnService({ games, events, mechanics, strategy: options.strategy ?? (options.realNpc ? undefined : new PassiveNpcStrategy()), now: options.now, budgetMs: options.budgetMs, commentary: options.commentary });
-  const game = new GameService({ games, events, countries, random: new SeededRandomSource(options.seed ?? 1), mechanics, npc, commentary: options.commentary });
+  const game = new GameService({ games, events, countries, random: new SeededRandomSource(options.seed ?? 1), mechanics, npc, commentary: options.commentary, now: options.gameNow });
   return { store, games, events, services: { game }, guard: new AuthGuard(verifier), limiter: new RateLimiter(openStore, options.now) };
 }
 

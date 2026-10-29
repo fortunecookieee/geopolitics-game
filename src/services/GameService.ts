@@ -14,7 +14,7 @@ import type {
 import type { AuthenticatedUser } from "./AuthGuard";
 import { assertCanPlay, assertOwner, AccessError } from "./assertCanPlay";
 import { BadRequestError, GameLimitError, StaleRevisionError } from "./errors";
-import { buildGameSummary, buildGameView, toPublicEvent } from "./gameView";
+import { buildGameSummary, buildGameView, isAbandoned, toPublicEvent } from "./gameView";
 import type { GameSummary, GameView, PublicEvent } from "./gameView";
 import { MAX_IN_PROGRESS_GAMES } from "./limits";
 import type {
@@ -50,6 +50,8 @@ export interface GameServiceDeps {
   npc?: NpcTurnService;
   /** Plans the AI commentary for each saved move. Left out: no commentary (older tests). */
   commentary?: CommentaryHook;
+  /** The clock (milliseconds). Tests pass a fake one; it decides which games count as abandoned. */
+  now?: () => number;
 }
 
 /** One country as the new-game screen shows it. The starting soldiers are the stored soldier value (worked out by `soldierValueFromPopulation`). */
@@ -79,6 +81,7 @@ export class GameService {
   protected readonly mechanics: TurnMechanics;
   private readonly npc: NpcTurnService;
   private readonly commentary: CommentaryHook;
+  private readonly now: () => number;
 
   constructor(deps: GameServiceDeps) {
     this.games = deps.games;
@@ -87,6 +90,7 @@ export class GameService {
     this.random = deps.random ?? new MathRandomSource();
     this.mechanics = deps.mechanics ?? new TurnMechanics();
     this.commentary = deps.commentary ?? NO_COMMENTARY;
+    this.now = deps.now ?? Date.now;
     this.npc = deps.npc ?? new NpcTurnService({ games: deps.games, events: deps.events, mechanics: this.mechanics, commentary: this.commentary });
   }
 
@@ -102,7 +106,10 @@ export class GameService {
 
   /** Starts a game for a signed-in user: their chosen country plus nine random others. */
   async createGame(user: AuthenticatedUser, input: CreateGameInput): Promise<MoveOutcome> {
-    const running = await this.games.listForOwner(user.uid, { status: "in_progress", limit: MAX_IN_PROGRESS_GAMES });
+    // Abandoned games (no move for 30 days) do not count. All of the person's in-progress games are looked at, not just
+    // the newest ten, so old abandoned ones cannot hide newer active ones.
+    const now = this.now();
+    const running = (await this.games.listForOwner(user.uid, { status: "in_progress" })).filter((g) => !isAbandoned(g, now));
     if (running.length >= MAX_IN_PROGRESS_GAMES) throw new GameLimitError(MAX_IN_PROGRESS_GAMES);
 
     const all = await this.countries.list();
@@ -150,7 +157,8 @@ export class GameService {
       ? items.filter((g) => g.humanCountryName.toLowerCase().includes(needle) || g.countryNames.some((n) => n.includes(needle)))
       : items;
     const ordered = query.sort === "oldest" ? [...matching].reverse() : matching; // the store gives newest first
-    return ordered.map(buildGameSummary);
+    const now = this.now();
+    return ordered.map((g) => buildGameSummary(g, now));
   }
 
   /** Anyone may read a game by its link. */

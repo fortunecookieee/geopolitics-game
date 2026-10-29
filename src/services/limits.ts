@@ -1,3 +1,11 @@
+/**
+ * A game still "in progress" with no move for this long is ABANDONED: it stops counting towards the limit below, and the
+ * game list marks it. This is worked out from the game's last-updated time whenever it is needed (listing, starting a
+ * game); there is no scheduler and nothing is written. Making a move in it makes it active again.
+ */
+export const ABANDONED_AFTER_DAYS = 30;
+export const ABANDONED_AFTER_MS = ABANDONED_AFTER_DAYS * 24 * 60 * 60_000;
+
 /** The most games one user may have in progress at once. A new game is refused (with a clear message) at this number. */
 export const MAX_IN_PROGRESS_GAMES = 10;
 

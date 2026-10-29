@@ -14,6 +14,8 @@ export interface MyGame {
   isYourTurn: boolean;
   /** The owner resigned this campaign (it is finished and counted as lost). */
   resigned: boolean;
+  /** Still in progress, but no move for 30 days: it no longer counts towards the limit (the server works this out). */
+  abandoned: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -30,12 +32,12 @@ export const FILTERS: readonly { value: StatusFilter; label: string }[] = [
 export const STATUS_LABEL: Record<MyGame["status"], string> = { in_progress: "IN PROGRESS", won: "WON", lost: "LOST" };
 
 /** The status word shown for a campaign: RESIGNED instead of LOST when the owner gave it up. */
-export const statusLabel = (g: Pick<MyGame, "status" | "resigned">) => (g.resigned ? "RESIGNED" : STATUS_LABEL[g.status]);
+export const statusLabel = (g: Pick<MyGame, "status" | "resigned"> & { abandoned?: boolean }) => (g.resigned ? "RESIGNED" : g.abandoned ? "ABANDONED" : STATUS_LABEL[g.status]);
 
 export const isFinished = (g: Pick<MyGame, "status">) => g.status !== "in_progress";
 
-/** The unfinished games; the number is shown against the limit. */
-export const unfinishedCount = (games: readonly MyGame[]) => games.filter((g) => !isFinished(g)).length;
+/** The unfinished games that count towards the limit (abandoned ones do not); the number is shown against it. */
+export const unfinishedCount = (games: readonly MyGame[]) => games.filter((g) => !isFinished(g) && !g.abandoned).length;
 
 export function applyFilter(games: readonly MyGame[], filter: StatusFilter): MyGame[] {
   if (filter === "in_progress") return games.filter((g) => !isFinished(g));
@@ -89,6 +91,7 @@ const readGame = (g: unknown): MyGame | null => {
     status,
     round: typeof r.round === "number" ? r.round : 1,
     isYourTurn: r.isYourTurn === true,
+    abandoned: r.abandoned === true,
     resigned: typeof r.result === "object" && r.result !== null && (r.result as { resigned?: unknown }).resigned === true,
     createdAt: typeof r.createdAt === "string" ? r.createdAt : "",
     updatedAt: typeof r.updatedAt === "string" ? r.updatedAt : "",

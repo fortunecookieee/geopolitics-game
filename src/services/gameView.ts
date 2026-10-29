@@ -2,6 +2,7 @@ import { Game } from "@/domain/Game";
 import type { CountryView, PlayerView } from "@/domain/Game";
 import type { AttackPair } from "@/domain/Game";
 import type { NpcSetup } from "@/domain/npcSettings";
+import { ABANDONED_AFTER_MS } from "./limits";
 import type { CommentarySource, GameListItem, GameRecord, GameResult, StoredEvent } from "@/domain/ports";
 
 // What the API sends to browsers. All of it is public (anyone with the link may see a game), and none of it contains
@@ -71,11 +72,18 @@ export interface GameSummary {
   round: number;
   isYourTurn: boolean;
   result: GameResult | null;
+  /** In progress, but nothing has happened for ABANDONED_AFTER_DAYS (worked out when listed; nothing is stored). */
+  abandoned: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
-export function buildGameSummary(item: GameListItem): GameSummary {
+/** True for a game still in progress whose last move was more than ABANDONED_AFTER_DAYS ago. */
+export function isAbandoned(item: Pick<GameListItem, "status" | "updatedAt">, now: number): boolean {
+  return item.status === "in_progress" && now - item.updatedAt.getTime() > ABANDONED_AFTER_MS;
+}
+
+export function buildGameSummary(item: GameListItem, now: number = Date.now()): GameSummary {
   return {
     id: item.id,
     humanCountryCode: item.humanCountryCode,
@@ -85,6 +93,7 @@ export function buildGameSummary(item: GameListItem): GameSummary {
     round: item.round,
     isYourTurn: item.status === "in_progress" && item.currentPlayerId === item.humanPlayerId,
     result: item.result,
+    abandoned: isAbandoned(item, now),
     createdAt: item.createdAt.toISOString(),
     updatedAt: item.updatedAt.toISOString(),
   };
