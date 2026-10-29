@@ -3,4 +3,5 @@ export const COLLECTIONS = {
   countries: "countries",
   games: "games",
   events: "events",
+  rateLimits: "rateLimits",
 } as const;

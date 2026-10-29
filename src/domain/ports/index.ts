@@ -8,3 +8,4 @@ export * from "./eventRules";
 export * from "./gameFacts";
 export * from "./listQuery";
 export * from "./records";
+export * from "./rateLimit";

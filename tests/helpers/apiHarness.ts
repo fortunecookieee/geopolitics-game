@@ -1,4 +1,6 @@
 import { InMemoryCountryRepository, InMemoryEventRepository, InMemoryGameRepository, InMemoryStore } from "@/data/memory";
+import { RateLimiter } from "@/services/RateLimiter";
+import type { RateLimitRepository } from "@/domain/ports";
 import { loadCountryRecords } from "@/data/countryDataFiles";
 import { Game } from "@/domain/Game";
 import { SeededRandomSource } from "@/domain/random";
@@ -34,6 +36,7 @@ export interface Api {
   events: InMemoryEventRepository;
   services: { game: GameService };
   guard: AuthGuard;
+  limiter: RateLimiter;
 }
 
 const verifier: TokenVerifier = {
@@ -60,6 +63,9 @@ export interface ApiOptions {
   store?: InMemoryStore;
 }
 
+/** By default the harness never limits (whole-game tests make hundreds of moves in a second); tests/rateLimit.test.ts swaps in a real counter. */
+const openStore: RateLimitRepository = { hit: async () => ({ allowed: true, retryAfterMs: 0 }) };
+
 export function buildApi(options: ApiOptions = {}): Api {
   const store = options.store ?? new InMemoryStore();
   const games = new InMemoryGameRepository(store);
@@ -68,7 +74,7 @@ export function buildApi(options: ApiOptions = {}): Api {
   const mechanics = new TurnMechanics(new BattleEngine(options.dice ?? new DiceRoller(new SeededRandomSource(99))));
   const npc = new NpcTurnService({ games, events, mechanics, strategy: options.strategy ?? (options.realNpc ? undefined : new PassiveNpcStrategy()), now: options.now, budgetMs: options.budgetMs, commentary: options.commentary });
   const game = new GameService({ games, events, countries, random: new SeededRandomSource(options.seed ?? 1), mechanics, npc, commentary: options.commentary });
-  return { store, games, events, services: { game }, guard: new AuthGuard(verifier) };
+  return { store, games, events, services: { game }, guard: new AuthGuard(verifier), limiter: new RateLimiter(openStore, options.now) };
 }
 
 /** The API the mocked compose module hands to the routes. Replace it (`setApi`) at the start of each test. */
@@ -79,6 +85,7 @@ export function setApi(next: Api): void {
 export const composeMock = {
   getGuard: () => api.guard,
   getServices: () => api.services,
+  getLimiter: () => api.limiter,
 };
 
 // ----------------------------------------------------------------- calling routes the way a browser would

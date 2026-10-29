@@ -13,3 +13,23 @@ export const MAX_IN_PROGRESS_GAMES = 10;
 export const NPC_TIME_BUDGET_MS = 20_000;
 /** The `maxDuration` (seconds) that routes playing NPC turns declare. */
 export const NPC_ROUTE_MAX_DURATION_SECONDS = 60;
+
+/**
+ * Rate limits (fixed windows, counted in Firestore). All of them sit far above normal play: a person making moves as fast as
+ * they can click, with two tabs open, stays well under them; NPC turns at 4X speed are only a display speed, they cost no
+ * requests. They exist to stop a script in a loop.
+ */
+export interface RateRule {
+  /** Name used in the counter's key. */
+  name: string;
+  limit: number;
+  windowMs: number;
+}
+/** Starting games: per signed-in user. */
+export const RATE_CREATE: RateRule = { name: "create", limit: 10, windowMs: 60 * 60_000 };
+/** Every move (reinforce, transfer, attack, skip, advance, conquest, resign): per signed-in user, all games together. */
+export const RATE_MOVE: RateRule = { name: "move", limit: 120, windowMs: 60_000 };
+/** The signed-in user's own game list: per user. */
+export const RATE_READ_USER: RateRule = { name: "read-user", limit: 300, windowMs: 60_000 };
+/** The public reads (a game, its events, the country list): per IP address. Looser, because a classroom can share one address and a spectator polls every few seconds. */
+export const RATE_READ_IP: RateRule = { name: "read-ip", limit: 600, windowMs: 60_000 };
