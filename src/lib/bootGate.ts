@@ -14,9 +14,10 @@ export const BOOT_SCRIPT = `(function(){try{if(location.pathname!=="/")return;if
 
 export type BootGate = "pending" | "leaving";
 
-/** Sets or clears the attribute (null clears). Never throws. */
+/** Sets or clears the attribute (null clears). Never throws. Setting it is refused anywhere but the landing page. */
 export function setBootGate(value: BootGate | null): void {
   try {
+    if (value !== null && window.location.pathname !== "/") return;
     const root = document.documentElement;
     if (value === null) root.removeAttribute(BOOT_ATTRIBUTE);
     else root.setAttribute(BOOT_ATTRIBUTE, value);

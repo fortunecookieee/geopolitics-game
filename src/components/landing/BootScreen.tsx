@@ -12,7 +12,7 @@ import { armSoundUnlock, playBootJingle, playEntryTone, readSoundPref, type Boot
  * The start-up screen (DESIGN.md 9.11): a full-screen terminal dialog on the first landing-page visit of each session.
  * It plays by itself and fades into the landing page in under 3 seconds; Esc or Skip ends it at once (a click or tap on the
  * screen does NOT end it: it only unlocks the sound, below). It is rendered only after the page has loaded (never in the server HTML), so search engines and a slow page
- * are never blocked; while open, the page behind it is inert. Under reduced motion it is not shown at all.
+ * are never blocked; while open, it covers the page and is the only thing that takes keys (it never edits the page behind it). Under reduced motion it is not shown at all.
  *
  * Sound follows the header toggle and the browser: an 8-bit jingle (arpeggio, a blip per line, a chirp per bar segment) while
  * it plays and a rising entry tone as it ends (src/lib/sound.ts). On load it tries to play. If the browser blocks audio it stays
@@ -81,8 +81,8 @@ export function BootScreen() {
   );
 
   useEffect(() => {
-    // After mount only, so the server HTML and the first paint never contain the dialog.
-    if (hasSeen()) {
+    // After mount only, so the server HTML and the first paint never contain the dialog. Only ever on the landing page.
+    if (window.location.pathname !== "/" || hasSeen()) {
       setBootGate(null);
       return;
     }
@@ -134,14 +134,12 @@ export function BootScreen() {
     return () => window.clearTimeout(id);
   }, [phase]);
 
-  // While it is on screen: the page behind is inert and does not scroll, Esc ends it, focus starts on Skip.
+  // While it is on screen: Esc ends it, Tab stays on Skip, focus starts on Skip. It changes nothing outside its own markup: the
+  // header, main, footer and body belong to other components (and to the server HTML), so it never sets inert or overflow on them.
+  // The full-screen overlay catches every pointer, aria-modal tells screen readers the rest of the page is out of play.
   const showing = phase !== "closed";
   useEffect(() => {
     if (!showing) return undefined;
-    const behind = Array.from(new Set(document.querySelectorAll<HTMLElement>("body > header, main, body > footer")));
-    behind.forEach((el) => el.setAttribute("inert", ""));
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -155,8 +153,6 @@ export function BootScreen() {
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      behind.forEach((el) => el.removeAttribute("inert"));
-      document.body.style.overflow = previousOverflow;
     };
   }, [showing, end]);
 
@@ -170,7 +166,7 @@ export function BootScreen() {
       aria-labelledby="boot-title"
       data-testid="boot-screen"
       data-leaving={phase === "leaving" ? "" : undefined}
-      className="boot-overlay scanlines fixed inset-0 z-50 flex flex-col overflow-y-auto bg-bg"
+      className="boot-overlay scanlines fixed inset-0 z-50 flex flex-col overflow-y-auto overscroll-contain bg-bg"
     >
       <h2 id="boot-title" className="sr-only">
         GeoDominion is starting. Press Escape or Skip to go straight to the page.

@@ -197,18 +197,33 @@ describe("the boot screen", () => {
     expect(audio.log.contexts).toBe(0);
   });
 
-  it("puts the page behind out of reach while open (inert, no scrolling), and restores it", () => {
+  it("never edits the page behind it (no inert, no overflow), so nothing can be left locked", () => {
     const header = document.createElement("header");
     const main = document.createElement("main");
     document.body.append(header, main);
     render(<BootScreen />);
-    expect(header).toHaveAttribute("inert");
-    expect(main).toHaveAttribute("inert");
-    expect(document.body.style.overflow).toBe("hidden");
+    expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
+    for (const el of [header, main, document.body]) expect(el).not.toHaveAttribute("inert");
+    expect(document.body.style.overflow).toBe("");
     advance(BOOT_FADE_AT_MS);
     advance(FADE_MS);
-    expect(header).not.toHaveAttribute("inert");
-    expect(main).not.toHaveAttribute("inert");
-    expect(document.body.style.overflow).not.toBe("hidden");
+    for (const el of [header, main, document.body]) expect(el).not.toHaveAttribute("inert");
+    expect(document.body.style.overflow).toBe("");
   });
+
+  it("does nothing on any route but the landing page", () => {
+    window.history.pushState({}, "", "/games/abc");
+    try {
+      const header = document.createElement("header");
+      document.body.append(header);
+      render(<BootScreen />);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(document.documentElement).not.toHaveAttribute("data-boot");
+      expect(header).not.toHaveAttribute("inert");
+      expect(document.body.style.overflow).toBe("");
+    } finally {
+      window.history.pushState({}, "", "/");
+    }
+  });
+
 });
