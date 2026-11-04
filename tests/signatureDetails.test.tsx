@@ -106,11 +106,11 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
     );
   });
 
-  it("the hero has two buttons, the orange primary and the outlined How it works; no Log in choice (the header has Log in and Sign up)", () => {
+  it("the hero has two buttons, the orange StartButton and the outlined How it works; no Log in choice (the header has Log in and Sign up)", () => {
     const hero = readFileSync("src/components/landing/LandingHero.tsx", "utf8");
     expect(hero).toContain('href="#how-it-works"');
     expect(hero).toContain('variant="secondary"');
-    expect((hero.match(/<ButtonLink/g) ?? []).length).toBe(2);
+    expect((hero.match(/<StartButton|<ButtonLink/g) ?? []).length).toBe(2);
     expect(hero.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/href="\/login"|Log in/);
   });
 

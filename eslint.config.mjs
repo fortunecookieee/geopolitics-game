@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     "src/components/Dither.tsx",
     "src/components/ReflectiveCard.tsx",
     "src/components/Radar.tsx",
+    "src/components/vendor/**",
   ]),
 ]);
 

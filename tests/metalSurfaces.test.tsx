@@ -66,10 +66,10 @@ describe("the CSS panels create no WebGL context and no extra effects", () => {
     expect(pieces).not.toMatch(/mix-blend-mode|backdrop-filter|filter:/);
   });
 
-  it("WebGL is only in the vendor files: the background, the radar and the (now unused) reflective card", () => {
+  it("WebGL is only in the vendor files: the background, the radar, the (now unused) reflective card and the start button's light", () => {
     const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? sourceFiles(join(dir, n)) : [join(dir, n)]));
     const users = sourceFiles("src").filter((f) => /\.tsx?$/.test(f) && /getContext\(['"]webgl2?['"]/.test(readFileSync(f, "utf8")));
-    expect(users.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["src/components/Dither.tsx", "src/components/Radar.tsx", "src/components/ReflectiveCard.tsx", "src/components/webgl.ts"]);
+    expect(users.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["src/components/Dither.tsx", "src/components/Radar.tsx", "src/components/ReflectiveCard.tsx", "src/components/vendor/SpecularButton.tsx", "src/components/webgl.ts"]);
     // webgl.ts only probes (one throwaway context, released at once); the other three draw: 3 live contexts.
     expect(readFileSync("src/components/webgl.ts", "utf8")).toContain("loseContext");
     expect(existsSync("src/components/Dither.tsx") && existsSync("src/components/Radar.tsx") && existsSync("src/components/ReflectiveCard.tsx")).toBe(true);
@@ -107,10 +107,10 @@ describe("metal panels in use, opt-in", () => {
     expect(panel.querySelector(".metal-sheen")).not.toBeNull();
   });
 
-  it("the landing blocks are metal: hero text panel, three step cards, radar frame, section title; the footer is one glass panel (owner, 2026-10-28)", () => {
+  it("the landing blocks are metal: three step cards, radar frame, section title; the footer is one glass panel (owner, 2026-10-28)", () => {
     const read = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const hero = read("src/components/landing/LandingHero.tsx");
-    expect(hero).toMatch(/<MetalPanel cut="lg"/);
+    expect(hero).not.toMatch(/MetalPanel/); // the hero text sits straight on the dither (DESIGN.md 9.30)
     expect(hero).not.toMatch(/Briefing/); // the briefing box was removed (DESIGN.md 9.28)
     const how = read("src/components/landing/HowItWorks.tsx");
     expect((how.match(/<MetalPanel/g) ?? []).length).toBe(1); // the section title

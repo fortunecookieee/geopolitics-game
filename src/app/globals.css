@@ -774,3 +774,14 @@ html[data-boot="pending"] body > :not(.boot-overlay) {
   box-shadow: 0 0 90px 12px color-mix(in srgb, var(--phosphor) 24%, transparent);
   pointer-events: none;
 }
+
+/* The hero's shade (DESIGN.md 9.30): a soft dark patch on the left behind the headline and the tagline, so the text sits straight on the dither and
+   stays near-white and readable. An ellipse that is transparent before it reaches the section's top and bottom edges, so there is no seam. */
+.hero-shade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 62% 52% at 14% 42%, color-mix(in srgb, var(--bg) 65%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 55%, transparent 100%);
+}

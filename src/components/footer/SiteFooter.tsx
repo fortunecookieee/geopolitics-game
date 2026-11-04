@@ -26,14 +26,11 @@ export function footerHidden(pathname: string, hiddenOn: readonly string[] = FOO
 }
 
 /**
- * RESOURCES: only pages that exist are links. An entry without `href` is shown as grey text with a SOON tag
- * (aria-disabled, no link). When its page is built, give it its `href` (TASKS.md notes this on each task).
+ * RESOURCES: only pages that exist. "How it works" is the landing page's section (the footer scrolls to it on the landing page itself).
  */
-export const RESOURCES: readonly { label: string; href?: string }[] = [
-  { label: "Rules" },
+export const RESOURCES: readonly { label: string; href: string }[] = [
+  { label: "How it works", href: "/#how-it-works" },
   { label: "My games", href: "/games" },
-  { label: "Replay" },
-  { label: "Leaderboard" },
 ];
 
 export const LINKEDIN_URL = "https://www.linkedin.com/in/daneen-fortune/";
@@ -136,24 +133,13 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
 
           <Column title="Resources">
             <ul className="flex flex-col items-start">
-              {RESOURCES.map((r) =>
-                r.href ? (
-                  <li key={r.label}>
-                    <HeaderLink href={r.href} className="px-0" current={pathname === r.href}>
-                      {r.label}
-                    </HeaderLink>
-                  </li>
-                ) : (
-                  <li key={r.label}>
-                    <span aria-disabled="true" data-testid="soon" className={cn(small, "flex min-h-11 items-center gap-2 text-muted-foreground")}>
-                      {r.label}
-                      <span className="cut-sm px-1.5 py-px text-xs text-muted-foreground [--cut-border:var(--line-strong)] [--cut-fill:var(--surface-1)]">
-                        Soon
-                      </span>
-                    </span>
-                  </li>
-                ),
-              )}
+              {RESOURCES.map((r) => (
+                <li key={r.label}>
+                  <HeaderLink href={r.href} onClick={r.href.startsWith("/#") ? howItWorks : undefined} className="px-0" current={pathname === r.href}>
+                    {r.label}
+                  </HeaderLink>
+                </li>
+              ))}
             </ul>
           </Column>
 

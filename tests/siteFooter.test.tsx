@@ -66,18 +66,16 @@ describe("the site footer", () => {
     expect(within(footer).getByRole("button", { name: "Log out" })).toBeInTheDocument();
   });
 
-  it("RESOURCES that do not exist yet are grey SOON text, not links (aria-disabled, no href); My games is a real link", () => {
+  it("RESOURCES are only real links: How it works (the landing section) and My games; the SOON placeholders are gone", () => {
     const footer = renderFooter();
-    expect(RESOURCES.filter((r) => r.href)).toEqual([{ label: "My games", href: "/games" }]);
+    expect(RESOURCES).toEqual([
+      { label: "How it works", href: "/#how-it-works" },
+      { label: "My games", href: "/games" },
+    ]);
     expect(within(footer).getByRole("link", { name: "My games" })).toHaveAttribute("href", "/games");
-    const soon = within(footer).getAllByTestId("soon");
-    expect(soon.map((s) => s.textContent)).toEqual(["RulesSoon", "ReplaySoon", "LeaderboardSoon"]);
-    for (const s of soon) {
-      expect(s).toHaveAttribute("aria-disabled", "true");
-      expect(s.closest("a")).toBeNull();
-      expect(s).not.toHaveAttribute("href");
-    }
-    for (const label of ["Rules", "Replay", "Leaderboard"]) expect(within(footer).queryByRole("link", { name: new RegExp(label, "i") })).not.toBeInTheDocument();
+    expect(within(footer).queryByTestId("soon")).not.toBeInTheDocument();
+    for (const label of ["Rules", "Replay", "Leaderboard"]) expect(within(footer).queryByText(new RegExp(`^${label}`, "i"))).not.toBeInTheDocument();
+    expect(within(footer).queryByText(/soon/i)).not.toBeInTheDocument();
   });
 
   it("the LinkedIn link has the right href, target, rel and accessible name; its pixel icon is hidden from screen readers", () => {

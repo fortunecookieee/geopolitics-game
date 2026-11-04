@@ -9,6 +9,7 @@ import { HeroGlobe } from "@/components/landing/HeroGlobe";
 import { HeroStrip } from "@/components/landing/HeroStrip";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { heroGridPath, heroView, HERO_STILL, HERO_TURN_MS } from "@/lib/globe/hero";
+import { contrast } from "./helpers/contrast";
 import { fakeAuthService } from "./helpers/fakeAuth";
 
 vi.mock("next/link", async () => {
@@ -27,20 +28,27 @@ function hero(user: { uid: string } | null) {
 }
 
 describe("the landing hero", () => {
-  it("has the eyebrow, the headline, a two-line tagline and two buttons; the briefing box and the campaign card are gone", () => {
+  it("has the eyebrow, the three-line headline, the tagline and two buttons; no box around the text, no briefing, no campaign card", () => {
     hero(null);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Ten nations\. One world\./);
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect([...h1.children].map((c) => c.textContent)).toEqual(["Ten nations.", "One world.", "One winner."]);
+    expect(h1.children[2].className).toContain("hl-phosphor"); // the last line is green
+    expect(h1.className).toContain("md:!text-[4.7rem]"); // about 75px on desktop
     expect(screen.getByText(/GeoDominion · world conquest/)).toBeInTheDocument();
-    expect(screen.getByText(/Pick a country, face nine rivals/).querySelector("br")).not.toBeNull();
+    const tagline = screen.getByText(/Choose your nation, build your military strength/);
+    expect(tagline.textContent).toMatch(/battle for global domination\. Every country has a\s+population\./);
+    const bold = within(tagline).getByText("Every decision has consequences.");
+    expect(bold.tagName).toBe("STRONG");
+    expect(bold.className).toContain("block"); // on its own line
     expect(screen.queryByText(/briefing/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /start a campaign/i })).not.toBeInTheDocument();
+    expect(document.querySelector(".metal-panel")).toBeNull();
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
-  it("the primary is orange and goes to the sign-up page for a visitor; the outlined one goes to How it works", () => {
+  it("the primary goes to the sign-up page for a visitor; the outlined one goes to How it works", () => {
     hero(null);
     const primary = screen.getByRole("link", { name: /start a campaign/i });
     expect(primary).toHaveAttribute("href", "/signup");
-    expect(primary.className).toContain("--fill-action");
+    expect(primary.className).toContain("specular-button");
     const how = screen.getByRole("link", { name: /how it works/i });
     expect(how).toHaveAttribute("href", "#how-it-works");
     expect(how.className).not.toContain("--fill-action");
@@ -56,20 +64,38 @@ describe("the landing hero", () => {
       expect(src, f).not.toMatch(/orange|fill-action/);
     }
   });
+  it("near-white text keeps 4.5:1 or better on the dither under the hero shade, even on the brightest dither pixel at the text's right edge", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const tok = (n: string) => new RegExp(`--${n}:\\s*(#[0-9a-fA-F]{6})`).exec(css)![1];
+    const strength = Number(/--bg-strength:\s*([\d.]+)/.exec(css)![1]);
+    const shade = /\.hero-shade::before \{[\s\S]*?radial-gradient\(ellipse ([\d]+)% ([\d]+)% at ([\d]+)% ([\d]+)%, color-mix\(in srgb, var\(--bg\) (\d+)%, transparent\) 0%, color-mix\(in srgb, var\(--bg\) (\d+)%, transparent\) (\d+)%, transparent 100%\)/.exec(css)!;
+    const [rx, , cx, , a0, a1, stop] = [1, 2, 3, 4, 5, 6, 7].map((i) => Number(shade[i]));
+    const at = 0.56; // the right edge of the tagline, as a fraction of the shade's radius (1280px and 1920px wide pages)
+    const alpha = (at * 100 <= stop ? a0 + ((a1 - a0) * at * 100) / stop : (a1 * (100 - at * 100)) / (100 - stop)) / 100;
+    expect(rx).toBeGreaterThan(50);
+    expect(cx).toBeLessThan(25);
+    const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const bg = rgb(tok("bg"));
+    const wave = rgb(tok("dither-wave")).map((v, i) => v * strength + bg[i] * (1 - strength));
+    const under = wave.map((v, i) => v * (1 - alpha) + bg[i] * alpha);
+    const hex = "#" + under.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+    expect(contrast(tok("text"), hex)).toBeGreaterThanOrEqual(4.5);
+    // only near-white text sits straight on the dither (muted grey would not keep 4.5:1 there)
+    expect(readFileSync("src/components/landing/LandingHero.tsx", "utf8")).not.toMatch(/text-muted|text-grey|text-faint/);
+  });
 });
 
-describe("the row of three framed boxes", () => {
-  it("shows the shape of the game, four display-only chips and the rival line", () => {
+describe("the row of two framed boxes", () => {
+  it("shows the shape of the game and four display-only chips; the rival box is gone", () => {
     render(<HeroStrip />);
     const strip = screen.getByTestId("hero-strip");
-    expect(strip.children).toHaveLength(3);
+    expect(strip.children).toHaveLength(2);
     expect(within(strip).getByText("10 nations · 9 rivals · hold all ten")).toBeInTheDocument();
     const chips = within(strip).getAllByRole("listitem").map((li) => li.textContent);
     expect(chips).toEqual(["Reinforce", "Attack", "Transfer", "Conquer"]);
     expect(within(strip).queryByRole("button")).not.toBeInTheDocument();
     expect(within(strip).queryByRole("link")).not.toBeInTheDocument();
-    expect(within(strip).getByText("Aggressive rival")).toBeInTheDocument();
-    expect(within(strip).getByText(/Your borders look weak\./)).toBeInTheDocument();
+    expect(within(strip).queryByText(/aggressive rival|borders look weak/i)).not.toBeInTheDocument();
   });
 });
 

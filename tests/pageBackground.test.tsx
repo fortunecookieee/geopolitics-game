@@ -16,7 +16,7 @@ describe("the page background", () => {
     const hero = readFileSync("src/components/landing/LandingHero.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     expect(hero).not.toMatch(/DitherBackdrop|<Dither\b|BackgroundDither/);
     expect(hero).toContain("scanlines");
-    expect(hero).not.toMatch(/hero-vignette|radial-gradient|linear-gradient/); // no hero vignette: it made a visible seam
+    expect(hero).not.toMatch(/hero-vignette|radial-gradient|linear-gradient/); // the shade lives in globals.css and fades out before the section's edges (no seam)
   });
 
   it("one background canvas for the whole landing page, with the fade overlay positioned against the body (it runs under the footer)", () => {
@@ -40,12 +40,11 @@ describe("the page background", () => {
     expect(readFileSync("src/components/landing/PageFade.tsx", "utf8")).not.toMatch(/use client|addEventListener|onScroll/);
   });
 
-  it("the background is bright (--bg-strength 0.9, the owner found 0.35 too dark), and no text sits directly on it: every block is metal (opaque), so text never meets the brightest wave", () => {
+  it("the background is bright (--bg-strength 0.9, the owner found 0.35 too dark), and the hero shade and the metal blocks keep text off the brightest wave", () => {
     const strength = Number(/--bg-strength:\s*([\d.]+)/.exec(root)![1]);
     expect(strength).toBe(0.9);
     const read = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    // the hero text, the briefing, the step cards, the radar frame and the section title are metal; the campaign card is the real metal
-    expect(read("src/components/landing/LandingHero.tsx")).toMatch(/<MetalPanel cut="lg"/);
+    // the hero text sits straight on the dither under the hero shade (computed in tests/landingHero.test.tsx); the step cards and the section title are metal
     expect(read("src/components/landing/HowItWorks.tsx")).toMatch(/<MetalPanel/);
     // the semi-transparent plates are gone
     for (const f of ["LandingHero", "HowItWorks", "HeroStrip"]) expect(read(`src/components/landing/${f}.tsx`), f).not.toMatch(/var\(--surface-1\)_9\d%/);

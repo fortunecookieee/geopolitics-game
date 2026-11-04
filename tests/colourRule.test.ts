@@ -21,7 +21,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 const files = sourceFiles("src")
-  .filter((f) => !/(^|[\\/])(Dither|Radar|ReflectiveCard)\.tsx$/.test(f))
+  .filter((f) => !/(^|[\\/])(Dither|Radar|ReflectiveCard)\.tsx$|[\\/]vendor[\\/]/.test(f))
   .map((f) => ({ f, text: readFileSync(f, "utf8") }));
 const using = (needle: RegExp) => files.filter(({ text }) => needle.test(text)).map(({ f }) => f);
 
@@ -127,18 +127,22 @@ describe("no extra accent colours (owner decision 2026-10-27)", () => {
     expect(green / coloured).toBeLessThanOrEqual(0.36);
   });
 
-  it("on the landing page orange is the hero's one primary button; the small labels are near-white, only the How it works tags stay orange", () => {
+  it("on the landing page orange is the hero's one primary button (StartButton); the small labels are near-white, only the How it works tags stay orange", () => {
     const landing = [...files.filter(({ f }) => zone(f)), { f: "src/app/page.tsx", text: readFileSync("src/app/page.tsx", "utf8") }];
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     const text = landing.map(({ text }) => strip(text)).join("\n");
+    const hero = strip(readFileSync("src/components/landing/LandingHero.tsx", "utf8"));
     // The only orange button is "> Start a campaign" in the hero (to /new-game when signed in, to the sign-up page otherwise).
-    expect(text.match(/variant="attack"/g) ?? []).toHaveLength(1);
-    expect(text).toMatch(/<ButtonLink href=\{start\} variant="attack"/);
-    expect(strip(readFileSync("src/components/landing/LandingHero.tsx", "utf8"))).toContain('"/new-game" : "/signup"');
+    expect(text.match(/variant="attack"/g) ?? []).toHaveLength(0);
+    expect((hero.match(/<StartButton/g) ?? []).length).toBe(1);
+    expect(hero).toContain('"/new-game" : "/signup"');
+    const button = strip(readFileSync("src/components/landing/StartButton.tsx", "utf8"));
+    expect(button).toContain('tint="var(--fill-action)"');
+    expect(button).toContain('textColor="var(--on-action)"');
+    expect(button).not.toMatch(/#[0-9a-fA-F]{3,6}\b/); // tokens only; the vendor resolves them for the canvas
     expect(text.replace(/<LabelChip[\s\S]*?<\/LabelChip>/g, "")).not.toMatch(/\[--cut-fill:var\(--orange\)\]|\bbg-orange\b/); // no orange panel or fill
     expect(text).not.toMatch(/glow-orange/); // the titles are the warm off-white (owner, 2026-10-27), with green highlighted words
     for (const f of ["LandingHero", "HeroStrip", "HeroGlobe", "LabelChip"]) expect(strip(readFileSync(`src/components/landing/${f}.tsx`, "utf8")), f).not.toMatch(/\btext-orange\b|var\(--orange\)/);
-    expect((text.match(/<LabelChip/g) ?? []).length).toBeGreaterThanOrEqual(1); // the eyebrow, on a black chip
     expect(strip(readFileSync("src/components/landing/HowItWorks.tsx", "utf8"))).toContain('const TAG = "[--tag:var(--orange)] tag-glow"');
   });
 

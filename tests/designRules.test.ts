@@ -9,7 +9,7 @@ function sourceFiles(dir: string): string[] {
     return /\.(tsx?|css)$/.test(name) ? [path] : [];
   });
 }
-const files = sourceFiles("src").filter((f) => !/(^|[\\/])(Dither|Radar|ReflectiveCard)\.tsx$/.test(f));
+const files = sourceFiles("src").filter((f) => !/(^|[\\/])(Dither|Radar|ReflectiveCard)\.tsx$|[\\/]vendor[\\/]/.test(f));
 
 describe("design rules (DESIGN.md)", () => {
   it("no component uses a rounded class: shape comes from the corner cuts", () => {

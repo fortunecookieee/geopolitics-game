@@ -1,0 +1,28 @@
+# Vendored React Bits components
+
+These come from [React Bits](https://reactbits.dev) (open source, https://github.com/DavidHDev/react-bits) in the JavaScript + CSS
+variant. They are kept close to what was published and are not type-checked or linted (`// @ts-nocheck`, ignored in `eslint.config.mjs`);
+each has a typed props interface at the top instead. Our older vendor files (`Dither`, `Radar`, `ReflectiveCard`) sit in `src/components/`
+and list their edits in their own header comments.
+
+Rules for every file here: no `loseContext()` call in the cleanup (React dev mode runs effects twice on the same canvas), reduced motion
+means one still frame, the animation pauses while the component is off screen, and the server markup never depends on effects (anything
+that needs the browser runs after mount).
+
+## SpecularButton (`SpecularButton.tsx`, `SpecularButton.css`)
+
+Our edits:
+
+1. A typed props interface (`SpecularButtonProps`).
+2. No `loseContext()` in the cleanup.
+3. `onFailure(reason)` (`'context' | 'shader' | 'lost'`), called once and silently when WebGL2 is missing (iPhone Safari), the shader does
+   not compile or link, or the context is lost. The button then gets `data-fallback` and looks finished without WebGL: a solid body
+   (`fallbackFill`, default the tint) and a thin light edge (`fallbackEdge`, default the line colour); the canvas is hidden. The flag is set
+   after mount, so the server markup and the first client render are identical.
+4. Reduced motion: the light is drawn once at rest; the pointer does not steer it, the press pulse and the CSS press squash are off.
+5. `as`: render as another element or component (we pass a router `Link`), so the button can be a real link. `aria-disabled` replaces
+   `disabled` on a non-button.
+6. `lineColor`, `baseColor` accept `var(--token)` and `color-mix(...)`: a canvas cannot read them, so the browser works the colour out on
+   a throwaway element first. No hex colours are needed in our components.
+7. CSS: the delivered stylesheet ended in the middle of the label rule, so the closing brace is added; `text-decoration: none` (links); the
+   `data-fallback` and reduced-motion rules at the end.
