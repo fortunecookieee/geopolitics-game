@@ -14,7 +14,6 @@ const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const lin = (c: number) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const lum = (c: number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
 const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-const unlin = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 const TEXT = { text: lum(rgb(hex("text"))), muted: lum(rgb(hex("muted"))), green: lum(rgb(hex("phosphor"))), orange: lum(rgb(hex("orange"))) };
 
 describe("the CSS metal panels: worst-case brightness, recomputed from the CSS values", () => {
@@ -52,78 +51,8 @@ describe("the CSS metal panels: worst-case brightness, recomputed from the CSS v
     expect(ratio(TEXT.orange, worstL)).toBeLessThan(4.5);
     const chip = readFileSync("src/components/landing/LabelChip.tsx", "utf8");
     expect(chip).toContain("[--cut-fill:var(--bg)]");
-    expect(chip).toContain("text-orange");
-    expect(ratio(TEXT.orange, lum(rgb(hex("bg"))))).toBeGreaterThanOrEqual(4.5); // amber on the chip's black
-  });
-});
-
-describe("the campaign card: worst-case brightness from the shader's constants", () => {
-  // src/components/ReflectiveCard.tsx, the dark branch of the plate shader:
-  //   dark = (0.005) + tint * (scene * 0.05 * metal + highlight * 0.36), highlight = (softbox * shine + glare) * mix(0.4, 1, metal)
-  // Bounds: scene <= 0.85 (room: mix(0.85, 0.12, fall) * (1 - 0.6 * flag)); softbox <= key + 0.8 * top + 0.35 * side, each band's
-  // peak being erf(halfWidth / (sqrt2 * sigma)) with the smallest sigma (blur 6 over a view distance of 900); the interior glare
-  // peaks at (exp(-1.6 r) + 0.15 exp(-0.35 r)) * glint, with glint <= 1 + 3 * |slope| * |toPointer| and |slope| <= 0.0144 in the
-  // interior (warp 0.6, noise slope <= 3, times 0.008). Inside the 3px bevel the slope is larger, but no text sits there.
-  const erf = (x: number) => {
-    const t = 1 / (1 + 0.3275911 * Math.abs(x));
-    const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
-    return x >= 0 ? y : -y;
-  };
-  const peak = (halfWidth: number, sigma: number) => erf(halfWidth / (1.4142136 * sigma));
-  const sigma0 = 6 / 900;
-  const softbox = peak(0.022, sigma0 + 0.018) + 0.8 * peak(0.12, sigma0 + 0.05) + 0.35 * peak(0.05, sigma0 + 0.05);
-  const glareShape = (() => {
-    let best = 0;
-    for (let u = 0; u < 4; u += 0.001) best = Math.max(best, (Math.exp(-1.6 * u * u) + 0.15 * Math.exp(-0.35 * u * u)) * (1 + 3 * (0.6 * 3 * 0.008) * u));
-    return best;
-  })();
-  const worstSurface = (tint: string, shine: number, glare: number) => {
-    const t = lin(rgb(tint)[0]);
-    const highlight = softbox * shine + glareShape * glare * (1 + 0.8 * 0.5 * 0.3 ** 2);
-    const c = 0.005 + t * (0.85 * 0.05 + highlight * 0.36);
-    const soft = Math.min(c, 0.7) + 0.3 * (1 - Math.exp(-Math.max(c - 0.7, 0) / 0.3));
-    const s = unlin(soft) * 255;
-    return { s, L: lum([s, s, s]) };
-  };
-  const card = readFileSync("src/components/landing/CampaignCard.tsx", "utf8");
-
-  it("is dark graphite metal with the shine and glare turned down: tint #8a8a8a, grayscale 1 (the default), shine 0.3, glare 0.2", () => {
-    expect(card).toContain('theme="dark"');
-    expect(card).toContain('tint="#8a8a8a"');
-    expect(card).toContain("shine={0.3}");
-    expect(card).toContain("glare={reduced ? 0 : 0.2}");
-    expect(card).not.toMatch(/grayscale=\{0/); // grayscale stays at the component's default of 1
-  });
-
-  it("the brightest the surface can get is 81/255, so the warm off-white keeps 4.5:1 or better (5.4:1)", () => {
-    const { s, L } = worstSurface("#8a8a8a", 0.3, 0.2);
-    expect(Math.round(s)).toBeLessThanOrEqual(82);
-    expect(ratio(TEXT.text, L)).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(TEXT.text, L)).toBeLessThan(6); // pin the number: the report says 5.4:1
-  });
-
-  it("the old settings (tint white, shine 1, glare 0.5) would reach near white, which is why a plate used to be needed", () => {
-    const { s, L } = worstSurface("#ffffff", 1, 0.5);
-    expect(s).toBeGreaterThan(225);
-    expect(ratio(TEXT.text, L)).toBeLessThan(2);
-  });
-
-  it("only the warm off-white text sits on the card (muted, green and amber would fail there)", () => {
-    const { L } = worstSurface("#8a8a8a", 0.3, 0.2);
-    expect(ratio(TEXT.muted, L)).toBeLessThan(4.5);
-    expect(ratio(TEXT.green, L)).toBeLessThan(4.5);
-    const block = readFileSync("src/components/landing/StartBlock.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(block).not.toMatch(/text-muted-foreground|text-phosphor|text-grey/);
-  });
-
-  it("the campaign card has no opaque plate or panel child over the metal (no color-mix surface fill, no cut panel, no scrim)", () => {
-    const block = readFileSync("src/components/landing/StartBlock.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(block).not.toMatch(/--cut-fill:color-mix|var\(--surface-1\)_\d+%|--cut-fill:var\(--surface/);
-    expect(block).not.toMatch(/<div className="cut-(sm|md|lg)/);
-    expect(block).not.toMatch(/bg-surface|bg-bg|bg-black/);
-    // the only filled thing on the card is the amber tag chip (a span with its own black fill), and the disabled button
-    expect((block.match(/\[--cut-fill:/g) ?? []).length).toBe(1);
-    expect(block).toMatch(/<span className="cut-sm[^"]*\[--cut-fill:var\(--bg\)\]">\s*Mission 01/);
+    expect(chip).toContain("text-text"); // the label chips are near-white on black now (orange is kept for the hero's primary button)
+    expect(ratio(TEXT.text, lum(rgb(hex("bg"))))).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -137,7 +66,7 @@ describe("the CSS panels create no WebGL context and no extra effects", () => {
     expect(pieces).not.toMatch(/mix-blend-mode|backdrop-filter|filter:/);
   });
 
-  it("the landing page uses exactly 3 WebGL canvases in total: the background, the radar and the campaign card", () => {
+  it("WebGL is only in the vendor files: the background, the radar and the (now unused) reflective card", () => {
     const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? sourceFiles(join(dir, n)) : [join(dir, n)]));
     const users = sourceFiles("src").filter((f) => /\.tsx?$/.test(f) && /getContext\(['"]webgl2?['"]/.test(readFileSync(f, "utf8")));
     expect(users.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["src/components/Dither.tsx", "src/components/Radar.tsx", "src/components/ReflectiveCard.tsx", "src/components/webgl.ts"]);
@@ -178,11 +107,11 @@ describe("metal panels in use, opt-in", () => {
     expect(panel.querySelector(".metal-sheen")).not.toBeNull();
   });
 
-  it("the landing blocks are metal: hero panel, briefing, three step cards, radar frame, section title; the footer is one glass panel (owner, 2026-10-28)", () => {
+  it("the landing blocks are metal: hero text panel, three step cards, radar frame, section title; the footer is one glass panel (owner, 2026-10-28)", () => {
     const read = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const hero = read("src/components/landing/LandingHero.tsx");
     expect(hero).toMatch(/<MetalPanel cut="lg"/);
-    expect(hero).toMatch(/label="\[ 00 \] Briefing"\s+metal/);
+    expect(hero).not.toMatch(/Briefing/); // the briefing box was removed (DESIGN.md 9.28)
     const how = read("src/components/landing/HowItWorks.tsx");
     expect((how.match(/<MetalPanel/g) ?? []).length).toBe(1); // the section title
     expect((how.match(/\bmetal\b/g) ?? []).length).toBe(2); // the step cards (mapped) and the radar frame

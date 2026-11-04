@@ -47,9 +47,8 @@ describe("the page background", () => {
     // the hero text, the briefing, the step cards, the radar frame and the section title are metal; the campaign card is the real metal
     expect(read("src/components/landing/LandingHero.tsx")).toMatch(/<MetalPanel cut="lg"/);
     expect(read("src/components/landing/HowItWorks.tsx")).toMatch(/<MetalPanel/);
-    expect(read("src/components/landing/StartBlock.tsx")).toContain("<CampaignCard>");
     // the semi-transparent plates are gone
-    for (const f of ["LandingHero", "HowItWorks", "StartBlock"]) expect(read(`src/components/landing/${f}.tsx`), f).not.toMatch(/var\(--surface-1\)_9\d%/);
+    for (const f of ["LandingHero", "HowItWorks", "HeroStrip"]) expect(read(`src/components/landing/${f}.tsx`), f).not.toMatch(/var\(--surface-1\)_9\d%/);
   });
 ;
 ;

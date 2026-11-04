@@ -127,17 +127,18 @@ describe("no extra accent colours (owner decision 2026-10-27)", () => {
     expect(green / coloured).toBeLessThanOrEqual(0.36);
   });
 
-  it("on the landing page amber is the small voice (eyebrow, tags, labels), never a button, panel or title", () => {
+  it("on the landing page orange is the hero's one primary button; the small labels are near-white, only the How it works tags stay orange", () => {
     const landing = [...files.filter(({ f }) => zone(f)), { f: "src/app/page.tsx", text: readFileSync("src/app/page.tsx", "utf8") }];
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     const text = landing.map(({ text }) => strip(text)).join("\n");
-    // The only orange button is the signed-in "> START A CAMPAIGN" link to /new-game (owner, task 8.3).
+    // The only orange button is "> Start a campaign" in the hero (to /new-game when signed in, to the sign-up page otherwise).
     expect(text.match(/variant="attack"/g) ?? []).toHaveLength(1);
-    expect(text).toMatch(/<ButtonLink href="\/new-game" variant="attack"/);
+    expect(text).toMatch(/<ButtonLink href=\{start\} variant="attack"/);
+    expect(strip(readFileSync("src/components/landing/LandingHero.tsx", "utf8"))).toContain('"/new-game" : "/signup"');
     expect(text.replace(/<LabelChip[\s\S]*?<\/LabelChip>/g, "")).not.toMatch(/\[--cut-fill:var\(--orange\)\]|\bbg-orange\b/); // no orange panel or fill
     expect(text).not.toMatch(/glow-orange/); // the titles are the warm off-white (owner, 2026-10-27), with green highlighted words
-    expect((text.match(/\btext-orange\b/g) ?? []).length).toBeGreaterThanOrEqual(2); // the label chip and the campaign tag
-    expect((text.match(/<LabelChip/g) ?? []).length).toBeGreaterThanOrEqual(4); // the eyebrow and the three briefing labels, each on a black chip
+    for (const f of ["LandingHero", "HeroStrip", "HeroGlobe", "LabelChip"]) expect(strip(readFileSync(`src/components/landing/${f}.tsx`, "utf8")), f).not.toMatch(/\btext-orange\b|var\(--orange\)/);
+    expect((text.match(/<LabelChip/g) ?? []).length).toBeGreaterThanOrEqual(1); // the eyebrow, on a black chip
     expect(strip(readFileSync("src/components/landing/HowItWorks.tsx", "utf8"))).toContain('const TAG = "[--tag:var(--orange)] tag-glow"');
   });
 

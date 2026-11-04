@@ -1,16 +1,13 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { AuthProvider } from "@/components/auth/AuthProvider";
 import { HudPanel } from "@/components/hud/HudPanel";
 import { PageVisibility } from "@/components/hud/PageVisibility";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
-import { StartBlock } from "@/components/landing/StartBlock";
 import { contrast } from "./helpers/contrast";
-import { fakeAuthService } from "./helpers/fakeAuth";
 
 // The metal card draws with WebGL; a stand-in that renders its children is enough here.
 vi.mock("@/components/ReflectiveCard", async () => {
@@ -42,22 +39,10 @@ describe("colour block (DESIGN.md 9.9)", () => {
     expect(contrast(token("on-fill"), token("orange"))).toBeGreaterThanOrEqual(3); // button edge against the block
   });
 
-  it("'Start a campaign' is only in the orange block, not in the hero", () => {
-    expect(readFileSync("src/components/landing/LandingHero.tsx", "utf8")).not.toMatch(/start a campaign/i);
-    expect(readFileSync("src/components/landing/StartBlock.tsx", "utf8")).toMatch(/Start a campaign/);
-  });
-
-  it("the campaign card has no button for a visitor (the orange button was removed; Sign up is in the header)", () => {
-    const fake = fakeAuthService();
-    render(
-      <AuthProvider service={fake.service}>
-        <StartBlock />
-      </AuthProvider>,
-    );
-    act(() => fake.announce(null));
-    expect(screen.getByRole("heading", { name: /start a campaign/i })).toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  it("'Start a campaign' is the hero's one orange button, and the old campaign block is gone", () => {
+    expect(readFileSync("src/components/landing/LandingHero.tsx", "utf8")).toMatch(/Start a campaign/);
+    expect(existsSync("src/components/landing/StartBlock.tsx")).toBe(false);
+    expect(existsSync("src/components/landing/CampaignCard.tsx")).toBe(false);
   });
 });
 
@@ -100,7 +85,7 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
 
   it("heavy WebGL (Dither, Radar, ReflectiveCard) is only used by the landing page and victory screens", () => {
     const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || f.endsWith(join("components", "BackgroundDither.tsx")) || f.endsWith(join("app", "page.tsx")) || f.endsWith("useCanvasTurn.ts") || f.endsWith(join("components", "webgl.ts"));
-    const heavy = using(/<RadarScope\b|<BackgroundDither\b|<CampaignCard\b|from "@\/components\/Radar"|from "@\/components\/Dither"|from "@\/components\/ReflectiveCard"|BackgroundDither"/).filter((f) => !zone(f));
+    const heavy = using(/<RadarScope\b|<BackgroundDither\b|from "@\/components\/Radar"|from "@\/components\/Dither"|from "@\/components\/ReflectiveCard"|BackgroundDither"/).filter((f) => !zone(f));
     expect(heavy).toEqual([]);
   });
 
@@ -121,12 +106,12 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
     );
   });
 
-  it("the hero has one boxed > choice, How it works; the duplicate Log in choice is gone (the header has Log in and Sign up)", () => {
+  it("the hero has two buttons, the orange primary and the outlined How it works; no Log in choice (the header has Log in and Sign up)", () => {
     const hero = readFileSync("src/components/landing/LandingHero.tsx", "utf8");
-    expect(hero).toContain("<TerminalChoice");
     expect(hero).toContain('href="#how-it-works"');
+    expect(hero).toContain('variant="secondary"');
+    expect((hero.match(/<ButtonLink/g) ?? []).length).toBe(2);
     expect(hero.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/href="\/login"|Log in/);
-    expect((hero.match(/<TerminalChoice/g) ?? []).length).toBe(1);
   });
 
   it("the vendor files never lose the WebGL context on cleanup (React dev mode re-runs it on the same canvas)", () => {

@@ -752,3 +752,13 @@ html[data-boot="pending"] body > :not(.boot-overlay) {
     animation: none;
   }
 }
+
+/* The landing hero's globe glow (DESIGN.md 9.28): a soft green halo behind the globe, drawn once by the browser (no animation, no filter). */
+.hero-globe-glow::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  box-shadow: 0 0 90px 12px color-mix(in srgb, var(--phosphor) 24%, transparent);
+  pointer-events: none;
+}
