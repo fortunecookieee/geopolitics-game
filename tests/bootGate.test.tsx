@@ -150,9 +150,8 @@ describe("the canvases wait for the boot screen", () => {
     resetWebGL2CheckForTests();
     vi.restoreAllMocks();
   });
-  it("both canvases check the gate before going live", () => {
+  it("the background canvas checks the gate before going live", () => {
     expect(readFileSync("src/components/BackgroundDither.tsx", "utf8")).toMatch(/const live = webgl === "yes" && !failed && !booting;/);
-    expect(readFileSync("src/components/landing/RadarScope.tsx", "utf8")).toMatch(/&& !booting;/);
   });
 });
 

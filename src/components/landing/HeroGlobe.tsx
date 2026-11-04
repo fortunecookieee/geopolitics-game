@@ -31,9 +31,9 @@ function StillGlobe() {
  * The landing hero's large pixel globe (DESIGN.md 9.31). A decorative picture, so it is hidden from screen readers.
  * The server renders the still SVG; after mount a flat 2D canvas (no WebGL) takes over, draws chunky square dots (land bright, ocean dim, in the interface green) and turns it once every 90 seconds,
  * about 30 frames a second, only while it is on screen and the tab is visible. Under reduced motion it draws one still frame.
- * If the canvas cannot be used the SVG stays. The land outlines load on demand.
+ * `still` forces that one frame (used for a lost game). If the canvas cannot be used the SVG stays. The land outlines load on demand.
  */
-export function HeroGlobe({ className }: { className?: string }) {
+export function HeroGlobe({ className, still = false }: { className?: string; still?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -51,7 +51,7 @@ export function HeroGlobe({ className }: { className?: string }) {
     const g = ctx;
     const still = box.querySelector<SVGElement>("svg");
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const reduced = mq?.matches ?? false;
+    const reduced = still || (mq?.matches ?? false);
     let mask: Uint8Array | null = null;
     let size = 0;
     let onScreen = true;
@@ -120,7 +120,7 @@ export function HeroGlobe({ className }: { className?: string }) {
       el.style.opacity = "0";
       if (still) still.style.opacity = "";
     };
-  }, []);
+  }, [still]);
 
   return (
     <div ref={host} data-testid="hero-globe" aria-hidden="true" className={["hero-globe-glow relative aspect-square w-full", className].filter(Boolean).join(" ")}>

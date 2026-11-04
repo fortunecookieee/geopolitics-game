@@ -127,7 +127,7 @@ describe("no extra accent colours (owner decision 2026-10-27)", () => {
     expect(green / coloured).toBeLessThanOrEqual(0.36);
   });
 
-  it("on the landing page orange is the hero's one primary button (StartButton); the small labels are near-white, only the How it works tags stay orange", () => {
+  it("on the landing page orange is the hero's one primary button (StartButton); the small labels are near-white, nothing else is orange", () => {
     const landing = [...files.filter(({ f }) => zone(f)), { f: "src/app/page.tsx", text: readFileSync("src/app/page.tsx", "utf8") }];
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     const text = landing.map(({ text }) => strip(text)).join("\n");
@@ -143,7 +143,7 @@ describe("no extra accent colours (owner decision 2026-10-27)", () => {
     expect(text.replace(/<LabelChip[\s\S]*?<\/LabelChip>/g, "")).not.toMatch(/\[--cut-fill:var\(--orange\)\]|\bbg-orange\b/); // no orange panel or fill
     expect(text).not.toMatch(/glow-orange/); // the titles are the warm off-white (owner, 2026-10-27), with green highlighted words
     for (const f of ["LandingHero", "HeroStrip", "HeroGlobe", "LabelChip"]) expect(strip(readFileSync(`src/components/landing/${f}.tsx`, "utf8")), f).not.toMatch(/\btext-orange\b|var\(--orange\)/);
-    expect(strip(readFileSync("src/components/landing/HowItWorks.tsx", "utf8"))).toContain('const TAG = "[--tag:var(--orange)] tag-glow"');
+    expect(strip(readFileSync("src/components/landing/HowItWorks.tsx", "utf8"))).not.toMatch(/orange/); // the step cards are green pixels on dark; orange stays the one button
   });
 
   it("the orange tags are readable, and light up on hover: orange on --bg at rest, --on-fill on orange when lit, with a glow", () => {

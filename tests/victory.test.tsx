@@ -39,14 +39,14 @@ beforeEach(() => matchMedia(false));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("WIN", () => {
-  it("shows WIN, the result line, the ways onward and the radar as its one animated element", async () => {
+  it("shows WIN, the result line, the ways onward and the pixel globe as its one animated element", async () => {
     serve(finished("won"));
     render(<VictoryScreen gameId="g1" />);
     await done();
     expect(screen.getByTestId("outcome")).toHaveTextContent("WIN");
     expect(screen.getByText("> VICTORY. ALL TEN NATIONS CONQUERED IN 6 ROUNDS.")).toBeInTheDocument();
-    expect(screen.getByTestId("outcome-art")).toHaveAttribute("data-kind", "radar");
-    expect(screen.getAllByTestId("radar-scope")).toHaveLength(1);
+    expect(screen.getByTestId("outcome-art")).toHaveAttribute("data-kind", "globe");
+    expect(screen.getAllByTestId("hero-globe")).toHaveLength(1);
     const nav = screen.getByRole("navigation", { name: "Next" });
     expect(within(nav).getByRole("link", { name: /new campaign/i })).toHaveAttribute("href", "/new-game");
     expect(within(nav).getByRole("link", { name: /my games/i })).toHaveAttribute("href", "/games");
@@ -75,15 +75,14 @@ describe("WIN", () => {
 });
 
 describe("LOSS", () => {
-  it("shows LOSS, who won, a still radar frame (no animated scope) and the winner's row on top", async () => {
+  it("shows LOSS, who won, a still globe frame and the winner's row on top", async () => {
     serve(finished("lost"));
     render(<VictoryScreen gameId="g1" />);
     await done();
     expect(screen.getByTestId("outcome")).toHaveTextContent("LOSS");
     expect(screen.getByText(/> DEFEAT\. .* WINS\./)).toBeInTheDocument();
     expect(screen.getByTestId("outcome-art")).toHaveAttribute("data-kind", "still");
-    expect(screen.queryByTestId("radar-scope")).not.toBeInTheDocument();
-    expect(screen.getByTestId("radar-fallback")).toHaveAttribute("data-still");
+    expect(screen.getAllByTestId("hero-globe")).toHaveLength(1);
     const rows = within(screen.getByRole("table", { name: "Final standings" })).getAllByRole("row").slice(1);
     expect(rows[0]).toHaveAttribute("data-player", "p4");
     expect(rows[0]).toHaveAttribute("data-winner");
@@ -95,28 +94,29 @@ describe("LOSS", () => {
 });
 
 describe("motion", () => {
-  it("under reduced motion the win is one still frame", async () => {
+  it("under reduced motion the win is one still frame (the globe never starts its loop)", async () => {
     matchMedia(true);
+    const raf = vi.spyOn(window, "requestAnimationFrame");
     serve(finished("won"));
     render(<VictoryScreen gameId="g1" />);
     await done();
-    expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-motion", "still");
-    expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-mode", "fallback");
-    expect(screen.getByTestId("radar-fallback")).toHaveAttribute("data-still");
+    expect(screen.getByTestId("hero-globe")).toBeInTheDocument();
+    expect(raf).not.toHaveBeenCalled();
   });
 
-  it("without WebGL (the iPhone case) the radar is the SVG fallback", async () => {
+  it("the globe is a plain 2D canvas with a still SVG under it (no WebGL, so nothing to fall back from on an iPhone)", async () => {
     serve(finished("won"));
     render(<VictoryScreen gameId="g1" />);
     await done();
-    expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-mode", "fallback"); // jsdom has no WebGL2
+    expect(screen.getByTestId("hero-globe-static")).toBeInTheDocument();
+    expect(readFileSync("src/components/landing/HeroGlobe.tsx", "utf8")).not.toMatch(/getContext\(\s*["']webgl/);
   });
 
   it("never shows two animated things at once", async () => {
     serve(finished("won"));
     render(<VictoryScreen gameId="g1" />);
     await done();
-    expect(document.querySelectorAll("canvas, [data-testid=radar-scope]").length).toBeLessThanOrEqual(1);
+    expect(document.querySelectorAll("canvas").length).toBeLessThanOrEqual(1);
   });
 });
 

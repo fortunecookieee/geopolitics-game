@@ -83,9 +83,9 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
     expect(css).toContain("--font-display: var(--font-vt323)");
   });
 
-  it("heavy WebGL (Dither, Radar, ReflectiveCard) is only used by the landing page and victory screens", () => {
+  it("heavy WebGL (Dither, ReflectiveCard) is only used by the landing page and victory screens", () => {
     const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || f.endsWith(join("components", "BackgroundDither.tsx")) || f.endsWith(join("app", "page.tsx")) || f.endsWith("useCanvasTurn.ts") || f.endsWith(join("components", "webgl.ts"));
-    const heavy = using(/<RadarScope\b|<BackgroundDither\b|from "@\/components\/Radar"|from "@\/components\/Dither"|from "@\/components\/ReflectiveCard"|BackgroundDither"/).filter((f) => !zone(f));
+    const heavy = using(/<BackgroundDither\b|from "@\/components\/Dither"|from "@\/components\/ReflectiveCard"|BackgroundDither"/).filter((f) => !zone(f));
     expect(heavy).toEqual([]);
   });
 
@@ -115,7 +115,7 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
   });
 
   it("the vendor files never lose the WebGL context on cleanup (React dev mode re-runs it on the same canvas)", () => {
-    for (const f of ["Dither", "Radar", "ReflectiveCard"]) expect(readFileSync(`src/components/${f}.tsx`, "utf8")).not.toMatch(/\.loseContext\(\)/);
+    for (const f of ["Dither", "ReflectiveCard", "vendor/SpecularButton", "vendor/PixelCard"]) expect(readFileSync(`src/components/${f}.tsx`, "utf8")).not.toMatch(/\.loseContext\(\)/);
   });
 });
 

@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { HudPanel } from "@/components/hud/HudPanel";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
-import { RadarFallback } from "@/components/landing/RadarFallback";
-import { RadarScope } from "@/components/landing/RadarScope";
+import { HeroGlobe } from "@/components/landing/HeroGlobe";
 import { Flag } from "@/components/newgame/Flag";
 import { fetchAllEvents, fetchGame, FAILURE_COPY, homeCodes, profileOf, resultLine, standingsOf, type BoardEvent, type GameView } from "@/lib/board";
 import { soldiersText } from "@/lib/newGame";
@@ -16,8 +15,8 @@ const chip = "t-micro cut-sm px-1.5 py-px uppercase tracking-[0.08em] [--cut-fil
 
 /**
  * The victory and defeat screen (task 8.11, DESIGN.md 9.19). It reads the public game and its events and decides
- * nothing. A WIN has the one calm animated element, the radar (it pauses off screen and stands still under reduced
- * motion, and RadarScope falls back to a still SVG where WebGL is missing); a LOSS has the same radar as a still frame.
+ * nothing. A WIN has the one calm animated element, the pixel globe (it pauses off screen and stands still under reduced
+ * motion); a LOSS has the same globe as a still frame.
  * A game that is not finished sends the visitor back to the board.
  */
 export function VictoryScreen({ gameId }: { gameId: string }) {
@@ -104,8 +103,8 @@ export function VictoryScreen({ gameId }: { gameId: string }) {
             {resultLine(game)}
           </p>
         </div>
-        <div aria-hidden="true" data-testid="outcome-art" data-kind={won ? "radar" : "still"} className="relative size-36 shrink-0 md:size-44">
-          {won ? <RadarScope className="min-h-0! size-full" /> : <RadarFallback still />}
+        <div aria-hidden="true" data-testid="outcome-art" data-kind={won ? "globe" : "still"} className="relative size-36 shrink-0 md:size-44">
+          <HeroGlobe still={!won} className="size-full" />
         </div>
       </div>
 

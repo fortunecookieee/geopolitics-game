@@ -1,0 +1,25 @@
+/* A "How it works" step card (DESIGN.md 9.32): our dark panel colour with cut corners over the vendored PixelCard. The doubled class beats
+   the vendor stylesheet's single-class rules whatever the load order. */
+.pixel-card.step-card {
+  --pixel-card-surface: var(--surface-1);
+  --pixel-card-edge: color-mix(in srgb, var(--line-strong) 55%, transparent);
+  --pixel-card-edge-active: color-mix(in srgb, var(--phosphor) 45%, transparent);
+  --pixel-card-highlight: transparent;
+  --pixel-card-shadow: none;
+  --step-cut: 14px;
+  width: 100%;
+  height: auto;
+  min-height: 15rem;
+  place-items: start stretch;
+  padding: 1.5rem;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--pixel-card-surface);
+  clip-path: polygon(0 0, calc(100% - var(--step-cut)) 0, 100% var(--step-cut), 100% 100%, var(--step-cut) 100%, 0 calc(100% - var(--step-cut)));
+}
+.pixel-card.step-card::after {
+  border-radius: 0;
+}
+.pixel-card.step-card:focus-visible {
+  box-shadow: none;
+}

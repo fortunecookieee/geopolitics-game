@@ -663,23 +663,6 @@ html[data-boot="pending"] body > :not(.boot-overlay) {
   }
 }
 
-/* The radar drawn without WebGL (DESIGN.md 9.7): one sweep layer turning gently, transform only, 6 seconds a turn.
-   Paused off screen (data-offscreen on the radar box) and when the tab is hidden; still under reduced motion. */
-@keyframes radar-sweep {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@utility radar-sweep {
-  transform-origin: 50% 50%;
-  animation: radar-sweep 6s linear infinite;
-  [data-offscreen] & {
-    animation-play-state: paused;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
 
 /* The metal campaign card (DESIGN.md 9.9): no rounded corners (the cut-lg shape instead), and a slow shine that drifts
    across it, about 6 seconds a pass. One soft grey band moved with transform only (cheap, no WebGL). It sits under the
@@ -780,4 +763,15 @@ html[data-boot="pending"] body > :not(.boot-overlay) {
   z-index: -1;
   pointer-events: none;
   background: radial-gradient(ellipse 62% 52% at 14% 42%, color-mix(in srgb, var(--bg) 65%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 55%, transparent 100%);
+}
+
+/* The "How it works" shade (DESIGN.md 9.32): a soft dark patch behind the centred title and intro, which sit straight on the dither. Like the
+   hero's, it is transparent before it reaches the section's edges, so there is no seam. */
+.how-shade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 34% at 50% 20%, color-mix(in srgb, var(--bg) 65%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 55%, transparent 100%);
 }

@@ -26,3 +26,16 @@ Our edits:
    a throwaway element first. No hex colours are needed in our components.
 7. CSS: the delivered stylesheet ended in the middle of the label rule, so the closing brace is added; `text-decoration: none` (links); the
    `data-fallback` and reduced-motion rules at the end.
+
+## PixelCard (`PixelCard.tsx`, `PixelCard.css`)
+
+Our edits:
+
+1. A typed props interface (`PixelCardProps`).
+2. `noFocus` is on by default: the card is not a tab stop (no `tabindex`) and keyboard focus does not trigger the effect. Pass `noFocus={false}` to get the old behaviour.
+3. Reduced motion: the pixels are drawn once as a still frame (the card is switched on at mount and stays on), no intro, no twinkle, no pointer spotlight or click pulse, and no animation loop.
+4. Colours may be `var(--token)` or `color-mix(...)`: the browser works them out on a throwaway element after mount (a canvas cannot read them). The colour list is split on commas that are not inside brackets, so `color-mix(...)` survives a comma-separated string.
+5. The component never reads the browser while rendering (the glow colour is worked out inside the effect), so the server markup and the first client render are identical.
+6. Guards for browsers without `ResizeObserver` or `IntersectionObserver`; a `getContext` that throws falls back to no canvas.
+7. No `loseContext()` (there was none; it is a 2D canvas). It pauses off screen as delivered.
+8. The CSS is as delivered; our card look (dark panel colour, cut corners, thin edge) is `src/components/landing/StepCard.css`.

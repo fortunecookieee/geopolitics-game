@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OWNER_COLORS, ownerColor } from "@/lib/ownerColors";
 import { DITHER_BACKGROUND, DITHER_WAVE } from "@/components/BackgroundDither";
-import { RADAR_COLOR } from "@/components/landing/RadarScope";
 import { colourDistance, contrast } from "./helpers/contrast";
 
 const css = readFileSync("src/app/globals.css", "utf8");
@@ -102,11 +101,6 @@ describe("colour tokens (DESIGN.md section 2)", () => {
     expect(DITHER_WAVE).toBe(token("dither-wave"));
     expect(DITHER_BACKGROUND).toBe(token("bg"));
     for (const name of ["phosphor", "orange", "gold", "danger"]) expect(DITHER_WAVE).not.toBe(token(name));
-  });
-
-  it("the radar keeps its original bright green #0bd937 (not the calmer interface green)", () => {
-    expect(RADAR_COLOR).toBe("#0bd937");
-    expect(RADAR_COLOR).not.toBe(token("phosphor"));
   });
 
   it("the interface green is the calmer terminal green #1bac3d (owner, 2026-10-27; it was #0bd937)", () => {

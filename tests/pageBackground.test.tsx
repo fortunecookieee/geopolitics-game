@@ -40,12 +40,12 @@ describe("the page background", () => {
     expect(readFileSync("src/components/landing/PageFade.tsx", "utf8")).not.toMatch(/use client|addEventListener|onScroll/);
   });
 
-  it("the background is bright (--bg-strength 0.9, the owner found 0.35 too dark), and the hero shade and the metal blocks keep text off the brightest wave", () => {
+  it("the background is bright (--bg-strength 0.9, the owner found 0.35 too dark), and the hero and how-it-works shades keep text off the brightest wave", () => {
     const strength = Number(/--bg-strength:\s*([\d.]+)/.exec(root)![1]);
     expect(strength).toBe(0.9);
     const read = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     // the hero text sits straight on the dither under the hero shade (computed in tests/landingHero.test.tsx); the step cards and the section title are metal
-    expect(read("src/components/landing/HowItWorks.tsx")).toMatch(/<MetalPanel/);
+    expect(read("src/components/landing/HowItWorks.tsx")).toMatch(/how-shade/); // the title and intro sit on a soft shade (computed in tests/howItWorks.test.tsx)
     // the semi-transparent plates are gone
     for (const f of ["LandingHero", "HowItWorks", "HeroStrip"]) expect(read(`src/components/landing/${f}.tsx`), f).not.toMatch(/var\(--surface-1\)_9\d%/);
   });

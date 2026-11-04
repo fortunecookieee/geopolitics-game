@@ -1,26 +1,13 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RadarScope } from "@/components/landing/RadarScope";
 import { BackgroundDither } from "@/components/BackgroundDither";
 import { resetWebGL2CheckForTests } from "@/components/webgl";
 
 // The canvases draw with WebGL; here they are stand-ins that record how they were mounted and told to pause.
-const seen = vi.hoisted(() => ({ radar: [] as Record<string, unknown>[], dither: [] as Record<string, unknown>[], radarMounts: 0, ditherMounts: 0 }));
-vi.mock("@/components/Radar", async () => {
-  const React = await import("react");
-  return {
-    default: function Radar(props: Record<string, unknown>) {
-      seen.radar.push(props);
-      React.useEffect(() => {
-        seen.radarMounts += 1;
-      }, []);
-      return React.createElement("canvas", { "data-testid": "radar-canvas" });
-    },
-  };
-});
+const seen = vi.hoisted(() => ({ dither: [] as Record<string, unknown>[], ditherMounts: 0 }));
 vi.mock("@/components/Dither", async () => {
   const React = await import("react");
   return {
@@ -46,10 +33,8 @@ beforeEach(() => {
   reduced = false;
   narrow = false;
   fine = true;
-  seen.radar = [];
   seen.dither = [];
   seen.ditherMounts = 0;
-  seen.radarMounts = 0;
   observers = [];
   mq.clear();
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -86,138 +71,25 @@ function show(testId: string, width: number, height: number) {
 }
 const last = (list: Record<string, unknown>[]) => list[list.length - 1];
 
-describe("one heavy animation at a time: the radar has priority, the background yields by slowing, never by stopping", () => {
-  // the background's frame rate: undefined = full speed (30 on phones); 15 = yielding to the radar
-  const bgFps = () => last(seen.dither).maxFps;
-
-  it("at the top only the background is on screen: it runs at full speed", () => {
-    render(
-      <>
-        <BackgroundDither />
-        <RadarScope />
-      </>,
-    );
+describe("the background is the only WebGL animation on the page", () => {
+  it("at the top it runs at full speed (30 frames a second on phones), is never throttled for another canvas and is not frozen", () => {
+    render(<BackgroundDither />);
     show("background-dither", 1280, 700);
-    show("radar-scope", 0, 0);
-    expect(bgFps()).toBeUndefined();
+    expect(last(seen.dither).maxFps).toBeUndefined();
     expect(last(seen.dither).disableAnimation).toBe(false);
-    expect(last(seen.radar).paused).toBe(true);
   });
 
-  it("the radar sweeps whenever any part of it is on screen, and the background slows to 15 frames a second meanwhile (it never freezes)", () => {
-    render(
-      <>
-        <BackgroundDither />
-        <RadarScope />
-      </>,
-    );
-    show("background-dither", 1280, 700);
-    show("radar-scope", 300, 40); // a small corner of the radar comes into view: the radar wins
-    expect(last(seen.radar).paused).toBe(false);
-    expect(bgFps()).toBe(15);
-    expect(last(seen.dither).disableAnimation).toBe(false); // the background keeps moving
+  it("the old radar priority is gone: no shared canvas-turn hook and no yield rate", () => {
+    expect(existsSync("src/components/useCanvasTurn.ts")).toBe(false);
+    expect(existsSync("src/components/Radar.tsx")).toBe(false);
+    expect(readFileSync("src/components/BackgroundDither.tsx", "utf8")).not.toMatch(/useCanvasTurn|YIELD_FPS|radar/i);
   });
 
-  it("a large screen shows the radar from the first moment: the background still moves (the bug: it used to freeze)", () => {
-    render(
-      <>
-        <BackgroundDither />
-        <RadarScope />
-      </>,
-    );
-    show("background-dither", 2000, 1150);
-    show("radar-scope", 560, 560);
-    expect(last(seen.dither).disableAnimation).toBe(false);
-    expect(last(seen.dither).maxFps).toBe(15);
-    // and it is never given the freeze flag in any combination of what is on screen
-    for (const [a, b] of [[1000, 0], [0, 400], [900, 900], [10, 20], [0, 0]] as const) {
-      show("background-dither", a, 1);
-      show("radar-scope", b, 1);
-      expect(last(seen.dither).disableAnimation).toBe(false);
-    }
-  });
-
-  it("the background speeds back up when the radar leaves the screen", () => {
-    render(
-      <>
-        <BackgroundDither />
-        <RadarScope />
-      </>,
-    );
-    show("background-dither", 1280, 100);
-    show("radar-scope", 560, 560);
-    expect(bgFps()).toBe(15);
-    show("radar-scope", 0, 0);
-    expect(bgFps()).toBeUndefined();
-    expect(last(seen.radar).paused).toBe(true);
-  });
-
-  it("on a phone the yielding background is still capped to 15 and the running one to 30", () => {
-    narrow = true;
-    render(
-      <>
-        <BackgroundDither />
-        <RadarScope />
-      </>,
-    );
-    show("background-dither", 360, 700);
-    show("radar-scope", 0, 0);
-    expect(bgFps()).toBe(30);
-    show("radar-scope", 300, 300);
-    expect(bgFps()).toBe(15);
-  });
-
-  it("the radar pauses when it is off screen, even with nothing else on screen", () => {
-    render(<RadarScope />);
-    show("radar-scope", 560, 560);
-    expect(last(seen.radar).paused).toBe(false);
-    show("radar-scope", 0, 0);
-    expect(last(seen.radar).paused).toBe(true);
-  });
-
-  it("the radar does not stay paused because of a stale earlier reading (the old bug)", () => {
-    render(
-      <>
-        <BackgroundDither />
-        <RadarScope />
-      </>,
-    );
-    // the hero last reported a large area and has not reported since; the radar is now on screen
-    show("background-dither", 1280, 300);
-    show("radar-scope", 560, 140);
-    expect(last(seen.radar).paused).toBe(false);
-  });
-
-  it("never runs both canvases at full speed at once", () => {
-    render(
-      <>
-        <BackgroundDither />
-        <RadarScope />
-      </>,
-    );
-    for (const [a, b] of [[1000, 0], [0, 400], [900, 900], [10, 20], [0, 0]] as const) {
-      show("background-dither", a, 1);
-      show("radar-scope", b, 1);
-      const bgFull = last(seen.dither).maxFps === undefined || last(seen.dither).maxFps === 30;
-      const radarRuns = last(seen.radar).paused === false;
-      expect(bgFull && radarRuns).toBe(false);
-    }
-  });
-
-  it("under reduced motion the hero is one still frame and the radar is the still SVG radar (no WebGL)", () => {
+  it("under reduced motion the hero is one still frame", () => {
     reduced = true;
-    render(
-      <>
-        <BackgroundDither />
-        <RadarScope />
-      </>,
-    );
-    expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-motion", "still");
-    expect(screen.getByTestId("radar-fallback")).toHaveAttribute("data-still");
-    expect(seen.radar).toHaveLength(0);
+    render(<BackgroundDither />);
     expect(last(seen.dither).disableAnimation).toBe(false);
   });
-;
 });
 
 describe("the full-page Dither background", () => {
@@ -295,44 +167,7 @@ describe("the full-page Dither background", () => {
   });
 });
 
-describe("RadarScope", () => {
-  it("is decoration, one contact per nation, mouse interaction on, colour --phosphor", () => {
-    render(<RadarScope />);
-    const p = last(seen.radar);
-    expect(screen.getByTestId("radar-scope")).toHaveAttribute("aria-hidden", "true");
-    expect(p).toMatchObject({ targets: 10, mouseInteraction: true, color: "#0bd937" });
-    expect(["sweep", "pulse"]).toContain(p.mode);
-  });
-
-  it("switches to the still SVG radar when reduced motion is switched on while the page is open", () => {
-    render(<RadarScope />);
-    expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-mode", "webgl");
-    expect(seen.radarMounts).toBe(1);
-    act(() => {
-      reduced = true;
-      mq.forEach((fn) => fn());
-    });
-    expect(screen.getByTestId("radar-scope")).toHaveAttribute("data-mode", "fallback");
-    expect(screen.getByTestId("radar-fallback")).toHaveAttribute("data-still");
-  });
-;
-
-  it("shows the SVG radar (with a gentle CSS sweep) when WebGL2 cannot be created", () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    render(<RadarScope />);
-    expect(screen.queryByTestId("radar-canvas")).not.toBeInTheDocument();
-    expect(screen.getByTestId("radar-fallback")).not.toHaveAttribute("data-still");
-  });
-;
-
-  it("the vendor file still pauses when hidden or off screen, and never loses the WebGL context on cleanup", () => {
-    const source = readFileSync("src/components/Radar.tsx", "utf8");
-    for (const needle of ["visibilitychange", "document.hidden", "IntersectionObserver", "cancelAnimationFrame", "(prefers-reduced-motion: reduce)"]) {
-      expect(source, needle).toContain(needle);
-    }
-    expect(source).not.toMatch(/\.loseContext\(\)/);
-  });
-
+describe("the vendor files", () => {
   it("the Dither vendor file still pauses when hidden or off screen, has a disableAnimation freeze, and never loses the context", () => {
     const source = readFileSync("src/components/Dither.tsx", "utf8");
     for (const needle of ["visibilitychange", "document.hidden", "IntersectionObserver", "cancelAnimationFrame", "(prefers-reduced-motion: reduce)", "disableAnimation"]) {

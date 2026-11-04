@@ -40,18 +40,20 @@ Battle commentary is written by Google Gemini (called from the server only, with
 - **Flag images:** [flag-icons](https://github.com/lipis/flag-icons) version **7.6.0** by Panayiotis Lipiridis, used under the
   **MIT licence**. Only the 4:3 SVGs for our 234 countries are copied into [`public/flags`](public/flags), with the licence
   file next to them (`public/flags/LICENSE`).
-- **Dither background, Radar and metal card:** [React Bits](https://reactbits.dev) (MIT + Commons Clause: free to use as
+- **Dither background, start button and step cards:** [React Bits](https://reactbits.dev) (MIT + Commons Clause: free to use as
   part of an application) "Dither" (JavaScript + CSS variant, [`src/components/Dither.tsx`](src/components/Dither.tsx)
-  and `Dither.css`), "Radar" ([`src/components/Radar.tsx`](src/components/Radar.tsx)) and "ReflectiveCard"
-  ([`src/components/ReflectiveCard.tsx`](src/components/ReflectiveCard.tsx)), plain WebGL, no extra packages. Used only
-  on the landing (and later victory) screens, through [`BackgroundDither`](src/components/BackgroundDither.tsx),
-  [`RadarScope`](src/components/landing/RadarScope.tsx) and [`CampaignCard`](src/components/landing/CampaignCard.tsx).
-  **Edits to the vendored files** (each also listed in DESIGN.md 9.7):
-  - all three: a typed props interface; no `loseContext()` in the cleanup (React dev mode re-runs it on the same canvas).
+  and `Dither.css`), "SpecularButton" ([`src/components/vendor/SpecularButton.tsx`](src/components/vendor/SpecularButton.tsx)) and
+  "PixelCard" ([`src/components/vendor/PixelCard.tsx`](src/components/vendor/PixelCard.tsx)), plus an unused "ReflectiveCard"
+  ([`src/components/ReflectiveCard.tsx`](src/components/ReflectiveCard.tsx)). No extra packages. Used only on the landing (and
+  victory) screens, through [`BackgroundDither`](src/components/BackgroundDither.tsx),
+  [`StartButton`](src/components/landing/StartButton.tsx) and [`StepCard`](src/components/landing/StepCard.tsx).
+  **Edits to the vendored files** (the new ones are listed in [`src/components/vendor/README.md`](src/components/vendor/README.md),
+  each also in DESIGN.md 9.7 to 9.32):
+  - all of them: a typed props interface; no `loseContext()` in the cleanup (React dev mode re-runs it on the same canvas).
   - Dither: `maxFps` (an optional frame-rate cap, 30 on phones) and `onFailure` (a silent signal when there is no WebGL2
     context, a shader fails or the context is lost, so the page shows its static CSS dither).
-  - Radar: `onFailure` (the same signal, so the page shows its SVG radar) and a fallback from half-float to 8-bit render
-    targets when the GPU cannot use them.
+  - SpecularButton: `onFailure` and a solid fallback look, `as` (a real link), CSS variables for the colours, still frame under reduced motion.
+  - PixelCard: not a tab stop, still frame under reduced motion, CSS variables for the colours.
   - ReflectiveCard: two icons from an icon package replaced by text glyphs (no icon package installed), no console
     output on a shader failure, and an optional `dpr` cap.
 - **Fonts:** VT323 (display), IBM Plex Mono and IBM Plex Sans, loaded with `next/font/google` (open licences).
