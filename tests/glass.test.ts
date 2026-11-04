@@ -44,16 +44,25 @@ describe("the footer", () => {
   });
 });
 
-describe("the floating header", () => {
+describe("the header bar", () => {
   const header = readFileSync("src/components/header/SiteHeader.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  it("is a sticky glass box inset 12px on phones and 16px from 768px, with a 4px blur on phones and 10px on larger screens", () => {
+  it("is one sticky glass bar across the full width, with a 4px blur on phones and 10px on larger screens, and no floating box margins", () => {
     const cls = /<header[^>]*className="([^"]+)"/.exec(header)![1];
-    for (const c of ["glass", "sticky", "top-3", "mx-3", "md:top-4", "md:mx-4", "[--glass-blur:4px]", "md:[--glass-blur:10px]"]) expect(cls, c).toContain(c);
-    expect(cls).not.toMatch(/bg-surface|border-b/); // the glass recipe supplies fill and border
+    for (const c of ["glass-bar", "sticky", "top-0", "w-full", "[--glass-blur:4px]", "md:[--glass-blur:10px]"]) expect(cls.split(" "), c).toContain(c);
+    expect(cls).not.toMatch(/\bmx-|md:mx-|top-3|md:top-4|max-w-|bg-surface|border-b/); // full width; the glass-bar recipe supplies fill and the bottom border
+    const bar = /@utility glass-bar \{([\s\S]*?)\n\}\n/.exec(css)![1];
+    expect(bar).toMatch(/border-bottom: 1px solid/);
+    expect(bar).not.toMatch(/(^|\s)border:/);
   });
-  it("scroll padding covers the box plus its gaps, so #how-it-works is not hidden under it", () => {
-    expect(css).toMatch(/--header-h: 140px;/); // phones: two rows (about 112px) + 12px above + a gap
-    expect(css).toMatch(/--header-h: 96px;/); // 768px and up: one row (about 64px) + 16px above + a gap
+  it("the row inside lines up with the page content: the same centred 1280px container and side padding", () => {
+    const row = /<div className=\{`relative ([^`]*)`\}/.exec(header)![1];
+    for (const c of ["mx-auto", "max-w-[1280px]", "px-4", "md:px-6", "lg:px-8"]) expect(row.split(" "), c).toContain(c);
+    const board = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
+    for (const c of ["mx-auto", "max-w-[1280px]", "px-4", "md:px-6", "lg:px-8"]) expect(board, c).toContain(c);
+  });
+  it("scroll padding covers the bar, so #how-it-works is not hidden under it", () => {
+    expect(css).toMatch(/--header-h: 120px;/); // phones: two rows (about 113px) + a gap
+    expect(css).toMatch(/--header-h: 72px;/); // 768px and up: one row (about 57px) + a gap
   });
   it("text over the glass header at the top of the page keeps 4.5:1 (the same worst case as the footer)", () => {
     expect(contrast(token("text"), glass)).toBeGreaterThanOrEqual(4.5);

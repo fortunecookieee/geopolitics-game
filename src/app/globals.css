@@ -70,7 +70,7 @@
 
   /* The sticky header's height (DESIGN.md 9.8b): two rows on phones, one row of 56px from 768px. Used as scroll
      padding so a section scrolled to (e.g. #how-it-works) is not hidden under the header. */
-  --header-h: 140px;
+  --header-h: 120px;
 
   /* The page background (DESIGN.md 9.8): the strength of the full-page Dither. 0.9 is bright (the owner found 0.35 too
      dark), so no text sits directly on it: every heading, label and paragraph is on a dark plate (97% --surface-1), over
@@ -130,7 +130,7 @@
   }
   @media (min-width: 768px) {
     :root {
-      --header-h: 96px;
+      --header-h: 72px;
     }
   }
   html {
@@ -330,6 +330,18 @@
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--grey) 28%, transparent),
     0 10px 28px rgb(0 0 0 / 0.35);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--surface-1);
+  }
+}
+
+/* The header bar (DESIGN.md 9.29): the glass recipe as a full-width bar, with only a thin bottom border and a shadow below it. */
+@utility glass-bar {
+  background: color-mix(in srgb, var(--surface-1) var(--glass-alpha), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 10px));
+  backdrop-filter: blur(var(--glass-blur, 10px));
+  border-bottom: 1px solid color-mix(in srgb, var(--grey) 38%, transparent);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     background: var(--surface-1);
   }
