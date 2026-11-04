@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
-import { SPEEDS, describeEvent, type BoardEvent, type Names, type Speed } from "@/lib/board";
+import { SPEEDS, ownerSlot, type BoardEvent, type GameView, type Speed } from "@/lib/board";
+import { plainEvent, previousOwners } from "@/lib/gameGuide";
 
 const TIE_LABEL: Record<string, string> = { attacker: "ATK", defender: "DEF", tie: "TIE" };
 
@@ -18,25 +20,27 @@ function Dice({ event }: { event: BoardEvent }) {
 }
 
 /**
- * Every event, newest at the top, with the NPC's own stated reason and the commentary text from the server. The speed
+ * Every event as a plain sentence ("Ada took Brazil from Egypt."), newest at the top, player names in their owner colours
+ * (the names are text, so colour is never the only signal), with the NPC's own stated reason and the commentary text from the server. The speed
  * buttons and SKIP only change how fast events are SHOWN; SKIP jumps to the server's current state.
  */
 export function EventFeed({
   events,
-  names,
+  game,
   speed,
   onSpeed,
   queued,
   onSkip,
 }: {
   events: readonly BoardEvent[];
-  names: Names;
+  game: GameView;
   speed: Speed;
   onSpeed: (s: Speed) => void;
   queued: number;
   onSkip: () => void;
 }) {
   const newestFirst = [...events].reverse();
+  const before = useMemo(() => previousOwners(events), [events]);
   return (
     <div className="flex flex-col gap-3">
       <div role="group" aria-label="Playback speed" className="flex flex-wrap items-center gap-2">
@@ -60,7 +64,17 @@ export function EventFeed({
         <ol aria-label="Events" className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 lg:max-h-[clamp(18rem,calc(100dvh-14rem),60rem)]">
           {newestFirst.map((e) => (
             <li key={e.seq} data-seq={e.seq} data-type={e.type} className="border-l-2 border-l-line-strong pl-2">
-              <p className="font-mono text-sm uppercase tracking-[0.04em] text-text">{describeEvent(e, names)}</p>
+              <p className="font-mono text-sm text-text">
+                {plainEvent(e, game, before.get(e.seq) ?? null).map((part, i) =>
+                  part.playerId ? (
+                    <span key={i} data-player-name={part.playerId} className="font-semibold" style={{ color: `var(--owner-${Math.max(0, ownerSlot(game.players, part.playerId)) + 1})` }}>
+                      {part.text}
+                    </span>
+                  ) : (
+                    <span key={i}>{part.text}</span>
+                  ),
+                )}
+              </p>
               {e.type === "battle_round" ? <Dice event={e} /> : null}
               {e.reason ? <p className="t-small text-muted-foreground">{e.reason}</p> : null}
               {e.commentary ? (

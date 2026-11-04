@@ -335,6 +335,21 @@
   }
 }
 
+/* Game screen: the dice pairs of a new roll pop in for 320ms (under half a second). Off under reduced motion (see below). */
+@keyframes battle-pop {
+  from {
+    opacity: 0.3;
+    transform: translateY(4px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.battle-pop > li {
+  animation: battle-pop 320ms ease-out both;
+}
+
 /* Terminal cursor and the stepping block spinner. Both stand still under reduced motion (see below). */
 @keyframes blink {
   50% {
@@ -696,6 +711,9 @@ html[data-boot="pending"] body > :not(.boot-overlay) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .battle-pop > li {
+    animation: none;
+  }
   .cut-host {
     animation: none !important;
     transition: none;

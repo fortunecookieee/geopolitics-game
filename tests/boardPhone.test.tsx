@@ -72,18 +72,20 @@ describe("the compact command bar", () => {
     expect(bar.querySelector(".hud-panel")).toBeNull(); // the flat label, not a cut-corner panel with a tag to clip
   });
 
-  it("idle: a hint on one line, then Attack, Transfer and End in ONE row of three 44px buttons (full names kept for screen readers)", async () => {
+  it("idle: a hint on one line, the ONE primary button (Attack), then Transfer and End as a row of two smaller 44px buttons (full names kept for screen readers)", async () => {
     stubMedia(true);
     await open();
     const hint = screen.getByTestId("next-hint");
     expect(hint.className).toContain("max-lg:line-clamp-1");
     expect(hint.getAttribute("title")).toBe("> NEXT: ATTACK, TRANSFER OR END TURN"); // the whole line is still there when it is cut
+    const primary = screen.getByTestId("primary-action");
+    expect(within(primary).getByRole("button", { name: "Attack" })).toBeInTheDocument();
     const group = screen.getByRole("group", { name: "Actions" });
-    expect(group.className).toContain("grid-cols-3");
+    expect(group.className).toContain("grid-cols-2");
     expect(group.className).toContain("lg:grid-cols-1");
     const buttons = within(group).getAllByRole("button");
-    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Attack", "Transfer", "End turn"]);
-    expect(buttons[2]).toHaveTextContent("End");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Transfer", "End turn"]);
+    expect(buttons[1]).toHaveTextContent("End");
     expect(readFileSync("src/components/hud/TerminalChoice.tsx", "utf8")).toContain("min-h-11"); // every choice is at least 44px tall
     for (const b of buttons) expect(b.parentElement!.className).toContain("w-full");
   });
@@ -113,24 +115,24 @@ describe("the compact command bar", () => {
     expect(within(bar).getByText("> STOPPING ENDS YOUR TURN.")).toBeInTheDocument();
   });
 
-  it("on a wide screen the roll controls stay in the BATTLE panel (once) and the bar is not fixed", async () => {
+  it("on a wide screen the roll controls are in COMMAND too (once, never in the BATTLE panel) and the bar is not fixed", async () => {
     stubMedia(false);
     resetSeq(3);
     log = [...history(), ev("attack_started", { attackerCode: "FR", defenderCode: "BR", attackerSoldiers: 7, defenderSoldiers: 2 }, { actorId: HUMAN })];
     game = makeGame({ activeAttack: { attackerCode: "FR", defenderCode: "BR" }, countries: makeGame().countries.map((c) => (c.code === "FR" ? { ...c, ownerId: HUMAN, soldiers: 7 } : c)) });
     await open();
     expect(screen.getAllByRole("button", { name: /^roll dice/i })).toHaveLength(1);
-    expect(within(screen.getByTestId("command-bar")).queryByRole("button", { name: /^roll dice/i })).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("primary-action")).getByRole("button", { name: /^roll dice/i })).toBeInTheDocument();
+    expect(screen.getByTestId("command-bar").className).toContain("max-lg:fixed"); // fixed only below 1024px
   });
 
-  it("an action that needs input expands the same bar (stepper, place button and a way to cancel), still inside the 40% limit", async () => {
+  it("an action that needs input expands the same bar (stepper, the primary place button and a way to cancel), still inside the 40% limit", async () => {
     stubMedia(true);
     game = makeGame({ pendingReinforcements: 3 });
     await open();
     const step = screen.getByTestId("reinforce-step");
     expect(within(step).getByRole("group", { name: "Reinforcements" })).toBeInTheDocument();
-    expect(within(step).getByRole("button", { name: /^place 3/i })).toBeInTheDocument();
-    expect(step.className).toContain("flex-wrap"); // stepper and button share a row
+    expect(within(screen.getByTestId("primary-action")).getByRole("button", { name: /^place 3/i })).toBeInTheDocument(); // the primary button, in its fixed place
     const src2 = src("src/components/board/CommandPanel.tsx");
     expect((src2.match(/Cancel/g) ?? []).length).toBeGreaterThanOrEqual(2); // attack and transfer can each be closed back to the compact bar
   });

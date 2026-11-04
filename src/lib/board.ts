@@ -340,6 +340,8 @@ export function commandOf(game: GameView, canAct: boolean): Command {
 // ---------------------------------------------------------------- the battle panel reads the events (it computes nothing)
 
 export interface Round {
+  /** The event number of this roll (a new roll has a new number). */
+  seq: number;
   /** Soldiers before this roll, as the server reported them (the previous step's numbers). */
   attackerBefore: number | null;
   defenderBefore: number | null;
@@ -387,6 +389,7 @@ export function battleOf(events: readonly BoardEvent[]): Battle | null {
     const q = e.payload;
     if (e.type === "battle_round") {
       battle.last = {
+        seq: e.seq,
         attackerBefore: prevA,
         defenderBefore: prevD,
         attackerAfter: num(q.attackerSoldiersAfter),

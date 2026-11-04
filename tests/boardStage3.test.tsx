@@ -193,8 +193,7 @@ describe("BATTLE panel states", () => {
     ev("battle_round", { attackerCode: "DE", defenderCode: "BR", pairings: [{ attackerDie: 1, defenderDie: 6, winner: "defender" }], attackerLosses: 1, defenderLosses: 0, attackerSoldiersAfter: 1, defenderSoldiersAfter: 2, outcome: "failed" }, { actorId: HUMAN }),
     ev("attack_stopped", { attackerCode: "DE", defenderCode: "BR", reason: "failed" }, { actorId: HUMAN }),
   ];
-  const panel = (events: BoardEvent[], g: GameView, humanTurn: boolean, canRoll = false) =>
-    render(<BattlePanel battle={battleOf(events)} game={g} display={displayOf(g)} humanTurn={humanTurn} canRoll={canRoll} busy={false} onRoll={() => {}} onStop={() => {}} />);
+  const panel = (events: BoardEvent[], g: GameView, humanTurn: boolean) => render(<BattlePanel battle={battleOf(events)} game={g} display={displayOf(g)} humanTurn={humanTurn} />);
 
   it("on my turn with no attack active, a rival's finished battle is not shown as current: NO ATTACK IN PROGRESS", () => {
     panel(rivalBattle(), makeGame(), true);
@@ -219,13 +218,10 @@ describe("BATTLE panel states", () => {
     expect(screen.getByTestId("battle-label")).toHaveTextContent(/last battle/i);
   });
 
-  it("an attack in progress is LIVE and offers ROLL DICE and STOP ATTACK with the warning that stopping ends the turn", () => {
-    panel(ownBattle().slice(0, 1), makeGame({ activeAttack: { attackerCode: "DE", defenderCode: "BR" } }), true, true);
+  it("an attack in progress is LIVE; the roll controls are not here (they are the primary action in COMMAND)", () => {
+    panel(ownBattle().slice(0, 1), makeGame({ activeAttack: { attackerCode: "DE", defenderCode: "BR" } }), true);
     expect(screen.getByTestId("battle-label")).toHaveTextContent(/live/i);
-    expect(screen.getByRole("button", { name: /^roll dice/i })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /continue attack/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^stop attack/i })).toBeInTheDocument();
-    expect(screen.getByText("> STOPPING ENDS YOUR TURN.")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("the soldiers read BEFORE > AFTER with the shared 1 SOLDIER / 2 SOLDIERS helper, and nothing like '1 > 0 · 0 SOLDIERS'", () => {
@@ -248,7 +244,7 @@ describe("page shape", () => {
   const board = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
   it("no empty space on tall screens: the board fills the height (flex column, a growing grid whose last row stretches, panels fill their cells, the feed grows with the screen)", () => {
     expect(board).toMatch(/<main className="mx-auto flex w-full[^"]*flex-1 flex-col/);
-    expect(board).toMatch(/grid min-w-0 flex-1 gap-6 max-lg:content-start[^"]*lg:grid-rows-\[auto_auto_1fr\]/);
+    expect(board).toMatch(/grid min-w-0 flex-1 gap-6 max-lg:content-start[^"]*lg:grid-rows-\[auto_auto_auto_1fr\]/);
     expect(readFileSync("src/components/board/Section.tsx", "utf8")).toContain("h-full");
     expect(readFileSync("src/components/board/EventFeed.tsx", "utf8")).toContain("lg:max-h-[clamp(18rem,calc(100dvh-14rem),60rem)]");
   });

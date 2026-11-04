@@ -10,6 +10,8 @@ import { BattlePanel } from "./BattlePanel";
 import { CommandPanel } from "./CommandPanel";
 import { CommentaryPanel } from "./CommentaryPanel";
 import { EventFeed } from "./EventFeed";
+import { PhaseTracker, WhatNow } from "./GuideBar";
+import { HowToPlay } from "./HowToPlay";
 import { PlayersPanel } from "./PlayersPanel";
 import { ResignControl } from "./ResignControl";
 import { Section } from "./Section";
@@ -17,12 +19,14 @@ import { Theatre } from "./Theatre";
 import { useBoard } from "./useBoard";
 import { useCommand } from "./useCommand";
 import { useCompact } from "./useCompact";
+import { stepOf, whatNow } from "@/lib/gameGuide";
 
 /**
  * The game board (task 8.5, DESIGN.md 9.17). Anyone can look: the real state, the whole event history, and NPC turns
  * played back at 1X/2X/4X (display only). The owner also plays: COMMAND (what the state allows) and BATTLE (rolls); the
- * server decides everything. Desktop: command and players on the left, theatre and battle in the middle, the feed on the
- * right. Phone: one column (theatre, battle, a sticky command bar, then the collapsed feed and players).
+ * server decides everything. Above everything: the "what now?" sentence and the turn steps. Desktop: the rival strip across
+ * the top; command and commentary on the left, theatre and battle in the middle, the feed on the right. Phone: one column
+ * (theatre, battle, a sticky command bar, then the collapsed feed and players).
  */
 export function BoardScreen({ gameId }: { gameId: string }) {
   const b = useBoard(gameId);
@@ -83,6 +87,12 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
   const finished = game.status !== "in_progress";
   const result = resultLine(game);
   const spectating = b.owner === false;
+  const rival = current && !(b.owner === true && current.id === game.humanPlayerId) ? current.name : null;
+  const waiting = (b.queued > 0 || !game.isHumanTurn) && !b.busy;
+  const countryName = (code: string) => game.countries.find((x) => x.code === code)?.name ?? code;
+  const hint = { game, command: c.command, spectating, waiting, mode: c.mode, from: c.from, to: c.to, amount: c.amount, rolled };
+  const sentence = whatNow({ ...hint, countryName, rival });
+  const step = stepOf({ game, command: c.command, mode: c.mode });
 
   const turnText = finished
     ? "> GAME OVER"
@@ -131,6 +141,12 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
         </div>
       ) : null}
 
+      <div className="mt-4 flex flex-col gap-2" data-testid="guide">
+        <WhatNow text={sentence} />
+        <PhaseTracker step={step} />
+      </div>
+      {b.owner === true && game.status === "in_progress" ? <HowToPlay /> : null}
+
       <div aria-live="assertive" data-testid="board-line">
         {b.line ? <p className="mt-3 font-mono text-sm uppercase tracking-[0.06em] text-danger">{b.line}</p> : null}
       </div>
@@ -140,39 +156,39 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
         </div>
       ) : null}
 
-      <div className="mt-6 grid min-w-0 flex-1 gap-6 max-lg:content-start lg:grid-cols-[17rem_minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto_1fr]">
-        <div className="min-w-0 max-lg:order-1 lg:col-start-2 lg:row-start-1">
+      <div className="mt-6 grid min-w-0 flex-1 gap-6 max-lg:content-start lg:grid-cols-[17rem_minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto_auto_1fr]">
+        <div className="min-w-0 max-lg:order-1 lg:col-start-2 lg:row-start-2">
           <Section label="[ 02 ] Theatre" index={1}>
-            <Theatre game={game} display={display} selectable={c.selectable} onPick={c.pick} chosen={{ from: c.from, to: c.to }} toLabel={toLabel} />
+            <Theatre game={game} display={display} selectable={c.selectable} roleOf={c.pickRole} onPick={c.pick} chosen={{ from: c.from, to: c.to }} toLabel={toLabel} />
           </Section>
         </div>
-        <div className="min-w-0 max-lg:order-2 lg:col-start-2 lg:row-start-2">
+        <div className="min-w-0 max-lg:order-2 lg:col-start-2 lg:row-span-2 lg:row-start-3">
           <Section label="[ 04 ] Battle" index={3}>
-            <BattlePanel battle={battle} game={game} display={display} humanTurn={humanTurn} canRoll={canAct && c.phase === "battle" && !compact} busy={b.busy} onRoll={() => void c.roll()} onStop={() => void c.stop()} />
+            <BattlePanel battle={battle} game={game} display={display} humanTurn={humanTurn} />
           </Section>
         </div>
         <div
           ref={bar}
           data-testid="command-bar"
-          className="min-w-0 max-lg:order-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[40dvh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-3 max-lg:pt-2 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:col-start-1 lg:row-start-1"
+          className="min-w-0 max-lg:order-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[40dvh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-3 max-lg:pt-2 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:col-start-1 lg:row-start-2"
         >
           <Section label="[ 00 ] Command" index={4} flatOnPhone>
-            <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} rolled={rolled} battleControls={compact} onEndTurn={() => void c.endTurn()} />
+            <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} rolled={rolled} onEndTurn={() => void c.endTurn()} />
           </Section>
         </div>
-        <div className="min-w-0 max-lg:order-4 lg:col-start-2 lg:row-start-3">
+        <div className="min-w-0 max-lg:order-4 lg:col-start-1 lg:row-span-2 lg:row-start-3">
           <Section label="[ 05 ] Commentary" index={5} collapsedOnPhone>
             <CommentaryPanel events={b.events} names={names} loading={b.commentaryLoading} gone={b.commentaryGone} />
           </Section>
         </div>
-        <div className="min-w-0 max-lg:order-5 lg:col-start-3 lg:row-span-3 lg:row-start-1">
+        <div className="min-w-0 max-lg:order-5 lg:col-start-3 lg:row-span-3 lg:row-start-2">
           <Section label="[ 03 ] Event feed" index={2} collapsedOnPhone>
-            <EventFeed events={b.events} names={names} speed={b.speed} onSpeed={b.setSpeed} queued={b.queued} onSkip={b.skip} />
+            <EventFeed events={b.events} game={game} speed={b.speed} onSpeed={b.setSpeed} queued={b.queued} onSkip={b.skip} />
           </Section>
         </div>
-        <div className="min-w-0 max-lg:order-6 lg:col-start-1 lg:row-span-2 lg:row-start-2">
+        <div className="min-w-0 max-lg:order-6 lg:col-span-3 lg:col-start-1 lg:row-start-1">
           <Section label="[ 01 ] Players" index={0} collapsedOnPhone>
-            <PlayersPanel game={game} display={display} homes={homes} />
+            <PlayersPanel game={game} display={display} homes={homes} events={b.events} />
           </Section>
         </div>
       </div>

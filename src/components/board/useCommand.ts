@@ -52,6 +52,15 @@ export function useCommand(game: GameView, display: Display, can: boolean, act: 
     return null;
   }
 
+  /** What choosing a valid card would do, as words for the card (null when it is not a valid choice, or is already chosen). */
+  function pickRole(code: string): string | null {
+    if (selectable(code) !== "valid" || code === sel.from || code === sel.to) return null;
+    if (mode === "reinforce") return "Place here";
+    if (mode === "attack") return isMine(code) ? "Attack from" : "Target";
+    if (mode === "transfer") return sel.from === null ? "Take from" : "Move to";
+    return null;
+  }
+
   function pick(code: string) {
     if (selectable(code) !== "valid") return;
     if (mode === "reinforce") return set({ to: code });
@@ -76,6 +85,7 @@ export function useCommand(game: GameView, display: Display, can: boolean, act: 
     chooseMode: (m: Mode) => set({ mode: m, from: null, to: null, amount: null }),
     setAmount: (n: number) => set({ amount: n }),
     selectable,
+    pickRole,
     pick,
     clear: () => set({ from: null, to: null, amount: null }),
     place: () => (sel.to ? act("reinforce", { placements: [{ code: sel.to, count: amount }] }) : Promise.resolve(false)),
