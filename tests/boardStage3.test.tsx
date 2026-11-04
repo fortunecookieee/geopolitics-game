@@ -244,13 +244,15 @@ describe("page shape", () => {
   const board = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
   it("no empty space on tall screens: the board fills the height (flex column, a growing grid whose last row stretches, panels fill their cells, the feed grows with the screen)", () => {
     expect(board).toMatch(/<main className="mx-auto flex w-full[^"]*flex-1 flex-col/);
-    expect(board).toMatch(/grid min-w-0 flex-1 gap-6 max-lg:content-start[^"]*lg:grid-rows-\[auto_auto_auto_1fr\]/);
+    expect(board).toMatch(/grid min-w-0 flex-1 gap-6 max-lg:content-start[^"]*lg:grid-rows-\[auto_auto_auto_auto_1fr\]/);
     expect(readFileSync("src/components/board/Section.tsx", "utf8")).toContain("h-full");
     expect(readFileSync("src/components/board/EventFeed.tsx", "utf8")).toContain("lg:max-h-[clamp(18rem,calc(100dvh-14rem),60rem)]");
   });
-  it("no new WebGL: no canvas, context or heavy animation component anywhere in the board", () => {
+  it("no WebGL and no heavy animation component anywhere in the board; the only canvas context is the globe's 2D one", () => {
     for (const f of readdirSync("src/components/board")) {
-      expect(readFileSync(`src/components/board/${f}`, "utf8"), f).not.toMatch(/getContext|WebGL|<canvas|components\/(Dither|Radar|ReflectiveCard)|BackgroundDither/);
+      const code = readFileSync(`src/components/board/${f}`, "utf8");
+      expect(code, f).not.toMatch(/WebGL|components\/(Dither|Radar|ReflectiveCard)|BackgroundDither/);
+      if (f !== "GlobePanel.tsx") expect(code, f).not.toMatch(/getContext|<canvas/);
     }
     expect(readFileSync("src/app/games/[id]/victory/page.tsx", "utf8")).not.toMatch(/WebGL|Dither|Radar|ReflectiveCard/);
   });

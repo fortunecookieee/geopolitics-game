@@ -6,6 +6,7 @@ project does not depend on any website staying the same.
 | File | What it is | How it was made |
 |---|---|---|
 | `worldometers-population-2026.json` | 234 countries and territories with their population, in the order and with the names printed on the source page. | `npm run fetch-population` (`scripts/fetch-population.mts`). Retrieved 2026-10-24. |
+| `../src/lib/globe/land.json`, `../src/lib/globe/coords.json` | The game globe's data: faint land outlines (simplified to 0.1 degree) and one latitude/longitude per country code. | `npm run build-globe-data` (`scripts/build-globe-data.mts`), from `world-countries`. |
 | `country-reference.json` | For each row above: ISO 3166-1 alpha-2 code, display name, continent, flag emoji. | `npm run build-country-reference` (`scripts/build-country-reference.mts`). |
 
 ## Sources and licences
@@ -16,7 +17,8 @@ project does not depend on any website staying the same.
   **Open Database License (ODbL) 1.0**, https://opendatacommons.org/licenses/odbl/1-0/ .
   `country-reference.json` is a derived database and is therefore offered under the same ODbL licence, with this credit.
   The licence covers this data only, not the game's code.
-  `world-countries` is a development-only dependency used by the build script; it is never sent to the browser.
+  `src/lib/globe/land.json` and `src/lib/globe/coords.json` (the border outlines and `latlng` points used by the game globe) are derived from the same dataset and are offered under the same ODbL licence, with this credit.
+  `world-countries` is a development-only dependency used by the build scripts; it is never sent to the browser (only the small derived files are).
 
 ## How the matching was done (no guessing)
 

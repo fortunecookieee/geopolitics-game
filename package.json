@@ -18,6 +18,7 @@
     "check-env": "node --env-file-if-exists=.env.local scripts/check-env.mts",
     "fetch-population": "node scripts/fetch-population.mts",
     "build-country-reference": "node scripts/build-country-reference.mts",
+    "build-globe-data": "node scripts/build-globe-data.mts",
     "test:emulator": "firebase emulators:exec --only firestore,auth --project demo-geopolitics-test \"vitest run --config vitest.emulator.config.ts\"",
     "seed:countries": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed-countries.mts",
     "seed:emulator": "firebase emulators:exec --only firestore --project demo-geopolitics-seed \"tsx --conditions=react-server scripts/seed-countries.mts --write\"",

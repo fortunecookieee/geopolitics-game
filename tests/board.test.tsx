@@ -159,12 +159,15 @@ describe("rendering the real state", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("> ERROR: CAMPAIGN NOT FOUND.");
   });
 
-  it("creates no WebGL context and uses no canvas", async () => {
+  it("creates no WebGL context; the only canvas is the attack globe's 2D one", async () => {
     const { container } = await open();
-    expect(container.querySelector("canvas")).toBeNull();
+    expect(container.querySelectorAll("canvas")).toHaveLength(1);
+    expect(container.querySelector("canvas")).toHaveAttribute("data-testid", "globe-canvas");
     for (const f of readdirSync("src/components/board")) {
       const code = readFileSync(`src/components/board/${f}`, "utf8");
-      expect(code, f).not.toMatch(/getContext|WebGL|<canvas|components\/(Dither|Radar|ReflectiveCard)/);
+      expect(code, f).not.toMatch(/WebGL|components\/(Dither|Radar|ReflectiveCard)/);
+      if (f !== "GlobePanel.tsx") expect(code, f).not.toMatch(/getContext|<canvas/);
+      else expect(code).toMatch(/getContext\("2d"\)/);
     }
   });
 });
