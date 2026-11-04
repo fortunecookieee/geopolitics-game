@@ -44,15 +44,16 @@ describe("the footer", () => {
   });
 });
 
-describe("the header bar", () => {
+describe("the header bar (solid, 9.29)", () => {
   const header = readFileSync("src/components/header/SiteHeader.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  it("is one sticky glass bar across the full width, with a 4px blur on phones and 10px on larger screens, and no floating box margins", () => {
+  it("is one sticky, full-width, solid dark bar: opaque fill, a thin bottom border, no blur and no floating box margins", () => {
     const cls = /<header[^>]*className="([^"]+)"/.exec(header)![1];
-    for (const c of ["glass-bar", "sticky", "top-0", "w-full", "[--glass-blur:4px]", "md:[--glass-blur:10px]"]) expect(cls.split(" "), c).toContain(c);
-    expect(cls).not.toMatch(/\bmx-|md:mx-|top-3|md:top-4|max-w-|bg-surface|border-b/); // full width; the glass-bar recipe supplies fill and the bottom border
-    const bar = /@utility glass-bar \{([\s\S]*?)\n\}\n/.exec(css)![1];
+    for (const c of ["header-bar", "sticky", "top-0", "w-full"]) expect(cls.split(" "), c).toContain(c);
+    expect(cls).not.toMatch(/\bmx-|md:mx-|top-3|md:top-4|max-w-|bg-surface|border-b|glass|blur/);
+    const bar = /@utility header-bar \{([\s\S]*?)\n\}\n/.exec(css)![1];
+    expect(bar).toMatch(/background: var\(--surface-1\);/); // fully opaque: nothing shows through
     expect(bar).toMatch(/border-bottom: 1px solid/);
-    expect(bar).not.toMatch(/(^|\s)border:/);
+    expect(bar).not.toMatch(/(^|\s)border:|backdrop-filter|color-mix\(in srgb, var\(--surface-1\)/);
   });
   it("the row inside lines up with the page content: the same centred 1280px container and side padding", () => {
     const row = /<div className=\{`relative ([^`]*)`\}/.exec(header)![1];
@@ -64,8 +65,8 @@ describe("the header bar", () => {
     expect(css).toMatch(/--header-h: 120px;/); // phones: two rows (about 113px) + a gap
     expect(css).toMatch(/--header-h: 72px;/); // 768px and up: one row (about 57px) + a gap
   });
-  it("text over the glass header at the top of the page keeps 4.5:1 (the same worst case as the footer)", () => {
-    expect(contrast(token("text"), glass)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(token("muted"), glass)).toBeGreaterThanOrEqual(4.5);
+  it("text on the solid bar keeps 4.5:1 (the bar is --surface-1, so the page behind it cannot change that)", () => {
+    expect(contrast(token("text"), token("surface-1"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("muted"), token("surface-1"))).toBeGreaterThanOrEqual(4.5);
   });
 });

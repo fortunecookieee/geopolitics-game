@@ -1,33 +1,35 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { GLOBE_GREENS, SPHERE } from "@/lib/globe/colors";
-import { drawHeroGlobe, heroGridPath, heroView, HERO_BASE, HERO_RADIUS, HERO_STILL } from "@/lib/globe/hero";
+import { drawHeroGlobe, buildLandMask, dotGrid, heroView, HERO_BASE, HERO_DOTS, HERO_RADIUS, HERO_STILL, unproject } from "@/lib/globe/hero";
+import { PIXEL_GREEN } from "@/lib/globe/colors";
 
 const C = HERO_BASE / 2;
 const R = HERO_BASE * HERO_RADIUS;
+const CELL = (2 * R) / HERO_DOTS;
 const FRAME_MS = 1000 / 30;
 
-/** The still globe: plain markup that depends on nothing, so the server and the browser render the same thing, and what stays if the canvas cannot be used. */
+/**
+ * The still globe: plain markup that depends on nothing, so the server and the browser render the same thing, and what stays if the
+ * canvas cannot be used. The same dot grid as the canvas, all dim (the land is only known once its outlines have loaded).
+ */
 function StillGlobe() {
+  const dots = dotGrid().filter((d) => unproject(d.x, d.y, HERO_STILL));
+  const size = CELL * 0.56;
   return (
     <svg viewBox={`0 0 ${HERO_BASE} ${HERO_BASE}`} aria-hidden="true" focusable="false" className="absolute inset-0 size-full" data-testid="hero-globe-static">
-      <defs>
-        <radialGradient id="hero-sphere" cx="38%" cy="33%" r="75%">
-          <stop offset="0" stopColor={SPHERE.core} />
-          <stop offset="1" stopColor={SPHERE.edge} />
-        </radialGradient>
-      </defs>
-      <circle cx={C} cy={C} r={R} fill="url(#hero-sphere)" />
-      <path d={heroGridPath(HERO_STILL)} fill="none" stroke={GLOBE_GREENS.meridian} strokeOpacity={0.34} strokeWidth={1} />
-      <circle cx={C} cy={C} r={R} fill="none" stroke={GLOBE_GREENS.outline} strokeWidth={2.2} />
+      <g fill={PIXEL_GREEN} fillOpacity={0.2} shapeRendering="crispEdges">
+        {dots.map((d) => (
+          <rect key={`${d.x}:${d.y}`} x={(C + d.x * R - size / 2).toFixed(1)} y={(C - d.y * R - size / 2).toFixed(1)} width={size.toFixed(1)} height={size.toFixed(1)} />
+        ))}
+      </g>
     </svg>
   );
 }
 
 /**
- * The landing hero's large glowing globe (DESIGN.md "Landing hero"). A decorative picture, so it is hidden from screen readers.
- * The server renders the still SVG; after mount a flat 2D canvas (no WebGL) takes over and turns it once every 90 seconds,
+ * The landing hero's large pixel globe (DESIGN.md 9.31). A decorative picture, so it is hidden from screen readers.
+ * The server renders the still SVG; after mount a flat 2D canvas (no WebGL) takes over, draws chunky square dots (land bright, ocean dim, in the interface green) and turns it once every 90 seconds,
  * about 30 frames a second, only while it is on screen and the tab is visible. Under reduced motion it draws one still frame.
  * If the canvas cannot be used the SVG stays. The land outlines load on demand.
  */
@@ -50,7 +52,7 @@ export function HeroGlobe({ className }: { className?: string }) {
     const still = box.querySelector<SVGElement>("svg");
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const reduced = mq?.matches ?? false;
-    let land: Parameters<typeof drawHeroGlobe>[3] = null;
+    let mask: Uint8Array | null = null;
     let size = 0;
     let onScreen = true;
     let frame = 0;
@@ -62,7 +64,7 @@ export function HeroGlobe({ className }: { className?: string }) {
       if (size === 0) return;
       const dpr = el.width / size;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawHeroGlobe(g, size, reduced ? HERO_STILL : heroView(now - start), land);
+      drawHeroGlobe(g, size, reduced ? HERO_STILL : heroView(now - start), mask);
       el.style.opacity = "1";
       if (still) still.style.opacity = "0";
     };
@@ -104,7 +106,7 @@ export function HeroGlobe({ className }: { className?: string }) {
       sync();
     };
     import("@/lib/globe/land").then((m) => {
-      land = m.LAND;
+      mask = buildLandMask(m.LAND);
       loaded();
     }, loaded);
 

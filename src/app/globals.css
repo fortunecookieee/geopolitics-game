@@ -335,16 +335,12 @@
   }
 }
 
-/* The header bar (DESIGN.md 9.29): the glass recipe as a full-width bar, with only a thin bottom border and a shadow below it. */
-@utility glass-bar {
-  background: color-mix(in srgb, var(--surface-1) var(--glass-alpha), transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur, 10px));
-  backdrop-filter: blur(var(--glass-blur, 10px));
+/* The header bar (DESIGN.md 9.29): a solid dark bar with a thin bottom border. Fully opaque and with no backdrop blur, so content never shows
+   through it while scrolling and the browser has no blur to repaint. */
+@utility header-bar {
+  background: var(--surface-1);
   border-bottom: 1px solid color-mix(in srgb, var(--grey) 38%, transparent);
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    background: var(--surface-1);
-  }
 }
 
 /* Game screen: the dice pairs of a new roll pop in for 320ms (under half a second). Off under reduced motion (see below). */

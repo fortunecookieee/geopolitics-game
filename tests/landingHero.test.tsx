@@ -8,7 +8,9 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { HeroGlobe } from "@/components/landing/HeroGlobe";
 import { HeroStrip } from "@/components/landing/HeroStrip";
 import { LandingHero } from "@/components/landing/LandingHero";
-import { heroGridPath, heroView, HERO_STILL, HERO_TURN_MS } from "@/lib/globe/hero";
+import { PIXEL_GREEN } from "@/lib/globe/colors";
+import { project } from "@/lib/globe/math";
+import { dotGrid, heroView, HERO_DOTS, HERO_STILL, HERO_TURN_MS, isLand, MASK_H, MASK_W, unproject, unwrapRing } from "@/lib/globe/hero";
 import { contrast } from "./helpers/contrast";
 import { fakeAuthService } from "./helpers/fakeAuth";
 
@@ -99,6 +101,48 @@ describe("the row of two framed boxes", () => {
   });
 });
 
+describe("the pixel globe", () => {
+  it("is drawn in the interface green (the --phosphor token), not teal", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    expect(/--phosphor:\s*(#[0-9a-fA-F]{6})/.exec(css)![1].toLowerCase()).toBe(PIXEL_GREEN.toLowerCase());
+    const src = readFileSync("src/lib/globe/hero.ts", "utf8");
+    expect(src).not.toMatch(/GLOBE_GREENS|#219791|#43A185|arc\(|createRadialGradient/); // no smooth circles or gradients: square dots only
+    expect(src).toContain("fillRect");
+  });
+  it("the dot grid is square, centred and round", () => {
+    const grid = dotGrid();
+    expect(grid.length).toBeGreaterThan(HERO_DOTS * HERO_DOTS * 0.7);
+    expect(grid.length).toBeLessThan(HERO_DOTS * HERO_DOTS * 0.8);
+    expect(grid.every((d) => d.x * d.x + d.y * d.y <= 0.97)).toBe(true);
+    expect(Math.abs(grid.reduce((a, d) => a + d.x, 0))).toBeLessThan(1e-6);
+  });
+  it("turns screen positions back into places on the earth (the inverse of the game globe's projection)", () => {
+    const view = { lon: 20, lat: 18 };
+    for (const [lat, lng] of [[0, 20], [48, 2], [-34, 18], [10, 60], [60, -10]] as const) {
+      const p = project(lat, lng, view);
+      const back = unproject(p.x, p.y, view)!;
+      expect(back.lat).toBeCloseTo(lat, 5);
+      expect(back.lng).toBeCloseTo(lng, 5);
+    }
+    expect(unproject(1.2, 0, view)).toBeNull();
+  });
+  it("land lookups use a degree-sized mask", () => {
+    const mask = new Uint8Array(MASK_W * MASK_H);
+    mask[79 * MASK_W + 200] = 1; // the cell from 10 to 11 degrees north, 20 to 21 east
+    expect(isLand(mask, 10.5, 20.5)).toBe(true);
+    expect(isLand(mask, -40, -100)).toBe(false);
+    expect(isLand(mask, 10.5, 20.5 + 360)).toBe(true); // longitudes wrap
+  });
+  it("land rings are unwrapped across the date line and closed along the pole when they go all the way round", () => {
+    const across = unwrapRing([170, 60, -170, 62, -170, 70, 170, 68], 1);
+    expect(across.map((p) => p[0])).toEqual([170, 190, 190, 170]); // no jump of 340 degrees
+    const ring: number[] = [];
+    for (let lng = -180; lng <= 180; lng += 60) ring.push(lng, -70);
+    const round = unwrapRing(ring, 1);
+    expect(round.slice(-2)).toEqual([[180, -90], [-180, -90]]);
+  });
+});
+
 describe("the hero globe", () => {
   it("the server markup is the still SVG and a hidden canvas, the same every time (no hydration mismatch)", () => {
     const a = renderToString(<HeroGlobe />);
@@ -120,13 +164,12 @@ describe("the hero globe", () => {
     expect(heroView(0)).toEqual(HERO_STILL);
     expect(heroView(HERO_TURN_MS / 2).lon).toBeCloseTo(HERO_STILL.lon + 180, 5);
     expect(HERO_TURN_MS).toBeGreaterThanOrEqual(60000);
-    expect(heroGridPath(HERO_STILL)).toMatch(/^M/);
   });
   it("under reduced motion it draws once and never starts the loop", async () => {
     const raf = vi.spyOn(window, "requestAnimationFrame");
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
     const calls: string[] = [];
-    const fake = { setTransform: () => calls.push("t"), clearRect: () => calls.push("clear"), createRadialGradient: () => ({ addColorStop() {} }), beginPath() {}, arc() {}, fill: () => calls.push("fill"), stroke() {}, moveTo() {}, lineTo() {}, set fillStyle(_v: unknown) {}, set strokeStyle(_v: unknown) {}, set lineWidth(_v: unknown) {}, set globalAlpha(_v: unknown) {}, set lineCap(_v: unknown) {}, set lineJoin(_v: unknown) {}, set shadowColor(_v: unknown) {}, set shadowBlur(_v: unknown) {} };
+    const fake = { setTransform: () => calls.push("t"), clearRect: () => calls.push("clear"), createRadialGradient: () => ({ addColorStop() {} }), beginPath() {}, arc() {}, fill: () => calls.push("fill"), fillRect: () => calls.push("fill"), stroke() {}, moveTo() {}, lineTo() {}, set fillStyle(_v: unknown) {}, set strokeStyle(_v: unknown) {}, set lineWidth(_v: unknown) {}, set globalAlpha(_v: unknown) {}, set lineCap(_v: unknown) {}, set lineJoin(_v: unknown) {}, set shadowColor(_v: unknown) {}, set shadowBlur(_v: unknown) {} };
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(fake as never);
     Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, value: 400 });
     render(<HeroGlobe />);
