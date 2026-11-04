@@ -135,6 +135,7 @@
   }
   html {
     scroll-padding-top: var(--header-h);
+    scroll-behavior: smooth; /* anchors (How it works) glide; off under reduced motion by the global rule at the end; Next.js is told via data-scroll-behavior on <html> */
     font-family: var(--font-sans);
     line-height: 1.5;
   }
@@ -317,22 +318,17 @@
 }
 
 /*
- * Glass (DESIGN.md 9.17): a translucent --surface-1 box over the page background, with a blur, a fine grey border with an
- * inner top highlight and a soft shadow. --glass-alpha is how much surface colour covers the background; it is high enough
- * that text keeps 4.5:1 over the brightest dither pixel (tests/glass.test.ts recomputes the worst case). --glass-blur is the
- * blur radius (the header lowers it on phones). Browsers without backdrop-filter get a solid surface instead.
+ * Glass (DESIGN.md 9.17): a nearly opaque --surface-1 box over the page background, with a fine grey border with an
+ * inner top highlight and a soft shadow. It has NO backdrop blur any more (DESIGN.md 9.33): at this opacity the blur was invisible, but the
+ * browser had to repaint it every frame the dither moved behind it. --glass-alpha is how much surface colour covers the background; it is high enough
+ * that text keeps 4.5:1 over the brightest dither pixel (tests/glass.test.ts recomputes the worst case).
  */
 @utility glass {
   background: color-mix(in srgb, var(--surface-1) var(--glass-alpha), transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur, 10px));
-  backdrop-filter: blur(var(--glass-blur, 10px));
   border: 1px solid color-mix(in srgb, var(--grey) 38%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--grey) 28%, transparent),
     0 10px 28px rgb(0 0 0 / 0.35);
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    background: var(--surface-1);
-  }
 }
 
 /* The header bar (DESIGN.md 9.29): a solid dark bar with a thin bottom border. Fully opaque and with no backdrop blur, so content never shows
@@ -774,4 +770,20 @@ html[data-boot="pending"] body > :not(.boot-overlay) {
   z-index: -1;
   pointer-events: none;
   background: radial-gradient(ellipse 50% 34% at 50% 20%, color-mix(in srgb, var(--bg) 65%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 55%, transparent 100%);
+}
+
+/* Motion that applies everywhere (DESIGN.md 9.33): hover and press changes take 150 to 250 ms with ease-out, and a page fades in when the route changes
+   (every route has its own <main>, which is created fresh on navigation). Opacity only, so nothing is laid out or repainted; off under reduced motion. */
+@keyframes route-in {
+  from {
+    opacity: 0;
+  }
+}
+main {
+  animation: route-in 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  main {
+    animation: none;
+  }
 }

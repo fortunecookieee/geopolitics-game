@@ -36,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${vt323.variable} ${plexMono.variable} ${plexSans.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
       // The head script below may add data-boot to this element before React starts; that is the only reason for this flag.
       suppressHydrationWarning
     >

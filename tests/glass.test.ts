@@ -23,11 +23,9 @@ describe("glass panels", () => {
     expect(Math.min(...Object.values(values))).toBeLessThan(4.7); // pin the lowest: orange, 4.6:1
   });
 
-  it("is a blurred translucent panel with a -webkit- prefix and a solid fallback", () => {
+  it("is a nearly opaque panel with a fine border, an inner highlight and NO backdrop blur (the blur repainted every frame the dither moved)", () => {
     const glassRule = /@utility glass \{([\s\S]*?)\n\}\n/.exec(css)![1];
-    expect(glassRule).toMatch(/-webkit-backdrop-filter: blur\(var\(--glass-blur, 10px\)\)/);
-    expect(glassRule).toMatch(/\n  backdrop-filter: blur\(var\(--glass-blur, 10px\)\)/);
-    expect(glassRule).toMatch(/@supports not[\s\S]*background: var\(--surface-1\)/);
+    expect(glassRule).not.toMatch(/backdrop-filter/);
     expect(glassRule).toMatch(/inset 0 1px 0/); // the inner top highlight
   });
 });

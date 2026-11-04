@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Dither from "@/components/Dither";
+import { isScrolling, subscribeScrolling } from "@/lib/scrollState";
 import { hasWebGL2, useBootPending, useFinePointer, useNarrowScreen, usePrefersReducedMotion } from "@/components/webgl";
 
 /**
@@ -16,14 +17,18 @@ import { hasWebGL2, useBootPending, useFinePointer, useNarrowScreen, usePrefersR
  *   trackpad), never on touch, and never under reduced motion; the vendor listens on window, so the canvas itself
  *   ignores the pointer.
  * - Limits: pixel ratio 1 on phones and 1.5 on desktop; at most 30 frames a second on phones; it stops when the tab is
- *   hidden; reduced motion = one still frame.
+ *   hidden; slows to SCROLL_FPS (12) while the page is being scrolled (src/lib/scrollState.ts); reduced motion = one still frame.
  * - Failure: if WebGL2 cannot be created, a shader fails or the context is lost, the vendor reports it (`onFailure`,
  *   silent) and this shows the static CSS dither (`bg-dither-fallback`) instead, so the page is never plain.
  */
 export const DITHER_WAVE = "#9cae86";
 export const DITHER_BACKGROUND = "#070707";
 
+/** While the page is being scrolled the waves slow to this many frames a second (the scroll itself gets the GPU), then speed up again. */
+export const SCROLL_FPS = 12;
+
 export function BackgroundDither() {
+  const scrolling = useSyncExternalStore(subscribeScrolling, isScrolling, () => false);
   const reduced = usePrefersReducedMotion();
   const booting = useBootPending(); // the canvas does not start until the boot screen has ended
   const narrow = useNarrowScreen();
@@ -67,7 +72,7 @@ export function BackgroundDither() {
             scale={0.75}
             intro={!reduced}
             dpr={narrow ? 1 : 1.5}
-            maxFps={narrow ? 30 : undefined}
+            maxFps={scrolling ? SCROLL_FPS : narrow ? 30 : undefined}
             disableAnimation={false}
             onFailure={() => setFailed(true)}
           />

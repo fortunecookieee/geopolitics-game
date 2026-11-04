@@ -9,7 +9,7 @@ import { cn } from "cn"
  * wrapper (`cut-host`); `hostGlow` sets the neon glow colour per variant (the hover, press and focus effect is `cut-host` in globals.css).
  */
 const buttonVariants = cva(
-  "cut-sm inline-flex min-h-11 grow shrink-0 items-center justify-center gap-2 font-mono font-medium uppercase tracking-[0.06em] whitespace-nowrap transition-transform outline-none select-none active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "cut-sm inline-flex min-h-11 grow shrink-0 items-center justify-center gap-2 font-mono font-medium uppercase tracking-[0.06em] whitespace-nowrap transition-transform duration-150 ease-out outline-none select-none active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { drawHeroGlobe, buildLandMask, dotGrid, heroView, HERO_BASE, HERO_DOTS, HERO_RADIUS, HERO_STILL, unproject } from "@/lib/globe/hero";
 import { PIXEL_GREEN } from "@/lib/globe/colors";
+import { isScrolling, subscribeScrolling } from "@/lib/scrollState";
 
 const C = HERO_BASE / 2;
 const R = HERO_BASE * HERO_RADIUS;
@@ -71,6 +72,7 @@ export function HeroGlobe({ className, still = false }: { className?: string; st
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       if (now - lastDraw < FRAME_MS) return;
+      if (isScrolling()) return; // the globe holds its last frame while the page is being scrolled
       lastDraw = now;
       paint(now);
     };
@@ -100,6 +102,7 @@ export function HeroGlobe({ className, still = false }: { className?: string; st
     });
     visibility?.observe(box);
     document.addEventListener("visibilitychange", sync);
+    const unsubscribe = subscribeScrolling(() => {}); // keeps the shared scroll listener on while the globe runs
     const loaded = () => {
       if (dead) return;
       if (frame === 0) paint(start);
@@ -115,6 +118,7 @@ export function HeroGlobe({ className, still = false }: { className?: string; st
       sizeObserver?.disconnect();
       visibility?.disconnect();
       document.removeEventListener("visibilitychange", sync);
+      unsubscribe();
       if (frame !== 0) cancelAnimationFrame(frame);
       frame = 0;
       el.style.opacity = "0";

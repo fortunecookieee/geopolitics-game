@@ -1,5 +1,5 @@
-/* React Bits SpecularButton CSS, as delivered except for the "data-fallback" rules at the end and the closing brace of the label rule
-   (the delivered text ended mid-rule). See src/components/vendor/README.md. */
+/* React Bits SpecularButton CSS, as delivered except for: the "data-fallback" rules at the end, the closing brace of the label rule (the delivered text ended mid-rule), no
+   backdrop-filter (it repaints every frame and we use no blur), and the press transition at 200 ms ease-out. See src/components/vendor/README.md. */
 .specular-button {
   --sb-radius: 18px;
   --sb-tint: #ffffff;
@@ -23,12 +23,10 @@
   color: var(--sb-text-color);
   background: color-mix(in srgb, var(--sb-tint) calc(var(--sb-tint-opacity) * 100%), transparent);
   box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.45);
-  -webkit-backdrop-filter: blur(var(--sb-blur));
-  backdrop-filter: blur(var(--sb-blur));
   cursor: pointer;
   outline: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 200ms ease-out;
   text-decoration: none;
 }
 

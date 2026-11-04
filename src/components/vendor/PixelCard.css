@@ -1,4 +1,4 @@
-/* React Bits PixelCard CSS, as delivered. See src/components/vendor/README.md (our look is set in src/components/landing/StepCard.css). */
+/* React Bits PixelCard CSS, as delivered except the edge transition (200 ms ease-out, was 260 ms ease). See src/components/vendor/README.md (our look is set in src/components/landing/StepCard.css). */
 .pixel-card {
   --pixel-card-surface: linear-gradient(180deg, #17151c 0%, #0f0e13 100%);
   --pixel-card-edge: rgba(255, 255, 255, 0.08);
@@ -38,7 +38,7 @@
     inset 0 0 0 1px var(--pixel-card-edge),
     inset 0 1px 0 var(--pixel-card-highlight);
   pointer-events: none;
-  transition: box-shadow 260ms ease;
+  transition: box-shadow 200ms ease-out;
 }
 
 .pixel-card[data-active]::after {

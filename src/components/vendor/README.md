@@ -24,7 +24,7 @@ Our edits:
    `disabled` on a non-button.
 6. `lineColor`, `baseColor` accept `var(--token)` and `color-mix(...)`: a canvas cannot read them, so the browser works the colour out on
    a throwaway element first. No hex colours are needed in our components.
-7. CSS: the delivered stylesheet ended in the middle of the label rule, so the closing brace is added; `text-decoration: none` (links); the
+7. CSS: no `backdrop-filter` (it repaints every frame and we use no blur); the press transition is 200 ms ease-out. The delivered stylesheet ended in the middle of the label rule, so the closing brace is added; `text-decoration: none` (links); the
    `data-fallback` and reduced-motion rules at the end.
 
 ## PixelCard (`PixelCard.tsx`, `PixelCard.css`)
@@ -38,4 +38,4 @@ Our edits:
 5. The component never reads the browser while rendering (the glow colour is worked out inside the effect), so the server markup and the first client render are identical.
 6. Guards for browsers without `ResizeObserver` or `IntersectionObserver`; a `getContext` that throws falls back to no canvas.
 7. No `loseContext()` (there was none; it is a 2D canvas). It pauses off screen as delivered.
-8. The CSS is as delivered; our card look (dark panel colour, cut corners, thin edge) is `src/components/landing/StepCard.css`.
+8. The CSS is as delivered except the edge transition (200 ms ease-out); our card look (dark panel colour, cut corners, thin edge) is `src/components/landing/StepCard.css`.
