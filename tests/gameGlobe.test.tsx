@@ -659,16 +659,16 @@ describe("the globe on the board", () => {
   }
   const card = (code: string) => screen.getByRole("list", { name: "Countries" }).querySelector(`[data-code="${code}"]`) as HTMLElement;
 
-  it("sits in the middle column with the country cards still the control", async () => {
+  it("heads the middle column with the country cards still the control (in the left one)", async () => {
     await open();
     const globe = screen.getByTestId("globe");
     expect(globe).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Countries" })).getAllByRole("listitem")).toHaveLength(10);
-    // on a wide screen the globe is above the cards in the same column; in the page source the cards come first (so they stack first on a phone)
+    // the cards are in the left column and the globe heads the middle one; in the page source the cards come first (so they stack first on a phone)
     const src = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
     expect(src.indexOf('label="[ 02 ] Theatre"')).toBeLessThan(src.indexOf('label="[ 06 ] Globe"'));
-    expect(src).toMatch(/max-lg:order-1 lg:col-start-2 lg:row-start-2">\s*<Section label="\[ 06 \] Globe" index=\{6\} collapsedOnPhone>/);
-    expect(src).toMatch(/max-lg:order-1 lg:col-start-2 lg:row-start-3">\s*<Section label="\[ 02 \] Theatre"/);
+    expect(src).toMatch(/max-lg:order-1">\s*<Section label="\[ 06 \] Globe" index=\{6\} collapsedOnPhone>/);
+    expect(src).toMatch(/max-lg:order-1">\s*<Section label="\[ 02 \] Theatre"/);
   });
   it("picking an attack target points the globe at it, and cancelling lets go", async () => {
     await open();

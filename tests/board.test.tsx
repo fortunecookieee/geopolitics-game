@@ -145,11 +145,11 @@ describe("rendering the real state", () => {
     expect(mine).toHaveTextContent("1 COUNTRY · 4 SOLDIERS");
   });
 
-  it("shows the round, whose turn it is, and the turn bar", async () => {
+  it("shows the round, whose turn it is, and the turn-order track", async () => {
     await open();
     expect(screen.getByRole("heading", { name: "Round 2" })).toBeInTheDocument();
     expect(screen.getByText("> YOUR TURN")).toBeInTheDocument();
-    expect(screen.getByTestId("turn-bar").children).toHaveLength(10);
+    expect(screen.getByTestId("turn-track").children).toHaveLength(10);
   });
 
   it("a game that cannot be found, and a server fault, show terse fixed lines", async () => {

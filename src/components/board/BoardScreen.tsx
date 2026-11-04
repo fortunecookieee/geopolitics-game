@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
-import { FAILURE_COPY, battleOf, type Display, type GameView, type Names, homeCodes, namesOf, ownerSlot, resultLine } from "@/lib/board";
+import { FAILURE_COPY, battleOf, type Display, type GameView, type Names, homeCodes, namesOf, resultLine } from "@/lib/board";
 import { BattlePanel } from "./BattlePanel";
 import { CommandPanel } from "./CommandPanel";
 import { CommentaryPanel } from "./CommentaryPanel";
 import { EventFeed } from "./EventFeed";
 import { GlobePanel } from "./GlobePanel";
 import { PhaseTracker, WhatNow } from "./GuideBar";
+import { TurnTrack } from "./TurnTrack";
 import { HowToPlay } from "./HowToPlay";
 import { PlayersPanel } from "./PlayersPanel";
 import { ResignControl } from "./ResignControl";
@@ -26,9 +27,10 @@ import { globeFocus } from "@/lib/globe/focus";
 /**
  * The game board (task 8.5, DESIGN.md 9.17). Anyone can look: the real state, the whole event history, and NPC turns
  * played back at 1X/2X/4X (display only). The owner also plays: COMMAND (what the state allows) and BATTLE (rolls); the
- * server decides everything. Above everything: the "what now?" sentence and the turn steps. Desktop: the rival strip across
- * the top; command and commentary on the left, the attack globe, the theatre and the battle in the middle, the feed on the
- * right. Phone: one column (theatre, globe, battle, a sticky command bar, then the collapsed feed and players).
+ * server decides everything. Above everything: the turn-order track, the "what now?" sentence and the turn steps. Desktop:
+ * command, the country cards and the rival strip on the left; the attack globe, the battle and the commentary in the middle;
+ * the event feed on the right. Phone: one column (theatre, globe, battle, a sticky command bar, then the collapsed
+ * commentary, feed and players).
  */
 export function BoardScreen({ gameId }: { gameId: string }) {
   const b = useBoard(gameId);
@@ -129,26 +131,18 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
         </p>
       </header>
 
-      <div aria-label="Turn order" role="img" className="mt-2 flex gap-1 md:mt-3" data-testid="turn-bar">
-        {game.players.map((p) => (
-          <span
-            key={p.id}
-            aria-hidden="true"
-            style={{ backgroundColor: `var(--owner-${Math.max(0, ownerSlot(game.players, p.id)) + 1})` }}
-            className={`h-2 min-w-0 grow ${p.id === display.currentPlayerId ? "opacity-100 outline outline-2 outline-offset-2 outline-grey" : "opacity-40"}`}
-          />
-        ))}
-      </div>
+      <TurnTrack game={game} display={display} homes={homes} finished={finished} />
 
       {result ? (
-        <div className="mt-4 flex flex-col gap-2" role="status">
+        <section role="status" aria-label="Game over" data-testid="game-over" className="mt-4 flex flex-col gap-3 border border-line-strong bg-surface-1 p-4 md:p-6">
+          <h2 className="t-h1 glow-title text-text">GAME OVER</h2>
           <p className="font-mono text-sm uppercase tracking-[0.06em] text-text">{result}</p>
           <div className="max-w-xs">
-            <TerminalChoice href={`/games/${encodeURIComponent(game.id)}/victory`} primary>
+            <TerminalChoice href={`/games/${encodeURIComponent(game.id)}/victory`} primary className="min-h-12 text-base">
               View result
             </TerminalChoice>
           </div>
-        </div>
+        </section>
       ) : null}
 
       <div className="mt-4 flex flex-col gap-2" data-testid="guide">
@@ -166,54 +160,64 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
         </div>
       ) : null}
 
-      <div className="mt-6 grid min-w-0 flex-1 gap-6 max-lg:content-start lg:grid-cols-[17rem_minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto_auto_auto_1fr]">
-        <div className="min-w-0 max-lg:order-1 lg:col-start-2 lg:row-start-3">
-          <Section label="[ 02 ] Theatre" index={1}>
-            <Theatre game={game} display={display} selectable={c.selectable} roleOf={c.pickRole} onPick={c.pick} chosen={{ from: c.from, to: c.to }} toLabel={toLabel} />
-          </Section>
+      {/* Once the game is over the panels stay readable but dimmed, so the result above is the one thing to act on. */}
+      <div data-testid="board-panels" data-dimmed={finished ? "true" : undefined} className={`flex min-w-0 flex-1 flex-col ${finished ? "opacity-50" : ""}`}>
+        {/* Three columns from 1024px: left = command, the country cards and the rival strip; middle = the globe, the battle and the commentary; right = the event feed. Below that the three wrappers vanish (`contents`) and every panel is placed by its own phone order. */}
+        <div className="mt-6 grid min-w-0 flex-1 gap-6 max-lg:content-start lg:grid-cols-[18rem_minmax(0,1fr)_18rem] xl:grid-cols-[24rem_minmax(0,1fr)_20rem]">
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+            <div
+              ref={bar}
+              data-testid="command-bar"
+              className="min-w-0 max-lg:order-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[40dvh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-3 max-lg:pt-2 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
+            >
+              <Section label="[ 00 ] Command" index={4} flatOnPhone>
+                <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} rolled={rolled} onEndTurn={() => void c.endTurn()} />
+              </Section>
+            </div>
+            <div className="min-w-0 max-lg:order-1">
+              <Section label="[ 02 ] Theatre" index={1}>
+                <Theatre game={game} display={display} selectable={c.selectable} roleOf={c.pickRole} onPick={c.pick} chosen={{ from: c.from, to: c.to }} toLabel={toLabel} />
+              </Section>
+            </div>
+            <div className="min-w-0 max-lg:order-6 lg:flex-1">
+              <Section label="[ 01 ] Players" index={0} collapsedOnPhone>
+                <PlayersPanel game={game} display={display} homes={homes} events={b.events} />
+              </Section>
+            </div>
+          </div>
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+            <div className="min-w-0 max-lg:order-1">
+              <Section label="[ 06 ] Globe" index={6} collapsedOnPhone>
+                <GlobePanel game={game} display={display} focus={focus} />
+              </Section>
+            </div>
+            <div className="min-w-0 max-lg:order-2">
+              <Section label="[ 04 ] Battle" index={3}>
+                <BattlePanel battle={battle} game={game} display={display} humanTurn={humanTurn} />
+              </Section>
+            </div>
+            <div className="min-w-0 max-lg:order-4 lg:flex-1">
+              <Section label="[ 05 ] Commentary" index={5} collapsedOnPhone>
+                <CommentaryPanel events={b.events} names={names} loading={b.commentaryLoading} gone={b.commentaryGone} />
+              </Section>
+            </div>
+          </div>
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+            <div className="min-w-0 max-lg:order-5 lg:flex-1">
+              <Section label="[ 03 ] Event feed" index={2} collapsedOnPhone>
+                <EventFeed events={b.events} game={game} speed={b.speed} onSpeed={b.setSpeed} queued={b.queued} onSkip={b.skip} />
+              </Section>
+            </div>
+          </div>
         </div>
-        <div className="min-w-0 max-lg:order-1 lg:col-start-2 lg:row-start-2">
-          <Section label="[ 06 ] Globe" index={6} collapsedOnPhone>
-            <GlobePanel game={game} display={display} focus={focus} />
-          </Section>
+        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm uppercase tracking-[0.06em]">
+          <Link href="/new-game" className="inline-block text-phosphor underline underline-offset-4">
+            &gt; New campaign
+          </Link>
+          <Link href="/games" className="inline-block text-phosphor underline underline-offset-4">
+            &gt; My games
+          </Link>
         </div>
-        <div className="min-w-0 max-lg:order-2 lg:col-start-2 lg:row-span-2 lg:row-start-4">
-          <Section label="[ 04 ] Battle" index={3}>
-            <BattlePanel battle={battle} game={game} display={display} humanTurn={humanTurn} />
-          </Section>
-        </div>
-        <div
-          ref={bar}
-          data-testid="command-bar"
-          className="min-w-0 max-lg:order-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[40dvh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-3 max-lg:pt-2 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:col-start-1 lg:row-span-2 lg:row-start-2"
-        >
-          <Section label="[ 00 ] Command" index={4} flatOnPhone>
-            <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} rolled={rolled} onEndTurn={() => void c.endTurn()} />
-          </Section>
-        </div>
-        <div className="min-w-0 max-lg:order-4 lg:col-start-1 lg:row-span-2 lg:row-start-4">
-          <Section label="[ 05 ] Commentary" index={5} collapsedOnPhone>
-            <CommentaryPanel events={b.events} names={names} loading={b.commentaryLoading} gone={b.commentaryGone} />
-          </Section>
-        </div>
-        <div className="min-w-0 max-lg:order-5 lg:col-start-3 lg:row-span-4 lg:row-start-2">
-          <Section label="[ 03 ] Event feed" index={2} collapsedOnPhone>
-            <EventFeed events={b.events} game={game} speed={b.speed} onSpeed={b.setSpeed} queued={b.queued} onSkip={b.skip} />
-          </Section>
-        </div>
-        <div className="min-w-0 max-lg:order-6 lg:col-span-3 lg:col-start-1 lg:row-start-1">
-          <Section label="[ 01 ] Players" index={0} collapsedOnPhone>
-            <PlayersPanel game={game} display={display} homes={homes} events={b.events} />
-          </Section>
-        </div>
-      </div>
-      <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm uppercase tracking-[0.06em]">
-        <Link href="/new-game" className="inline-block text-phosphor underline underline-offset-4">
-          &gt; New campaign
-        </Link>
-        <Link href="/games" className="inline-block text-phosphor underline underline-offset-4">
-          &gt; My games
-        </Link>
       </div>
       {b.owner === true && game.status === "in_progress" ? (
         <ResignControl

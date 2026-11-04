@@ -5,7 +5,7 @@ import { lastMoveOf } from "@/lib/gameGuide";
 import { OwnerBadge } from "./OwnerBadge";
 
 /**
- * The rival strip: one card per player with their colour and flag, how many countries and soldiers they hold now, their
+ * The rival strip: one card per player with a thin owner-colour edge and their flag, how many countries and soldiers they hold now, their
  * personality badge, and their last move (read from the events shown so far). A player with no countries is greyed out.
  * The game's difficulty is named once in the caption.
  */
@@ -22,7 +22,7 @@ export function PlayersPanel({ game, display, homes, events = [] }: { game: Game
           Rivals play on {difficulty.toUpperCase()}
         </p>
       ) : null}
-      <ul aria-label="Players" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <ul aria-label="Players" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-2">
         {game.players.map((p) => {
           const t = totals(p.id);
           const out = t.countries === 0;
@@ -35,7 +35,7 @@ export function PlayersPanel({ game, display, homes, events = [] }: { game: Game
               data-out={out ? "true" : undefined}
               aria-current={now ? "true" : undefined}
               style={{ borderLeftColor: `var(--owner-${Math.max(0, ownerSlot(game.players, p.id)) + 1})` }}
-              className={`flex min-h-11 min-w-0 flex-col gap-1 border border-l-4 border-line-strong p-2 ${p.isHuman ? "border-l-[var(--owner-1)]" : ""} ${now ? "bg-surface-2" : "bg-surface-1"} ${out ? "opacity-50 grayscale" : ""}`}
+              className={`flex min-h-11 min-w-0 flex-col gap-1 border border-l-2 border-line-strong p-2 ${p.isHuman ? "border-l-[var(--owner-1)]" : ""} ${now ? "bg-surface-2" : "bg-surface-1"} ${out ? "opacity-50 grayscale" : ""}`}
             >
               <span className="flex min-w-0 items-center gap-2">
                 {homes[p.id] ? <Flag code={homes[p.id]} name={p.name} /> : null}

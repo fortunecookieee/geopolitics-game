@@ -244,7 +244,9 @@ describe("page shape", () => {
   const board = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
   it("no empty space on tall screens: the board fills the height (flex column, a growing grid whose last row stretches, panels fill their cells, the feed grows with the screen)", () => {
     expect(board).toMatch(/<main className="mx-auto flex w-full[^"]*flex-1 flex-col/);
-    expect(board).toMatch(/grid min-w-0 flex-1 gap-6 max-lg:content-start[^"]*lg:grid-rows-\[auto_auto_auto_auto_1fr\]/);
+    expect(board).toMatch(/grid min-w-0 flex-1 gap-6 max-lg:content-start[^"]*lg:grid-cols-\[18rem_minmax\(0,1fr\)_18rem\]/);
+    expect(board.match(/contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6/g)).toHaveLength(3); // three real columns on desktop; invisible wrappers on phones
+    expect(board.match(/max-lg:order-\d lg:flex-1/g)).toHaveLength(3); // the last panel of each column grows to the bottom
     expect(readFileSync("src/components/board/Section.tsx", "utf8")).toContain("h-full");
     expect(readFileSync("src/components/board/EventFeed.tsx", "utf8")).toContain("lg:max-h-[clamp(18rem,calc(100dvh-14rem),60rem)]");
   });

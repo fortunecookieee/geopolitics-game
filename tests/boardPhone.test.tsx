@@ -226,7 +226,7 @@ describe("the header on the board page", () => {
     expect(within(screen.getByRole("navigation", { name: "Account" })).getByRole("link", { name: "Sign up" }).className).not.toContain("max-md:hidden");
   });
 
-  it("the round and the turn read as one small line on a phone, followed by the turn bar", async () => {
+  it("the round and the turn read as one small line on a phone, followed by the turn-order track", async () => {
     stubMedia(true);
     await open();
     const h1 = screen.getByRole("heading", { name: "Round 2" });
@@ -234,7 +234,7 @@ describe("the header on the board page", () => {
     expect(h1.className).toContain("max-md:font-mono");
     const turn = screen.getByText("> YOUR TURN");
     expect(turn.className).toContain("max-md:text-xs");
-    expect(turn.compareDocumentPosition(screen.getByTestId("turn-bar")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(turn.compareDocumentPosition(screen.getByTestId("turn-track-block")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

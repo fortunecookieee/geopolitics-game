@@ -156,7 +156,7 @@ export function CommandPanel({
 
   return (
     <div className="flex flex-col gap-2">
-      <p data-testid="next-hint" role="status" aria-live="polite" title={hint} className={`${line} max-lg:line-clamp-1 text-text`}>
+      <p data-testid="next-hint" role="status" aria-live="polite" title={hint} className={`${line} max-lg:line-clamp-1 text-text lg:hidden`}>
         {hint}
       </p>
       {interactive && reasons ? (

@@ -31,7 +31,7 @@ export function Theatre({
   toLabel?: string;
 }) {
   return (
-    <ul aria-label="Countries" className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+    <ul aria-label="Countries" className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3 lg:grid-cols-1 xl:grid-cols-2">
       {game.countries.map((c) => {
         const now = display.countries[c.code] ?? { ownerId: c.ownerId, soldiers: c.soldiers };
         const mine = now.ownerId === game.humanPlayerId;

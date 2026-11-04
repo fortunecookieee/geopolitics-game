@@ -508,9 +508,9 @@ describe("the rival strip", () => {
     // other players' events are not theirs
     expect(lastMoveOf(turn(ev("conquest", { defenderCode: "JP" }, { actorId: "p5" })), g, "p4")).toBe("Turn started");
   });
-  it("the board puts the strip across the top on a wide screen and keeps it last and collapsed on a phone", () => {
+  it("the board puts the strip in the left column under the cards on a wide screen and keeps it last and collapsed on a phone", () => {
     const src = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
-    expect(src).toMatch(/max-lg:order-6 lg:col-span-3 lg:col-start-1 lg:row-start-1">\s*<Section label="\[ 01 \] Players"[^>]*collapsedOnPhone/);
+    expect(src).toMatch(/max-lg:order-6 lg:flex-1">\s*<Section label="\[ 01 \] Players"[^>]*collapsedOnPhone/);
   });
 });
 
