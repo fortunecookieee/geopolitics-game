@@ -66,26 +66,6 @@ export function unwrapRing(ring: number[], unit: number): [number, number][] {
   return pts;
 }
 
-/** Fills the land rings onto a flat longitude/latitude sheet of `w` x `h` pixels (north at the top), white on whatever is there. */
-export function fillLand(ctx: CanvasRenderingContext2D, land: Land, w: number, h: number) {
-  ctx.fillStyle = "#fff";
-  for (const ring of land.rings) {
-    const pts = unwrapRing(ring, land.unit);
-    if (pts.length < 3) continue;
-    for (const shift of [-360, 0, 360]) {
-      ctx.beginPath();
-      pts.forEach(([lng, lat], i) => {
-        const px = ((lng + shift + 180) / 360) * w;
-        const py = ((90 - lat) / 180) * h;
-        if (i) ctx.lineTo(px, py);
-        else ctx.moveTo(px, py);
-      });
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
-}
-
 /** Builds the land mask (1 = land) by filling the rings on a hidden canvas once. Returns null when a canvas cannot be used. */
 export function buildLandMask(land: Land): Uint8Array | null {
   try {
@@ -94,7 +74,22 @@ export function buildLandMask(land: Land): Uint8Array | null {
     sheet.height = MASK_H;
     const ctx = sheet.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
-    fillLand(ctx, land, MASK_W, MASK_H);
+    ctx.fillStyle = "#fff";
+    for (const ring of land.rings) {
+      const pts = unwrapRing(ring, land.unit);
+      if (pts.length < 3) continue;
+      for (const shift of [-360, 0, 360]) {
+        ctx.beginPath();
+        pts.forEach(([lng, lat], i) => {
+          const px = ((lng + shift + 180) / 360) * MASK_W;
+          const py = ((90 - lat) / 180) * MASK_H;
+          if (i) ctx.lineTo(px, py);
+          else ctx.moveTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
     const data = ctx.getImageData(0, 0, MASK_W, MASK_H).data;
     const mask = new Uint8Array(MASK_W * MASK_H);
     for (let i = 0; i < mask.length; i++) mask[i] = data[i * 4 + 3] > 127 ? 1 : 0;

@@ -61,9 +61,8 @@ describe("contrast over the scanlines and the hero backdrop", () => {
 });
 
 describe("one look on every screen (DESIGN.md section 1)", () => {
-  it("no light-theme, sky, cloud, glass, chrome, bubble or y2k code is left in src (the one chrome object is the landing hero's globe, DESIGN.md 9.36)", () => {
-    const heroGlobe = [join("src", "components", "landing", "ChromeGlobe.tsx"), join("src", "components", "landing", "LandingHero.tsx"), join("src", "lib", "globe", "chrome.ts")];
-    expect(using(/y2k|\bsky-\d|\bcloud\b|chrome|bubble|parallax|navy|btn-blue|variant="gloss"/i).filter((f) => !heroGlobe.includes(f))).toEqual([]);
+  it("no light-theme, sky, cloud, glass, chrome, bubble or y2k code is left in src", () => {
+    expect(using(/y2k|\bsky-\d|\bcloud\b|chrome|bubble|parallax|navy|btn-blue|variant="gloss"/i)).toEqual([]);
   });
 
   it("the interface is --phosphor and the human is --gold; there is no amber and no lime", () => {
