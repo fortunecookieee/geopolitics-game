@@ -140,3 +140,45 @@ describe("the commentary computer", () => {
     expect(wrap.className).toContain("max-[699px]:hidden");
   });
 });
+
+// ---------------------------------------------------------------- shown from 700px (not folded away between 700 and 767px)
+
+describe("the computer is shown from 700px wide", () => {
+  const widthOf = (px: number) => (query: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(query);
+    return { matches: max ? px <= Number(max[1]) : false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false } as unknown as MediaQueryList;
+  };
+  const at = async (px: number, children: React.ReactNode, foldBelow700 = true) => {
+    const original = window.matchMedia;
+    window.matchMedia = widthOf(px);
+    const { Section } = await import("@/components/board/Section");
+    const view = render(<Section label="[ 05 ] Commentary" index={5} collapsedOnPhone foldBelow700={foldBelow700}>{children}</Section>);
+    return { view, restore: () => { window.matchMedia = original; } };
+  };
+  const names = namesOf(makeGame());
+  const panel = (events: BoardEvent[], gone = false) => <CommentaryPanel events={events} names={names} loading={false} gone={gone} />;
+
+  it("at 720px, with no commentary yet, the panel is not folded into a closed details and the whole computer is there", async () => {
+    const { view, restore } = await at(720, panel([]));
+    expect(view.container.querySelector("details")).toBeNull();
+    for (const id of ["commentary-frame", "commentary", "retro-controls", "retro-keys"]) expect(screen.getByTestId(id)).toBeTruthy();
+    expect(screen.getByTestId("commentary").textContent).toContain("NO COMMENTARY YET");
+    restore();
+  });
+  it("at 1440px it also shows when the commentary is unavailable (a finished game has no new commentary)", async () => {
+    const { view, restore } = await at(1440, panel([], true));
+    expect(view.container.querySelector("details")).toBeNull();
+    expect(screen.getByTestId("retro-keys")).toBeTruthy();
+    expect(screen.getByTestId("commentary").textContent).toContain("COMMENTARY UNAVAILABLE");
+    restore();
+  });
+  it("under 700px (a phone) it is still a folded section, as before", async () => {
+    const { view, restore } = await at(600, panel([]));
+    expect(view.container.querySelector("details")).not.toBeNull();
+    restore();
+  });
+  it("the board uses foldBelow700 for the commentary, and the computer's rules start at 700px", () => {
+    expect(readFileSync("src/components/board/BoardScreen.tsx", "utf8")).toMatch(/Commentary" index=\{5\} collapsedOnPhone foldBelow700/);
+    expect(rule("retro-body")).toContain("min-width: 700px");
+  });
+});

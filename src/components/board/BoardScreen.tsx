@@ -205,7 +205,7 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
                 </Section>
               </div>
               <div className="min-w-0 max-lg:order-4">
-                <Section label="[ 05 ] Commentary" index={5} collapsedOnPhone>
+                <Section label="[ 05 ] Commentary" index={5} collapsedOnPhone foldBelow700>
                   <CommentaryPanel events={b.events} names={names} loading={b.commentaryLoading} gone={b.commentaryGone} />
                 </Section>
               </div>
