@@ -654,6 +654,79 @@ html[data-boot="pending"] body > :not(.boot-overlay) {
 }
 
 /*
+ * The retro computer round the game's COMMENTARY (DESIGN.md 9.41): CSS only, no images and no fonts. From 700px wide it is a small monitor: a
+ * cream body, a darker bezel, a dark inset screen, a speaker grille, two knobs and a small orange power light, and a keyboard strip below.
+ * Under 700px none of it applies: the panel is plain. The colours are local to these rules (no token is added or changed); a test keeps
+ * every one of them 10 or more (OKLab x100) from every owner colour. Static: the only movement is the existing slow cursor.
+ */
+@utility retro-body {
+  --retro-body-hi: #ece3cb;
+  --retro-body: #e4d9bc;
+  --retro-bezel: #4f5663;
+  --retro-keys: #7d8696;
+  --retro-knob: #6b7382;
+  --retro-grille: #3a404b;
+  --retro-screen: #050a07;
+  @media (min-width: 700px) {
+    padding: 14px 14px 10px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, var(--retro-body-hi), var(--retro-body));
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.55),
+      inset 0 -3px 0 rgb(0 0 0 / 0.14),
+      0 6px 14px rgb(0 0 0 / 0.5);
+  }
+}
+@utility retro-bezel {
+  @media (min-width: 700px) {
+    padding: 10px;
+    border-radius: 11px;
+    background: var(--retro-bezel);
+    box-shadow:
+      inset 0 2px 6px rgb(0 0 0 / 0.55),
+      0 1px 0 rgb(255 255 255 / 0.4);
+  }
+}
+@utility retro-screen {
+  @media (min-width: 700px) {
+    padding: 12px;
+    border-radius: 7px;
+    background: var(--retro-screen);
+    box-shadow:
+      inset 0 0 22px rgb(0 0 0 / 0.9),
+      inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+}
+@utility retro-grille {
+  width: 56px;
+  height: 20px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, var(--retro-grille) 0 2px, transparent 2px 5px);
+}
+@utility retro-knob {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--retro-knob) 55%, white), var(--retro-knob) 60%, color-mix(in srgb, var(--retro-knob) 70%, black));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+@utility retro-light {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--retro-grille) 80%, transparent),
+    0 0 6px color-mix(in srgb, var(--orange) 70%, transparent);
+}
+@utility retro-keys {
+  height: 7px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--retro-keys) 0 14px, transparent 14px 17px);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+}
+
+/*
  * Metal panels (DESIGN.md 9.13, owner 2026-10-27): a CSS-only look-alike of the campaign card's metal for the landing
  * page's and footer's blocks. A dark brushed-graphite surface (a gradient from --surface-2 to --surface-1 plus a fine
  * repeating-linear-gradient grain), a polished bevelled edge (a gradient ring and a 1px inset highlight), a slow sheen that
