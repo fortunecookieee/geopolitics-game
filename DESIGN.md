@@ -456,3 +456,9 @@ A decorative-but-informative globe in the middle of the board. The country cards
 - **Colour rule:** no hex colours in the component (the palette is in `chrome.ts`); the colour-rule and design-token tests are unchanged and pass.
 - **Not verified:** the shader has been reviewed and its inputs are tested, but nothing in this project can compile GLSL without a GPU, so how the chrome looks has not been seen.
 
+### 9.37 Game board background (2026-11-05, branch `visuals`)
+- `/games/[id]` has a fixed, full-page, static background (`board-backdrop` in `globals.css`, one plain `<div aria-hidden>` in `src/app/games/[id]/page.tsx`, so nothing to hydrate; the victory page, the lists and the landing page do not have it). It is a CSS dither: a 4px grid of green dots (`--dither-wave`) shown only through four soft blobs of a mask, very dark and low contrast (`--board-dot-alpha: 0.06`), under a vignette that darkens towards the edges and a darker area behind the centre column so the globe stands out.
+- **No cost:** no animation, transition, filter, blur, blend mode, WebGL or canvas (the board already runs the globe and the dice, and the animated Dither is not used here). It is `position: fixed`, so it does not scroll, and it is left out for print and for `prefers-reduced-data`.
+- **Readability (tested):** the brightest pixel it can have is a dot at full strength over the page black (the vignette and the centre shade only darken it): about `#101210`. `--text`, `--muted`, `--grey`, `--phosphor` and `--orange` all keep 4.5:1 or more on it (orange is the weakest, 4.9:1 on `--bg`, so the dots were kept to 6%; the first try, 14%, dropped orange to 4.1:1 and was made darker, as asked, instead of lightening any text). The panels themselves are opaque and are not affected. `--faint` is excluded, as everywhere: it is for non-essential text and already fails AA on panels.
+- No colour token and no colour-rule test changed.
+
