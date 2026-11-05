@@ -3,7 +3,7 @@
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Cursor } from "@/components/hud/Cursor";
 import { ButtonLink } from "@/components/ui/button";
-import { HeroGlobe } from "./HeroGlobe";
+import { LandingGlobe } from "./LandingGlobe";
 import { HeroStrip } from "./HeroStrip";
 import { LabelChip } from "./LabelChip";
 import { StartButton } from "./StartButton";
@@ -12,7 +12,7 @@ import { StartButton } from "./StartButton";
  * Landing hero (DESIGN.md 9.7, 9.30): the page's Dither background (BackgroundDither, fixed behind the whole page) shows through and
  * the text sits straight on it, with no box. A soft left-side gradient (`hero-shade`) darkens the dither behind the words so near-white
  * text keeps its contrast (a test computes the worst case). Left: an eyebrow, the headline in three lines (the last one green), a
- * tagline and two buttons: the one orange primary (StartButton) and an outlined "How it works". Right: the globe (HeroGlobe).
+ * tagline and two buttons: the one orange primary (StartButton) and an outlined "How it works". Right: the neon globe (LandingGlobe).
  * Under both, two small framed boxes (HeroStrip). The primary goes to /new-game when signed in and to the sign-up page otherwise.
  */
 export function LandingHero() {
@@ -46,7 +46,7 @@ export function LandingHero() {
           </p>
         </div>
         <div className="mx-auto w-full max-w-md md:max-w-none">
-          <HeroGlobe />
+          <LandingGlobe />
         </div>
       </div>
       <HeroStrip />

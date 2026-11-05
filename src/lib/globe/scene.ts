@@ -2,7 +2,7 @@
 // markers and the current focus, advances them in time (`advance`) and paints them (`draw`) onto a 2D canvas context with an
 // orthographic projection. Time is always passed in, so the motion can be tested without a clock.
 
-import { GLOBE_GREENS, MARKER_HALO, MARKER_TEXT, SPHERE, STRIKE } from "./colors";
+import { MARKER_HALO, MARKER_TEXT, NEON, STRIKE } from "./colors";
 import { coordsOf } from "./coords";
 import type { Land } from "./land";
 import {
@@ -56,6 +56,19 @@ export interface SceneOptions {
   makeImage?: () => HTMLImageElement;
   /** Called when a flag has loaded and the picture should be painted again. */
   onDirty?: () => void;
+  /** The slow turn when nothing is being shown, in degrees a second (default DRIFT_DEG_PER_S). */
+  driftDegPerS?: number;
+}
+
+/** The fastest a flick may leave the globe spinning, in degrees a second. */
+export const MAX_FLICK_DEG_PER_S = 360;
+/** Time constant (ms) of the easing from a flick back to the slow drift (or to rest). */
+export const FLICK_EASE_MS = 1400;
+
+/** "#rrggbb" as an rgba() string, for gradients (a canvas gradient stop cannot take an alpha separately). */
+export function rgba(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
 interface Active {
@@ -79,12 +92,40 @@ export class GlobeScene {
   private land: Land | null;
   private reduced: boolean;
   private opts: SceneOptions;
+  /** East-west spin in degrees a second: the slow drift, or what a flick left over (it eases back to the drift). */
+  private velocity: number;
+  private dragging = false;
 
   constructor(opts: SceneOptions, view: View = { lon: 0, lat: 20 }) {
     this.opts = opts;
     this.land = opts.land;
     this.reduced = opts.reducedMotion;
     this.view = { ...view };
+    this.velocity = opts.driftDegPerS ?? DRIFT_DEG_PER_S;
+  }
+
+  /** The spin the globe settles to when nothing is shown. */
+  private get drift(): number {
+    return this.opts.driftDegPerS ?? DRIFT_DEG_PER_S;
+  }
+
+  /** The person is turning the globe by hand: it follows the pointer by (dLon, dLat) degrees over `dtMs`, and remembers the speed. A turn in progress is dropped. */
+  dragBy(dLon: number, dLat: number, dtMs: number) {
+    if (this.reduced) return;
+    this.dragging = true;
+    this.tween = null;
+    this.view = { lon: normLon(this.view.lon + dLon), lat: Math.max(-60, Math.min(60, this.view.lat + dLat)) };
+    if (dtMs > 0) {
+      const v = Math.max(-MAX_FLICK_DEG_PER_S, Math.min(MAX_FLICK_DEG_PER_S, (dLon / dtMs) * 1000));
+      this.velocity = this.velocity * 0.5 + v * 0.5;
+    }
+  }
+  /** The hand lets go: the globe keeps coasting and eases back to the drift (see `advance`). */
+  endDrag() {
+    this.dragging = false;
+  }
+  get isDragging(): boolean {
+    return this.dragging;
   }
 
   setLand(land: Land | null) {
@@ -124,6 +165,7 @@ export class GlobeScene {
     }
     let arrive = now;
     this.tween = null;
+    this.velocity = 0; // a moment on show holds the globe still (no drift, no coasting)
     const marker = this.markers.get(f.target);
     const at = marker ? ([marker.lat, marker.lng] as [number, number]) : coordsOf(f.target);
     if (at) {
@@ -145,15 +187,19 @@ export class GlobeScene {
       const t = clamp01((now - this.tween.start) / (this.tween.end - this.tween.start));
       this.view = lerpView(this.tween.from, this.tween.to, easeInOutCubic(t));
       if (t >= 1) this.tween = null;
-    } else if (!this.reduced && !this.focus && !this.leaving) {
-      this.view = { lon: normLon(this.view.lon + (DRIFT_DEG_PER_S * dtMs) / 1000), lat: this.view.lat };
+    } else if (!this.reduced && !this.dragging) {
+      // the drift (only when nothing is being shown) and any coasting after a flick, which eases back to it
+      const base = !this.focus && !this.leaving ? this.drift : 0;
+      this.velocity += (base - this.velocity) * (1 - Math.exp(-dtMs / FLICK_EASE_MS));
+      if (Math.abs(this.velocity) > 0.001) this.view = { lon: normLon(this.view.lon + (this.velocity * dtMs) / 1000), lat: this.view.lat };
     }
   }
 
   /** True while the picture is moving by itself: turning, fading, or a ring/arc animating. Drift does not count (it stops whenever this is true). */
   busy(now: number): boolean {
     if (this.reduced) return false;
-    if (this.tween || this.leaving) return true;
+    if (this.tween || this.leaving || this.dragging) return true;
+    if (Math.abs(this.velocity - this.drift) > 4) return true; // still coasting after a flick
     return !!this.focus && now < this.focus.arrive + animLength(this.focus.f.kind);
   }
 
@@ -165,30 +211,60 @@ export class GlobeScene {
     const R = size * RADIUS;
     ctx.clearRect(0, 0, size, size);
 
-    // the sphere
-    const sphere = ctx.createRadialGradient(c - 0.3 * R, c - 0.35 * R, 0.1 * R, c, c, R);
-    sphere.addColorStop(0, SPHERE.core);
-    sphere.addColorStop(1, SPHERE.edge);
-    ctx.fillStyle = sphere;
+    // the halo: a soft blue glow just outside the rim (a gradient ring, not a blur)
+    const halo = ctx.createRadialGradient(c, c, R * 0.97, c, c, R * 1.085);
+    halo.addColorStop(0, rgba(NEON.blue, 0.4));
+    halo.addColorStop(0.3, rgba(NEON.blue, 0.16));
+    halo.addColorStop(1, rgba(NEON.blue, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(c, c, R * 1.085, 0, Math.PI * 2);
+    ctx.fill();
+
+    // the ocean: black, with a subtle dark blue limb
+    const ocean = ctx.createRadialGradient(c - 0.25 * R, c - 0.3 * R, 0.1 * R, c, c, R);
+    ocean.addColorStop(0, NEON.ocean.core);
+    ocean.addColorStop(1, NEON.ocean.edge);
+    ctx.fillStyle = ocean;
+    ctx.beginPath();
+    ctx.arc(c, c, R, 0, Math.PI * 2);
+    ctx.fill();
+    const limb = ctx.createRadialGradient(c, c, 0.55 * R, c, c, R);
+    limb.addColorStop(0, rgba(NEON.ocean.limb, 0));
+    limb.addColorStop(1, rgba(NEON.ocean.limb, 0.85));
+    ctx.fillStyle = limb;
     ctx.beginPath();
     ctx.arc(c, c, R, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     this.drawGrid(ctx, c, R, s);
     this.drawLand(ctx, c, R, s);
 
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = GLOBE_GREENS.outline;
-    ctx.lineWidth = 1.6 * s;
-    ctx.globalAlpha = 0.7;
+    // the rim, glowing the same way
     ctx.beginPath();
     ctx.arc(c, c, R, 0, Math.PI * 2);
-    ctx.stroke();
+    this.glow(ctx, NEON.blue, 7 * s, 0.22, 1.4 * s, 0.9);
     ctx.globalAlpha = 1;
 
     if (this.leaving) this.drawFocus(ctx, this.leaving, c, R, s, now, 1 - clamp01((now - this.leaving.since) / FADE_MS));
     if (this.focus) this.drawFocus(ctx, this.focus, c, R, s, now, 1);
     this.drawMarkers(ctx, c, R, s);
+  }
+
+  /**
+   * Neon glow without any blur: the path already on the context is stroked twice, a wide low-alpha pass and then a thin bright one.
+   * (Canvas shadowBlur is slow and its cost grows with every line; two strokes cost the same whatever the glow.)
+   */
+  private glow(ctx: CanvasRenderingContext2D, color: string, wide: number, wideAlpha: number, thin: number, thinAlpha: number) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = wide;
+    ctx.globalAlpha = wideAlpha;
+    ctx.stroke();
+    ctx.lineWidth = thin;
+    ctx.globalAlpha = thinAlpha;
+    ctx.stroke();
   }
 
   /** Runs `polyline` through points, lifting the pen where the earth turns away from us. */
@@ -208,42 +284,34 @@ export class GlobeScene {
     }
   }
 
+  /** A glowing blue latitude/longitude grid every 15 degrees across the whole sphere. */
   private drawGrid(ctx: CanvasRenderingContext2D, c: number, R: number, s: number) {
-    ctx.lineWidth = 0.8 * s;
-    ctx.strokeStyle = GLOBE_GREENS.meridian;
-    ctx.globalAlpha = 0.28;
     ctx.beginPath();
-    for (let lng = -180; lng < 180; lng += 30) {
+    for (let lng = -180; lng < 180; lng += 15) {
       const line: [number, number][] = [];
       for (let lat = -90; lat <= 90; lat += 5) line.push([lat, lng]);
       this.trace(ctx, c, R, line);
     }
-    ctx.stroke();
-    ctx.strokeStyle = GLOBE_GREENS.latitude;
-    ctx.globalAlpha = 0.18;
-    ctx.beginPath();
-    for (let lat = -60; lat <= 60; lat += 30) {
+    for (let lat = -75; lat <= 75; lat += 15) {
       const line: [number, number][] = [];
       for (let lng = -180; lng <= 180; lng += 5) line.push([lat, lng]);
       this.trace(ctx, c, R, line);
     }
-    ctx.stroke();
+    this.glow(ctx, NEON.blue, 3.2 * s, 0.07, 0.8 * s, 0.5);
     ctx.globalAlpha = 1;
   }
 
+  /** The land as OUTLINES ONLY (no fill), glowing yellow-green. */
   private drawLand(ctx: CanvasRenderingContext2D, c: number, R: number, s: number) {
     if (!this.land) return;
     const u = this.land.unit;
-    ctx.lineWidth = 0.9 * s;
-    ctx.strokeStyle = GLOBE_GREENS.outline;
-    ctx.globalAlpha = 0.5;
     ctx.beginPath();
     for (const ring of this.land.rings) {
       const pts: [number, number][] = [];
       for (let i = 0; i + 1 < ring.length; i += 2) pts.push([ring[i + 1] * u, ring[i] * u]);
       this.trace(ctx, c, R, pts);
     }
-    ctx.stroke();
+    this.glow(ctx, NEON.land, 4.5 * s, 0.16, 1.15 * s, 0.95);
     ctx.globalAlpha = 1;
   }
 
@@ -268,11 +336,6 @@ export class GlobeScene {
       const progress = this.reduced ? 1 : clamp01(elapsed / ARC_MS);
       const all = arcPoints([attacker.lat, attacker.lng], [target.lat, target.lng], 48, 0.28);
       const upto = Math.max(1, Math.round(progress * (all.length - 1)));
-      ctx.strokeStyle = STRIKE;
-      ctx.lineWidth = 2 * s;
-      ctx.shadowColor = STRIKE;
-      ctx.shadowBlur = 10 * s;
-      ctx.globalAlpha = 0.9 * fade;
       ctx.beginPath();
       let down = false;
       let head: [number, number] | null = null;
@@ -290,14 +353,14 @@ export class GlobeScene {
         down = true;
         head = [x, y];
       }
-      ctx.stroke();
+      this.glow(ctx, STRIKE, 7 * s, 0.25 * fade, 2 * s, 0.9 * fade);
       if (head && progress < 1) {
         ctx.fillStyle = STRIKE;
+        ctx.globalAlpha = fade;
         ctx.beginPath();
         ctx.arc(head[0], head[1], 3 * s, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.shadowBlur = 0;
     }
 
     if (attacker && attacker.z > 0) {
@@ -316,29 +379,21 @@ export class GlobeScene {
       if (f.kind === "conquest") {
         const colour = f.ringColor ?? STRIKE;
         const t = this.reduced ? 0 : clamp01(elapsed / CONQUEST_MS);
-        ctx.strokeStyle = colour;
         ctx.fillStyle = colour;
-        ctx.shadowColor = colour;
-        ctx.shadowBlur = 10 * s;
-        ctx.lineWidth = 2.4 * s;
-        ctx.globalAlpha = (this.reduced ? 0.9 : 1 - t) * fade;
         ctx.beginPath();
         ctx.arc(tx, ty, (13 + 22 * t) * s, 0, Math.PI * 2);
-        ctx.stroke();
+        const k = (this.reduced ? 0.9 : 1 - t) * fade;
+        this.glow(ctx, colour, 8 * s, 0.22 * k, 2.4 * s, k);
         ctx.globalAlpha = (this.reduced ? 0.25 : 0.35 * (1 - t)) * fade;
         ctx.beginPath();
         ctx.arc(tx, ty, 13 * s, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        ctx.strokeStyle = STRIKE;
-        ctx.shadowColor = STRIKE;
-        ctx.shadowBlur = (this.reduced ? 14 : 10) * s;
         for (const ring of strikeRings(elapsed, this.reduced)) {
-          ctx.globalAlpha = ring.alpha * fade;
-          ctx.lineWidth = 2 * ring.width * s;
           ctx.beginPath();
           ctx.arc(tx, ty, (13 + 10 * ring.grow) * s, 0, Math.PI * 2);
-          ctx.stroke();
+          // a wide low-alpha pass under a thin bright one: the glow (thicker when motion is reduced, where the ring stands still)
+          this.glow(ctx, STRIKE, (this.reduced ? 11 : 8) * ring.width * s, 0.22 * ring.alpha * fade, 2 * ring.width * s, ring.alpha * fade);
         }
       }
     }
@@ -369,6 +424,11 @@ export class GlobeScene {
       const y = c - R * p.y;
       const r = DISC * s;
       ctx.globalAlpha = Math.min(1, p.z / 0.2); // fades out over the edge instead of popping
+      // a dark backing under the flag and its ring, so a bright coastline never runs through the marker
+      ctx.fillStyle = MARKER_HALO;
+      ctx.beginPath();
+      ctx.arc(x, y, (MARKER_RING + 2.5) * s, 0, Math.PI * 2);
+      ctx.fill();
       ctx.save();
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -384,7 +444,7 @@ export class GlobeScene {
         }
       }
       if (!drawn) {
-        ctx.fillStyle = SPHERE.core;
+        ctx.fillStyle = NEON.ocean.core;
         ctx.fillRect(x - r, y - r, r * 2, r * 2);
       }
       ctx.restore();

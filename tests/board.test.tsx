@@ -165,9 +165,11 @@ describe("rendering the real state", () => {
     for (const f of readdirSync("src/components/board")) {
       const code = readFileSync(`src/components/board/${f}`, "utf8");
       expect(code, f).not.toMatch(/WebGL|components\/Dither/);
-      if (f !== "GlobePanel.tsx") expect(code, f).not.toMatch(/getContext|<canvas/);
-      else expect(code).toMatch(/getContext\("2d"\)/);
+      expect(code, f).not.toMatch(/getContext|<canvas/); // the canvas lives in the shared NeonGlobe
     }
+    const neon = readFileSync("src/components/globe/NeonGlobe.tsx", "utf8");
+    expect(neon).toMatch(/getContext\("2d"\)/);
+    expect(neon).not.toMatch(/WebGL|webgl/);
   });
 });
 

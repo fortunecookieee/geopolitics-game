@@ -48,15 +48,15 @@ export function visibleRuns(points: Iterable<[number, number]>, view: View): [nu
   return runs;
 }
 
-/** The graticule: every 30 degrees of longitude (pole to pole) and 30 degrees of latitude from -60 to 60. */
-export function gridLines(): [number, number][][] {
+/** The graticule: every `step` degrees (default 30) of longitude (pole to pole) and of latitude, up to `step` short of the poles. */
+export function gridLines(step = 30): [number, number][][] {
   const lines: [number, number][][] = [];
-  for (let lng = -180; lng < 180; lng += 30) {
+  for (let lng = -180; lng < 180; lng += step) {
     const line: [number, number][] = [];
     for (let lat = -90; lat <= 90; lat += 5) line.push([lat, lng]);
     lines.push(line);
   }
-  for (let lat = -60; lat <= 60; lat += 30) {
+  for (let lat = -(90 - step); lat <= 90 - step; lat += step) {
     const line: [number, number][] = [];
     for (let lng = -180; lng <= 180; lng += 5) line.push([lat, lng]);
     lines.push(line);
