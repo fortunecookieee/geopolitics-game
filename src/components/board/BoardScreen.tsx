@@ -79,7 +79,7 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
   useEffect(() => {
     const el = bar.current;
     const root = document.documentElement;
-    if (!compact || !el) return undefined;
+    if (!compact || !el || game.status !== "in_progress") return undefined; // no bar once the game is over
     const measure = () => root.style.setProperty("--command-bar-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
@@ -88,7 +88,7 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
       observer?.disconnect();
       root.style.removeProperty("--command-bar-h");
     };
-  }, [compact]);
+  }, [compact, game.status]);
   const battle = useMemo(() => battleOf(b.events), [b.events]);
   const humanTurn = b.owner === true && game.isHumanTurn && game.status === "in_progress";
   const rolled = !!(battle?.last && game.activeAttack && battle.attackerCode === game.activeAttack.attackerCode && battle.defenderCode === game.activeAttack.defenderCode);
@@ -171,15 +171,18 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
         {/* Three columns from 1024px: left = command, the BOARD picker and the rivals (info only); middle = the big globe, the battle and the commentary; right = the event feed, which can collapse to a slim bar. Below that the three wrappers vanish (`contents`) and every panel is placed by its own phone order. */}
         <div className={`mt-6 grid min-w-0 flex-1 gap-6 max-lg:content-start ${feedCollapsed ? "lg:grid-cols-[18rem_minmax(0,1fr)_3.5rem] xl:grid-cols-[22rem_minmax(0,1fr)_3.5rem]" : "lg:grid-cols-[18rem_minmax(0,1fr)_18rem] xl:grid-cols-[22rem_minmax(0,1fr)_22rem]"}`}>
           <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
-            <div
-              ref={bar}
-              data-testid="command-bar"
-              className="min-w-0 max-lg:order-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[40dvh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-3 max-lg:pt-2 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
-            >
-              <Section label="[ 00 ] Command" index={4} flatOnPhone>
-                <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} rolled={rolled} onEndTurn={() => void c.endTurn()} />
-              </Section>
-            </div>
+            {/* Once the game is over the COMMAND panel would be an empty box (every action is gone), so it is not drawn: the GAME OVER box above holds the View result button. */}
+            {finished ? null : (
+              <div
+                ref={bar}
+                data-testid="command-bar"
+                className="min-w-0 max-lg:order-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[40dvh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:border-t max-lg:border-line-strong max-lg:bg-bg max-lg:px-3 max-lg:pt-2 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
+              >
+                <Section label="[ 00 ] Command" index={4} flatOnPhone>
+                  <CommandPanel game={game} c={c} spectating={spectating} waiting={b.queued > 0 || !game.isHumanTurn} busy={b.busy} rolled={rolled} onEndTurn={() => void c.endTurn()} />
+                </Section>
+              </div>
+            )}
             <div className="min-w-0 max-lg:order-1">
               <Section label="[ 02 ] Board" index={1}>
                 <Theatre game={game} display={display} selectable={c.selectable} roleOf={c.pickRole} onPick={c.pick} chosen={{ from: c.from, to: c.to }} toLabel={toLabel} />

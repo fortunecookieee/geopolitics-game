@@ -427,7 +427,8 @@ describe("the end of the game", () => {
     await click(btn(/^end turn/i));
     expect(screen.getByText("> VICTORY. ALL TEN NATIONS CONQUERED IN 6 ROUNDS.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /view result/i })).toHaveAttribute("href", "/games/g1/victory");
-    expect(screen.getByText("> GAME OVER.")).toBeInTheDocument();
+    expect(screen.getByText("> GAME OVER")).toBeInTheDocument(); // the header line; the empty COMMAND panel is no longer drawn
+    expect(screen.queryByTestId("command-bar")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^(attack|transfer|end turn)/i })).not.toBeInTheDocument();
   });
 

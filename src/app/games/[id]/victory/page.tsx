@@ -14,7 +14,7 @@ async function Result({ params }: { params: Promise<{ id: string }> }) {
 
 export default function ResultPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <CenteredMain width="max-w-3xl">
+    <CenteredMain width="max-w-3xl lg:max-w-[1200px]">
       <Suspense
         fallback={
           <div role="status" aria-busy="true">
