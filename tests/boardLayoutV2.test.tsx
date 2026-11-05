@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AuthProvider } from "@/components/auth/AuthProvider";
+import { BoardScreen } from "@/components/board/BoardScreen";
 import { PlayersPanel } from "@/components/board/PlayersPanel";
 import { Theatre } from "@/components/board/Theatre";
-import { displayOf, homeCodes, type GameView } from "@/lib/board";
+import { FEED_COLLAPSED_KEY, resetFeedCollapsedForTests } from "@/components/board/useFeedCollapsed";
+import { displayOf, homeCodes, type BoardEvent, type GameView } from "@/lib/board";
 import { HUMAN, history, makeGame } from "./helpers/boardFixtures";
+import { fakeAuthService } from "./helpers/fakeAuth";
 
 // DESIGN.md 9.35: the wider board, the BOARD picker with two groups, the info-only RIVALS list, and the collapsible event feed.
 
@@ -96,5 +100,110 @@ describe("the wide layout", () => {
     const left = board.slice(board.indexOf("[ 00 ] Command"), board.indexOf("[ 06 ] Globe"));
     expect(left.indexOf("[ 02 ] Board")).toBeGreaterThan(0);
     expect(left.indexOf("[ 01 ] Rivals (info only)")).toBeGreaterThan(left.indexOf("[ 02 ] Board"));
+  });
+});
+
+// ---------------------------------------------------------------- the collapsible event feed
+
+let game: GameView;
+let log: BoardEvent[];
+beforeEach(() => {
+  window.localStorage.clear();
+  resetFeedCollapsedForTests();
+  window.localStorage.setItem("geodominion:how-to-play:v1", "1");
+  game = makeGame();
+  log = history();
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
+  HTMLCanvasElement.prototype.getContext = (() => null) as never;
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url === "/api/games/g1") return json({ game });
+      if (url.startsWith("/api/games/g1/events")) return json({ events: log, hasMore: false, nextAfterSeq: log.length });
+      if (url === "/api/games") return json({ games: [{ id: "g1" }] });
+      return new Response("{}", { status: 500 });
+    }),
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+async function open() {
+  const fake = fakeAuthService();
+  fake.spies.getIdToken.mockResolvedValue("aaa.bbb.ccc");
+  render(
+    <AuthProvider service={fake.service}>
+      <BoardScreen gameId="g1" />
+    </AuthProvider>,
+  );
+  await act(async () => {
+    fake.announce({ uid: "u", displayName: "Ada" } as never);
+    await new Promise((r) => setTimeout(r, 30));
+  });
+}
+
+describe("the collapsible event feed", () => {
+  it("is expanded by default, with a toggle that is a 44px keyboard-reachable button with aria-expanded", async () => {
+    await open();
+    const toggle = screen.getByTestId("feed-toggle");
+    expect(toggle.tagName).toBe("BUTTON");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle.className).toContain("min-h-11");
+    expect(toggle.className).toContain("min-w-11");
+    expect(screen.queryByTestId("feed-bar")).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Events" })).toBeInTheDocument();
+  });
+  it("collapses to a slim bar labelled EVENT FEED with a count of new lines, and expands again; the centre column grows", async () => {
+    await open();
+    fireEvent.click(screen.getByTestId("feed-toggle"));
+    const bar = screen.getByTestId("feed-bar");
+    expect(bar).toHaveAttribute("aria-expanded", "false");
+    expect(bar).toHaveTextContent(/event feed/i);
+    expect(bar.className).toContain("w-14"); // 56px: slim, and at least 44px to hit
+    expect(screen.getByTestId("feed-new")).toHaveTextContent("0");
+    const grid = document.querySelector("[class*='lg:grid-cols-']")!;
+    expect(grid.className).toContain("lg:grid-cols-[18rem_minmax(0,1fr)_3.5rem]"); // the middle column takes the freed space
+    fireEvent.click(bar);
+    expect(screen.queryByTestId("feed-bar")).not.toBeInTheDocument();
+    expect(screen.getByTestId("feed-toggle")).toHaveAttribute("aria-expanded", "true");
+    expect(document.querySelector("[class*='lg:grid-cols-']")!.className).toContain("_18rem]");
+  });
+  it("remembers the choice in localStorage, and starts collapsed when it was saved collapsed", async () => {
+    await open();
+    fireEvent.click(screen.getByTestId("feed-toggle"));
+    expect(window.localStorage.getItem(FEED_COLLAPSED_KEY)).toBe("1");
+    fireEvent.click(screen.getByTestId("feed-bar"));
+    expect(window.localStorage.getItem(FEED_COLLAPSED_KEY)).toBe("0");
+  });
+  it("starts collapsed when the saved choice says so", async () => {
+    window.localStorage.setItem(FEED_COLLAPSED_KEY, "1");
+    await open();
+    expect(screen.getByTestId("feed-bar")).toBeInTheDocument();
+  });
+  it("still works when localStorage is blocked: the toggle changes for this visit and nothing throws", async () => {
+    const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    await open();
+    fireEvent.click(screen.getByTestId("feed-toggle"));
+    expect(screen.getByTestId("feed-bar")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("feed-bar"));
+    expect(screen.getByTestId("feed-toggle")).toBeInTheDocument();
+    get.mockRestore();
+    set.mockRestore();
+  });
+  it("respects reduced motion: no transition or animation in the toggle or the bar", () => {
+    const code = src("src/components/board/BoardScreen.tsx") + src("src/components/board/EventFeed.tsx");
+    expect(code).not.toMatch(/animate-|transition-|duration-/);
+  });
+  it("the toggle is hidden on phones (the section is already collapsible there)", () => {
+    expect(src("src/components/board/EventFeed.tsx")).toContain("max-lg:hidden");
+    expect(src("src/components/board/BoardScreen.tsx")).toMatch(/hidden[^"]*lg:flex/);
   });
 });

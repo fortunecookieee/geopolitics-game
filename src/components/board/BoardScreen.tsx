@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
 import { FAILURE_COPY, battleOf, type Display, type GameView, type Names, homeCodes, namesOf, resultLine } from "@/lib/board";
@@ -21,6 +21,7 @@ import { Theatre } from "./Theatre";
 import { useBoard } from "./useBoard";
 import { useCommand } from "./useCommand";
 import { useCompact } from "./useCompact";
+import { useFeedCollapsed } from "./useFeedCollapsed";
 import { stepOf, whatNow } from "@/lib/gameGuide";
 import { globeFocus } from "@/lib/globe/focus";
 
@@ -67,6 +68,11 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
   const canAct = b.owner === true && game.isHumanTurn && game.status === "in_progress" && b.queued === 0;
   const c = useCommand(game, display, canAct, b.act, b.busy);
   const compact = useCompact();
+  const [feedCollapsed, setFeedCollapsed] = useFeedCollapsed();
+  const feedId = useId();
+  // How many events there were when the feed was collapsed; the slim bar counts the lines that came in since.
+  const [feedBase, setFeedBase] = useState(() => b.events.length);
+  const newLines = Math.max(0, b.events.length - feedBase);
   // The command bar is fixed to the bottom of the screen on phones; its measured height becomes --command-bar-h, and the page
   // (body, so the footer too) gets that much bottom padding, so the last card, the panels and the footer scroll fully into view.
   const bar = useRef<HTMLDivElement>(null);
@@ -162,8 +168,8 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
 
       {/* Once the game is over the panels stay readable but dimmed, so the result above is the one thing to act on. */}
       <div data-testid="board-panels" data-dimmed={finished ? "true" : undefined} className={`flex min-w-0 flex-1 flex-col ${finished ? "opacity-50" : ""}`}>
-        {/* Three columns from 1024px: left = command, the BOARD picker and the rivals (info only); middle = the big globe, the battle and the commentary; right = the event feed. Below that the three wrappers vanish (`contents`) and every panel is placed by its own phone order. */}
-        <div className="mt-6 grid min-w-0 flex-1 gap-6 max-lg:content-start lg:grid-cols-[18rem_minmax(0,1fr)_18rem] xl:grid-cols-[22rem_minmax(0,1fr)_22rem]">
+        {/* Three columns from 1024px: left = command, the BOARD picker and the rivals (info only); middle = the big globe, the battle and the commentary; right = the event feed, which can collapse to a slim bar. Below that the three wrappers vanish (`contents`) and every panel is placed by its own phone order. */}
+        <div className={`mt-6 grid min-w-0 flex-1 gap-6 max-lg:content-start ${feedCollapsed ? "lg:grid-cols-[18rem_minmax(0,1fr)_3.5rem] xl:grid-cols-[22rem_minmax(0,1fr)_3.5rem]" : "lg:grid-cols-[18rem_minmax(0,1fr)_18rem] xl:grid-cols-[22rem_minmax(0,1fr)_22rem]"}`}>
           <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
             <div
               ref={bar}
@@ -203,9 +209,38 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
             </div>
           </div>
           <div className="contents lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:self-start">
-            <div className="min-w-0 max-lg:order-5">
+            {feedCollapsed ? (
+              <button
+                type="button"
+                onClick={() => setFeedCollapsed(false)}
+                aria-expanded="false"
+                aria-controls={feedId}
+                data-testid="feed-bar"
+                className="cut-sm hidden min-h-44 w-14 cursor-pointer flex-col items-center gap-3 px-1 py-3 text-text outline-none [--cut-border:var(--line-strong)] [--cut-fill:var(--surface-2)] hover:[--cut-border:var(--phosphor)] focus-visible:outline-2 focus-visible:outline-grey lg:flex"
+              >
+                <span aria-hidden="true" className="font-mono text-sm">▸</span>
+                <span className="t-micro font-semibold uppercase tracking-[0.12em] [writing-mode:vertical-rl]">Event feed</span>
+                <span data-testid="feed-new" className="t-micro tabular-nums text-text">
+                  {newLines > 0 ? `+${newLines}` : "0"}
+                  <span className="sr-only"> new lines</span>
+                </span>
+              </button>
+            ) : null}
+            <div className={`min-w-0 max-lg:order-5 ${feedCollapsed ? "lg:hidden" : ""}`}>
               <Section label="[ 03 ] Event feed" index={2} collapsedOnPhone>
-                <EventFeed events={b.events} game={game} speed={b.speed} onSpeed={b.setSpeed} queued={b.queued} onSkip={b.skip} />
+                <EventFeed
+                  events={b.events}
+                  game={game}
+                  speed={b.speed}
+                  onSpeed={b.setSpeed}
+                  queued={b.queued}
+                  onSkip={b.skip}
+                  listId={feedId}
+                  onCollapse={() => {
+                    setFeedBase(b.events.length);
+                    setFeedCollapsed(true);
+                  }}
+                />
               </Section>
             </div>
           </div>
