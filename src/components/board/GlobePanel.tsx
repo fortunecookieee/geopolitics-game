@@ -242,7 +242,7 @@ export function GlobePanel({ game, display, focus }: { game: GameView; display: 
   const text = caption(game, focus);
   return (
     <figure className="flex flex-col gap-2" data-testid="globe">
-      <div ref={host} className="relative mx-auto aspect-square w-full max-w-[28rem]" data-focus={key ?? undefined}>
+      <div ref={host} className="relative mx-auto aspect-square w-full max-w-[28rem] lg:w-[64%] lg:max-w-none" data-focus={key ?? undefined}>
         <StaticGlobe markers={markers} view={first.view} />
         <canvas ref={canvas} width={BASE} height={BASE} aria-hidden="true" className="absolute inset-0 opacity-0" data-testid="globe-canvas" />
       </div>

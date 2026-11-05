@@ -462,12 +462,12 @@ describe("phone layout", () => {
     expect(screenSrc).toMatch(/max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0/);
     expect(screenSrc).toContain("env(safe-area-inset-bottom)");
     const order = (label: string) => Number(new RegExp(`max-lg:order-(\\d)[^>]*>\\s*<Section label="\\[ \\d+ \\] ${label}`).exec(screenSrc)?.[1]);
-    expect([order("Theatre"), order("Battle"), order("Command"), order("Commentary"), order("Event feed"), order("Players")]).toEqual([1, 2, 3, 4, 5, 6]);
+    expect([order("Board"), order("Battle"), order("Command"), order("Commentary"), order("Event feed"), order("Rivals \\(info only\\)")]).toEqual([1, 2, 3, 4, 5, 6]);
   });
-  it("all targets are at least 44px: steppers and choices are 44px, cards 96px, and nothing is wider than the screen", () => {
+  it("all targets are at least 44px: steppers, choices and country cards are 44px, and nothing is wider than the screen", () => {
     expect(readFileSync("src/components/board/Stepper.tsx", "utf8")).toContain("size-11");
     expect(readFileSync("src/components/hud/TerminalChoice.tsx", "utf8")).toContain("min-h-11");
-    expect(readFileSync("src/components/board/Theatre.tsx", "utf8")).toContain("min-h-24");
+    expect(readFileSync("src/components/board/Theatre.tsx", "utf8")).toContain("min-h-11");
     for (const f of ["BoardScreen", "BattlePanel", "CommandPanel", "Theatre", "EventFeed"]) expect(readFileSync(`src/components/board/${f}.tsx`, "utf8"), f).not.toMatch(/\bw-screen\b|\bmin-w-\[|overflow-x-(auto|scroll)/);
   });
   it("there is no animation of its own: nothing in the action panels uses animate- or transition classes", () => {

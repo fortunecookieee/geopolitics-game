@@ -123,7 +123,7 @@ describe("rendering the real state", () => {
     const za = list.querySelector('[data-code="ZA"]') as HTMLElement;
     expect(za).toHaveTextContent("South Africa");
     expect(za).toHaveTextContent("1 SOLDIER");
-    expect(za).not.toHaveTextContent("1 SOLDIERS");
+    expect(within(za).getByText("1 SOLDIER")).toBeInTheDocument(); // exactly "1 SOLDIER", not "1 SOLDIERS"
     expect(za.querySelector("img")).toHaveAttribute("src", "/flags/za.svg");
     expect((list.querySelector('[data-code="BR"]') as HTMLElement)).toHaveTextContent("2 SOLDIERS");
     expect((list.querySelector('[data-code="MX"]') as HTMLElement)).toHaveTextContent("9 SOLDIERS");
@@ -137,12 +137,11 @@ describe("rendering the real state", () => {
     const badge = de.querySelector("[data-owner]") as HTMLElement;
     expect(badge.textContent).toContain("A"); // the initial of Ada
     expect(badge.querySelector("span")!.getAttribute("style")).toContain("--owner-1");
-    const players = screen.getByRole("list", { name: "Players" });
-    expect(within(players).getAllByRole("listitem")).toHaveLength(10);
-    const mine = players.querySelector('[data-player="p3"]') as HTMLElement;
-    expect(mine.className).toContain("border-l-[var(--owner-1)]");
-    expect(mine.querySelector("img")).toHaveAttribute("src", "/flags/de.svg");
-    expect(mine).toHaveTextContent("1 COUNTRY · 4 SOLDIERS");
+    const rivals = screen.getByRole("list", { name: "Rivals" });
+    expect(within(rivals).getAllByRole("listitem")).toHaveLength(9); // the nine rivals; you are not in the list
+    expect(rivals.querySelector('[data-player="p3"]')).toBeNull();
+    const rival = rivals.querySelector('[data-player="p1"]') as HTMLElement;
+    expect(rival.querySelector("img")).toBeTruthy();
   });
 
   it("shows the round, whose turn it is, and the turn-order track", async () => {

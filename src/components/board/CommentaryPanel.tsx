@@ -7,7 +7,7 @@ import { describeEvent, latestCommentary, type BoardEvent, type Names } from "@/
 export function CommentaryPanel({ events, names, loading, gone }: { events: readonly BoardEvent[]; names: Names; loading: boolean; gone: boolean }) {
   const latest = latestCommentary(events);
   return (
-    <div className="flex flex-col gap-2" data-testid="commentary">
+    <div className="flex max-h-56 flex-col gap-2 overflow-y-auto overscroll-contain pr-1" data-testid="commentary">
       <span className="cut-sm t-micro inline-block self-start px-2 py-0.5 uppercase tracking-[0.08em] text-orange [--cut-border:var(--orange)] [--cut-fill:var(--bg)]">AI</span>
       {latest ? (
         <>

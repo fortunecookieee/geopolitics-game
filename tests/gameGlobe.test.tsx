@@ -666,9 +666,9 @@ describe("the globe on the board", () => {
     expect(within(screen.getByRole("list", { name: "Countries" })).getAllByRole("listitem")).toHaveLength(10);
     // the cards are in the left column and the globe heads the middle one; in the page source the cards come first (so they stack first on a phone)
     const src = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
-    expect(src.indexOf('label="[ 02 ] Theatre"')).toBeLessThan(src.indexOf('label="[ 06 ] Globe"'));
+    expect(src.indexOf('label="[ 02 ] Board"')).toBeLessThan(src.indexOf('label="[ 06 ] Globe"'));
     expect(src).toMatch(/max-lg:order-1">\s*<Section label="\[ 06 \] Globe" index=\{6\} collapsedOnPhone>/);
-    expect(src).toMatch(/max-lg:order-1">\s*<Section label="\[ 02 \] Theatre"/);
+    expect(src).toMatch(/max-lg:order-1">\s*<Section label="\[ 02 \] Board"/);
   });
   it("picking an attack target points the globe at it, and cancelling lets go", async () => {
     await open();

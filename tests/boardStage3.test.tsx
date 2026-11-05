@@ -244,11 +244,12 @@ describe("page shape", () => {
   const board = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
   it("no empty space on tall screens: the board fills the height (flex column, a growing grid whose last row stretches, panels fill their cells, the feed grows with the screen)", () => {
     expect(board).toMatch(/<main className="mx-auto flex w-full[^"]*flex-1 flex-col/);
-    expect(board).toMatch(/grid min-w-0 flex-1 gap-6 max-lg:content-start[^"]*lg:grid-cols-\[18rem_minmax\(0,1fr\)_18rem\]/);
-    expect(board.match(/contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6/g)).toHaveLength(3); // three real columns on desktop; invisible wrappers on phones
-    expect(board.match(/max-lg:order-\d lg:flex-1/g)).toHaveLength(3); // the last panel of each column grows to the bottom
+    expect(board).toContain("grid min-w-0 flex-1 gap-6 max-lg:content-start");
+    expect(board).toContain("lg:grid-cols-[18rem_minmax(0,1fr)_18rem] xl:grid-cols-[22rem_minmax(0,1fr)_22rem]");
+    expect(board.match(/contents [^"]*lg:flex lg:min-w-0 lg:flex-col lg:gap-6/g)).toHaveLength(3); // three real columns on desktop; invisible wrappers on phones
+    expect(board.match(/max-lg:order-\d lg:flex-1/g)).toHaveLength(1); // the commentary grows to the bottom of the middle column; the feed has a fixed height and its own scroll
     expect(readFileSync("src/components/board/Section.tsx", "utf8")).toContain("h-full");
-    expect(readFileSync("src/components/board/EventFeed.tsx", "utf8")).toContain("lg:max-h-[clamp(18rem,calc(100dvh-14rem),60rem)]");
+    expect(readFileSync("src/components/board/EventFeed.tsx", "utf8")).toContain("lg:h-[clamp(20rem,calc(100dvh-20rem),64rem)]");
   });
   it("no WebGL and no heavy animation component anywhere in the board; the only canvas context is the globe's 2D one", () => {
     for (const f of readdirSync("src/components/board")) {

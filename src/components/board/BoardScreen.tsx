@@ -113,7 +113,7 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
       : `> ${(current?.name ?? "?").toUpperCase()} IS PLAYING`;
 
   return (
-    <main className="mx-auto flex w-full max-w-[1280px] min-w-0 flex-1 flex-col px-4 py-3 md:px-6 md:py-8 lg:px-8">
+    <main className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-1 flex-col px-4 py-3 md:px-6 md:py-8 lg:px-8">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1 md:gap-x-4 md:gap-y-2">
         <h1 className="t-h1 text-text max-md:font-mono max-md:text-sm max-md:uppercase max-md:tracking-[0.08em]">Round {display.round}</h1>
         {spectating ? (
@@ -162,8 +162,8 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
 
       {/* Once the game is over the panels stay readable but dimmed, so the result above is the one thing to act on. */}
       <div data-testid="board-panels" data-dimmed={finished ? "true" : undefined} className={`flex min-w-0 flex-1 flex-col ${finished ? "opacity-50" : ""}`}>
-        {/* Three columns from 1024px: left = command, the country cards and the rival strip; middle = the globe, the battle and the commentary; right = the event feed. Below that the three wrappers vanish (`contents`) and every panel is placed by its own phone order. */}
-        <div className="mt-6 grid min-w-0 flex-1 gap-6 max-lg:content-start lg:grid-cols-[18rem_minmax(0,1fr)_18rem] xl:grid-cols-[24rem_minmax(0,1fr)_20rem]">
+        {/* Three columns from 1024px: left = command, the BOARD picker and the rivals (info only); middle = the big globe, the battle and the commentary; right = the event feed. Below that the three wrappers vanish (`contents`) and every panel is placed by its own phone order. */}
+        <div className="mt-6 grid min-w-0 flex-1 gap-6 max-lg:content-start lg:grid-cols-[18rem_minmax(0,1fr)_18rem] xl:grid-cols-[22rem_minmax(0,1fr)_22rem]">
           <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
             <div
               ref={bar}
@@ -175,12 +175,12 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
               </Section>
             </div>
             <div className="min-w-0 max-lg:order-1">
-              <Section label="[ 02 ] Theatre" index={1}>
+              <Section label="[ 02 ] Board" index={1}>
                 <Theatre game={game} display={display} selectable={c.selectable} roleOf={c.pickRole} onPick={c.pick} chosen={{ from: c.from, to: c.to }} toLabel={toLabel} />
               </Section>
             </div>
-            <div className="min-w-0 max-lg:order-6 lg:flex-1">
-              <Section label="[ 01 ] Players" index={0} collapsedOnPhone>
+            <div className="min-w-0 max-lg:order-6">
+              <Section label="[ 01 ] Rivals (info only)" index={0} collapsedOnPhone>
                 <PlayersPanel game={game} display={display} homes={homes} events={b.events} />
               </Section>
             </div>
@@ -202,8 +202,8 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
               </Section>
             </div>
           </div>
-          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
-            <div className="min-w-0 max-lg:order-5 lg:flex-1">
+          <div className="contents lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:self-start">
+            <div className="min-w-0 max-lg:order-5">
               <Section label="[ 03 ] Event feed" index={2} collapsedOnPhone>
                 <EventFeed events={b.events} game={game} speed={b.speed} onSpeed={b.setSpeed} queued={b.queued} onSkip={b.skip} />
               </Section>

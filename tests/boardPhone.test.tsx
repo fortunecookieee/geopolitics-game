@@ -170,7 +170,7 @@ describe("the page is never hidden by the bar", () => {
 });
 
 describe("the theatre cards on a phone", () => {
-  it("are a two-column grid of compact cards (8px padding, one line each for the nation, the owner and the soldiers), at least 44px to tap, and 96px at most on phones", async () => {
+  it("are a two-column grid of compact cards (8px padding, one line each for the nation, the owner and the soldiers), at least 44px to tap, and compact on every screen", async () => {
     stubMedia(true);
     await open();
     const list = screen.getByRole("list", { name: "Countries" });
@@ -179,8 +179,7 @@ describe("the theatre cards on a phone", () => {
     const theatre = src("src/components/board/Theatre.tsx");
     expect(theatre).toContain("p-2");
     expect(theatre).toContain("min-h-11");
-    expect(theatre).toContain("lg:min-h-24"); // the 96px minimum only from 1024px
-    expect(theatre).not.toMatch(/[^:]min-h-24/);
+    expect(theatre).not.toMatch(/min-h-24/); // compact cards (DESIGN.md 9.35): 44px, not 96px
     const card = list.querySelector('[data-code="ZA"]') as HTMLElement;
     expect(card.querySelectorAll("h3, span.truncate").length).toBeGreaterThanOrEqual(1);
     expect(within(card).getByText("1 SOLDIER")).toBeInTheDocument();
