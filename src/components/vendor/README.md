@@ -39,3 +39,16 @@ Our edits:
 6. Guards for browsers without `ResizeObserver` or `IntersectionObserver`; a `getContext` that throws falls back to no canvas.
 7. No `loseContext()` (there was none; it is a 2D canvas). It pauses off screen as delivered.
 8. The CSS is as delivered except the edge transition (200 ms ease-out); our card look (dark panel colour, cut corners, thin edge) is `src/components/landing/StepCard.css`.
+
+## Grainient (`Grainient.tsx`, `Grainient.css`)
+
+React Bits "Grainient" (https://reactbits.dev). Our edits:
+
+1. A typed props interface (`GrainientProps`).
+2. No `loseContext()` in the cleanup (React dev mode runs the effect twice on the same canvas).
+3. `onFailure(reason)` (`'context' | 'shader' | 'lost'`): the delivered component simply returned when WebGL2 was missing or a shader failed to compile or link. Now it says so, once and silently, and a lost context is handled too. `getContext` is wrapped in try/catch.
+4. `onReady()`, called after the first successful draw. The canvas now starts transparent (`opacity: 0` in the stylesheet) and is shown only then, so whatever sits underneath (our static CSS dither) stays visible until the first frame and for good if it never draws.
+5. `maxFps` (a frame-rate cap) and `pauseWhile()` (return true to skip drawing for now, for example while the page scrolls; the loop keeps running). Not in the original.
+6. Guards for browsers without `ResizeObserver` or `IntersectionObserver`; the pointer listeners are only added when `interactive` or `clickSwirl` is on.
+7. Reduced motion is as delivered: one frame, no loop. It still pauses off screen and in a hidden tab.
+

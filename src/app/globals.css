@@ -635,6 +635,25 @@ html[data-boot="pending"] body > :not(.boot-overlay) {
 }
 
 /*
+ * The shade over the game board's live Grainient background (DESIGN.md 9.38): a veil of the page black (66%, the same number as
+ * GAME_BG_VEIL_PERCENT in src/lib/gameBackground.ts, which a test checks) so text that sits straight on the background keeps 4.5:1, then the same
+ * centre shade and vignette as the static dither's, so the globe still stands out. Static: no animation, no filter, no blur.
+ */
+@utility board-shade {
+  position: fixed;
+  inset: 0;
+  z-index: -8;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 26% 62% at 50% 46%, color-mix(in srgb, var(--bg) 82%, transparent), transparent),
+    radial-gradient(ellipse at 50% 45%, transparent 45%, color-mix(in srgb, var(--bg) 78%, transparent) 100%),
+    linear-gradient(color-mix(in srgb, var(--bg) 66%, transparent), color-mix(in srgb, var(--bg) 66%, transparent));
+  @media print {
+    display: none;
+  }
+}
+
+/*
  * Metal panels (DESIGN.md 9.13, owner 2026-10-27): a CSS-only look-alike of the campaign card's metal for the landing
  * page's and footer's blocks. A dark brushed-graphite surface (a gradient from --surface-2 to --surface-1 plus a fine
  * repeating-linear-gradient grain), a polished bevelled edge (a gradient ring and a 1px inset highlight), a slow sheen that
