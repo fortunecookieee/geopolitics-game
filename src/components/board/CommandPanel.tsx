@@ -1,3 +1,4 @@
+import { DiceFace } from "./DiceFace";
 import { TerminalChoice } from "@/components/hud/TerminalChoice";
 import { soldiersText } from "@/lib/newGame";
 import { nextHint, type GameView } from "@/lib/board";
@@ -171,6 +172,11 @@ export function CommandPanel({
               <>
                 <span className="lg:hidden">End</span>
                 <span className="max-lg:hidden">End turn</span>
+              </>
+            ) : primary.key === "roll" ? (
+              <>
+                <DiceFace value={5} role="attacker" className="size-6 shrink-0" />
+                {primary.label}
               </>
             ) : (
               primary.label
