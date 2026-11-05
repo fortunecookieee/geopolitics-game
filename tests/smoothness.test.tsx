@@ -64,8 +64,8 @@ describe("no expensive repaints", () => {
     const offenders = sources("src").filter((f) => /\.(tsx?|css)$/.test(f) && /backdrop-filter|backdrop-blur/.test(readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")));
     expect(offenders).toEqual([]);
   });
-  it("will-change is not used (nothing here needs a promoted layer); only the unused, vendored ReflectiveCard stylesheet still has it", () => {
-    expect(sources("src").filter((f) => /\.(tsx?|css)$/.test(f) && /will-change/.test(readFileSync(f, "utf8")))).toEqual([join("src", "components", "ReflectiveCard.css")]);
+  it("will-change is not used anywhere (nothing here needs a promoted layer)", () => {
+    expect(sources("src").filter((f) => /\.(tsx?|css)$/.test(f) && /will-change/.test(readFileSync(f, "utf8")))).toEqual([]);
   });
   it("the route fade and the card/hero motion animate opacity or transform only", () => {
     const route = /@keyframes route-in \{([\s\S]*?)\n\}\n/.exec(css)![1];

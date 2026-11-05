@@ -2,8 +2,8 @@
 
 These come from [React Bits](https://reactbits.dev) (open source, https://github.com/DavidHDev/react-bits) in the JavaScript + CSS
 variant. They are kept close to what was published and are not type-checked or linted (`// @ts-nocheck`, ignored in `eslint.config.mjs`);
-each has a typed props interface at the top instead. Our older vendor files (`Dither`, `Radar`, `ReflectiveCard`) sit in `src/components/`
-and list their edits in their own header comments.
+each has a typed props interface at the top instead. Our older vendor file (`Dither`) sits in `src/components/`
+and lists their edits in their own header comments.
 
 Rules for every file here: no `loseContext()` call in the cleanup (React dev mode runs effects twice on the same canvas), reduced motion
 means one still frame, the animation pauses while the component is off screen, and the server markup never depends on effects (anything

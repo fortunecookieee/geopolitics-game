@@ -21,7 +21,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 const files = sourceFiles("src")
-  .filter((f) => !/(^|[\\/])(Dither|Radar|ReflectiveCard)\.tsx$|[\\/]vendor[\\/]/.test(f))
+  .filter((f) => !/(^|[\\/])Dither\.tsx$|[\\/]vendor[\\/]/.test(f))
   .map((f) => ({ f, text: readFileSync(f, "utf8") }));
 const using = (needle: RegExp) => files.filter(({ text }) => needle.test(text)).map(({ f }) => f);
 

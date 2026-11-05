@@ -66,13 +66,13 @@ describe("the CSS panels create no WebGL context and no extra effects", () => {
     expect(pieces).not.toMatch(/mix-blend-mode|backdrop-filter|filter:/);
   });
 
-  it("WebGL is only in the vendor files: the background, the (now unused) reflective card and the start button's light", () => {
+  it("WebGL is only in the vendor files: the background and the start button's light", () => {
     const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? sourceFiles(join(dir, n)) : [join(dir, n)]));
     const users = sourceFiles("src").filter((f) => /\.tsx?$/.test(f) && /getContext\(['"]webgl2?['"]/.test(readFileSync(f, "utf8")));
-    expect(users.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["src/components/Dither.tsx", "src/components/ReflectiveCard.tsx", "src/components/vendor/SpecularButton.tsx", "src/components/webgl.ts"]);
+    expect(users.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["src/components/Dither.tsx", "src/components/vendor/SpecularButton.tsx", "src/components/webgl.ts"]);
     // webgl.ts only probes (one throwaway context, released at once); the others draw.
     expect(readFileSync("src/components/webgl.ts", "utf8")).toContain("loseContext");
-    expect(existsSync("src/components/Dither.tsx") && existsSync("src/components/ReflectiveCard.tsx")).toBe(true);
+    expect(existsSync("src/components/Dither.tsx") && !existsSync("src/components/ReflectiveCard.tsx")).toBe(true);
   });
 });
 

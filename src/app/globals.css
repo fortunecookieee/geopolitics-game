@@ -664,39 +664,6 @@ html[data-boot="pending"] body > :not(.boot-overlay) {
    across it, about 6 seconds a pass. One soft grey band moved with transform only (cheap, no WebGL). It sits under the
    card's text (z-index 1, before the content in paint order), pauses off screen and when the tab is hidden, and is
    removed under reduced motion. */
-@keyframes card-shine {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-@utility campaign-card {
-  & .reflective-card__body {
-    border-radius: 0;
-    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
-  }
-  & .reflective-card__body::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    /* the band is about a third of the card wide, whatever the card's width, and crosses all of it each pass */
-    background: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--grey) 14%, transparent) 50%, transparent 65%);
-    animation: card-shine 6s linear infinite;
-  }
-  &[data-offscreen] .reflective-card__body::before {
-    animation-play-state: paused;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    & .reflective-card__body::before {
-      display: none;
-    }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .battle-pop > li {
     animation: none;

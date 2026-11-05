@@ -43,8 +43,7 @@ Battle commentary is written by Google Gemini (called from the server only, with
 - **Dither background, start button and step cards:** [React Bits](https://reactbits.dev) (MIT + Commons Clause: free to use as
   part of an application) "Dither" (JavaScript + CSS variant, [`src/components/Dither.tsx`](src/components/Dither.tsx)
   and `Dither.css`), "SpecularButton" ([`src/components/vendor/SpecularButton.tsx`](src/components/vendor/SpecularButton.tsx)) and
-  "PixelCard" ([`src/components/vendor/PixelCard.tsx`](src/components/vendor/PixelCard.tsx)), plus an unused "ReflectiveCard"
-  ([`src/components/ReflectiveCard.tsx`](src/components/ReflectiveCard.tsx)). No extra packages. Used only on the landing (and
+  "PixelCard" ([`src/components/vendor/PixelCard.tsx`](src/components/vendor/PixelCard.tsx)). No extra packages. Used only on the landing (and
   victory) screens, through [`BackgroundDither`](src/components/BackgroundDither.tsx),
   [`StartButton`](src/components/landing/StartButton.tsx) and [`StepCard`](src/components/landing/StepCard.tsx).
   **Edits to the vendored files** (the new ones are listed in [`src/components/vendor/README.md`](src/components/vendor/README.md),
@@ -54,8 +53,6 @@ Battle commentary is written by Google Gemini (called from the server only, with
     context, a shader fails or the context is lost, so the page shows its static CSS dither).
   - SpecularButton: `onFailure` and a solid fallback look, `as` (a real link), CSS variables for the colours, still frame under reduced motion.
   - PixelCard: not a tab stop, still frame under reduced motion, CSS variables for the colours.
-  - ReflectiveCard: two icons from an icon package replaced by text glyphs (no icon package installed), no console
-    output on a shader failure, and an optional `dpr` cap.
 - **Fonts:** VT323 (display), IBM Plex Mono and IBM Plex Sans, loaded with `next/font/google` (open licences).
 
 ## What is public

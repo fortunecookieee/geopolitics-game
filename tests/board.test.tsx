@@ -165,7 +165,7 @@ describe("rendering the real state", () => {
     expect(container.querySelector("canvas")).toHaveAttribute("data-testid", "globe-canvas");
     for (const f of readdirSync("src/components/board")) {
       const code = readFileSync(`src/components/board/${f}`, "utf8");
-      expect(code, f).not.toMatch(/WebGL|components\/(Dither|Radar|ReflectiveCard)/);
+      expect(code, f).not.toMatch(/WebGL|components\/Dither/);
       if (f !== "GlobePanel.tsx") expect(code, f).not.toMatch(/getContext|<canvas/);
       else expect(code).toMatch(/getContext\("2d"\)/);
     }

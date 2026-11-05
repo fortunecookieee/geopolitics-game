@@ -253,9 +253,9 @@ describe("page shape", () => {
   it("no WebGL and no heavy animation component anywhere in the board; the only canvas context is the globe's 2D one", () => {
     for (const f of readdirSync("src/components/board")) {
       const code = readFileSync(`src/components/board/${f}`, "utf8");
-      expect(code, f).not.toMatch(/WebGL|components\/(Dither|Radar|ReflectiveCard)|BackgroundDither/);
+      expect(code, f).not.toMatch(/WebGL|components\/Dither|BackgroundDither/);
       if (f !== "GlobePanel.tsx") expect(code, f).not.toMatch(/getContext|<canvas/);
     }
-    expect(readFileSync("src/app/games/[id]/victory/page.tsx", "utf8")).not.toMatch(/WebGL|Dither|Radar|ReflectiveCard/);
+    expect(readFileSync("src/app/games/[id]/victory/page.tsx", "utf8")).not.toMatch(/WebGL|Dither|SpecularButton/);
   });
 });

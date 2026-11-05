@@ -9,11 +9,6 @@ import { PageVisibility } from "@/components/hud/PageVisibility";
 import { SegmentedBar } from "@/components/hud/SegmentedBar";
 import { contrast } from "./helpers/contrast";
 
-// The metal card draws with WebGL; a stand-in that renders its children is enough here.
-vi.mock("@/components/ReflectiveCard", async () => {
-  const React = await import("react");
-  return { default: (props: { children?: React.ReactNode }) => React.createElement("div", null, props.children) };
-});
 vi.mock("next/link", async () => {
   const React = await import("react");
   return { default: (props: { href: string; children: React.ReactNode }) => React.createElement("a", props) };
@@ -83,9 +78,9 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
     expect(css).toContain("--font-display: var(--font-vt323)");
   });
 
-  it("heavy WebGL (Dither, ReflectiveCard) is only used by the landing page and victory screens", () => {
+  it("heavy WebGL (Dither) is only used by the landing page and victory screens", () => {
     const zone = (f: string) => /src[\\/]components[\\/](landing|victory)[\\/]/.test(f) || f.endsWith(join("components", "BackgroundDither.tsx")) || f.endsWith(join("app", "page.tsx")) || f.endsWith("useCanvasTurn.ts") || f.endsWith(join("components", "webgl.ts"));
-    const heavy = using(/<BackgroundDither\b|from "@\/components\/Dither"|from "@\/components\/ReflectiveCard"|BackgroundDither"/).filter((f) => !zone(f));
+    const heavy = using(/<BackgroundDither\b|from "@\/components\/Dither"|BackgroundDither"/).filter((f) => !zone(f));
     expect(heavy).toEqual([]);
   });
 
@@ -115,7 +110,7 @@ describe("one look on every screen (DESIGN.md section 1)", () => {
   });
 
   it("the vendor files never lose the WebGL context on cleanup (React dev mode re-runs it on the same canvas)", () => {
-    for (const f of ["Dither", "ReflectiveCard", "vendor/SpecularButton", "vendor/PixelCard"]) expect(readFileSync(`src/components/${f}.tsx`, "utf8")).not.toMatch(/\.loseContext\(\)/);
+    for (const f of ["Dither", "vendor/SpecularButton", "vendor/PixelCard"]) expect(readFileSync(`src/components/${f}.tsx`, "utf8")).not.toMatch(/\.loseContext\(\)/);
   });
 });
 
