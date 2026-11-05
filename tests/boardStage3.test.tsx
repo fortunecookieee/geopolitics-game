@@ -247,7 +247,7 @@ describe("page shape", () => {
     expect(board).toContain("grid min-w-0 flex-1 gap-6 max-lg:content-start");
     expect(board).toContain("lg:grid-cols-[18rem_minmax(0,1fr)_18rem] xl:grid-cols-[22rem_minmax(0,1fr)_22rem]");
     expect(board.match(/contents [^"]*lg:flex lg:min-w-0 lg:flex-col lg:gap-6/g)).toHaveLength(3); // three real columns on desktop; invisible wrappers on phones
-    expect(board.match(/max-lg:order-\d lg:flex-1/g)).toHaveLength(1); // the commentary grows to the bottom of the middle column; the feed has a fixed height and its own scroll
+    expect(board).not.toMatch(/max-lg:order-\d lg:flex-1/); // nothing is stretched to fill the column any more: the commentary is only as tall as its text (DESIGN.md 9.40) and the feed has a fixed height and its own scroll
     expect(readFileSync("src/components/board/Section.tsx", "utf8")).toContain("h-full");
     expect(readFileSync("src/components/board/EventFeed.tsx", "utf8")).toContain("lg:h-[clamp(20rem,calc(100dvh-20rem),64rem)]");
   });

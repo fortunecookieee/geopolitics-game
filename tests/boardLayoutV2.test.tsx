@@ -88,6 +88,36 @@ describe("RIVALS (info only)", () => {
   });
 });
 
+describe("BATTLE and COMMENTARY (DESIGN.md 9.40)", () => {
+  const board = src("src/components/board/BoardScreen.tsx");
+  const pair = board.slice(board.indexOf("BATTLE and COMMENTARY sit side by side"), board.indexOf("[ 05 ] Commentary"));
+  it("sit side by side on a wide desktop in one grid, top-aligned so each is only as tall as its content", () => {
+    expect(pair).toContain("lg:grid");
+    expect(pair).toContain("lg:items-start");
+    expect(pair).toContain('"xl:grid-cols-2" : "2xl:grid-cols-2"'); // from 1536px, or from 1280px when the event feed is folded away
+    expect(pair.indexOf("[ 04 ] Battle")).toBeLessThan(pair.length);
+  });
+  it("stack on narrow screens as before: the wrapper vanishes (contents) and each keeps its phone order", () => {
+    expect(pair).toContain("max-lg:contents");
+    expect(board).toMatch(/max-lg:order-2">\s*<Section label="\[ 04 \] Battle"/);
+    expect(board).toMatch(/max-lg:order-4">\s*<Section label="\[ 05 \] Commentary"/);
+  });
+  it("the commentary no longer grows to fill the column: no flex-1, no fixed or minimum height, only a maximum with its own scroll", () => {
+    expect(board).not.toMatch(/\[ 05 \] Commentary[\s\S]{0,40}lg:flex-1|lg:flex-1">\s*<Section label="\[ 05 \]/);
+    const panel = src("src/components/board/CommentaryPanel.tsx");
+    expect(panel).not.toMatch(/(?<![-\w])h-(full|screen|\d)|min-h-|flex-1/);
+    expect(panel).toMatch(/max-h-56[^"]*overflow-y-auto/);
+  });
+  it("shows exactly what it showed: the same three states (text, loading, nothing yet) and the AI tag", async () => {
+    const { CommentaryPanel } = await import("@/components/board/CommentaryPanel");
+    const { rerender } = render(<CommentaryPanel events={[]} names={{} as never} loading gone={false} />);
+    expect(screen.getByText(/COMMENTARY LOADING/)).toBeInTheDocument();
+    rerender(<CommentaryPanel events={[]} names={{} as never} loading={false} gone={false} />);
+    expect(screen.getByText(/NO COMMENTARY YET/)).toBeInTheDocument();
+    expect(screen.getByText("AI")).toBeInTheDocument();
+  });
+});
+
 describe("the wide layout", () => {
   const board = src("src/components/board/BoardScreen.tsx");
   it("uses a wide container, a larger globe, a scrolling commentary and a fixed-height event feed", () => {

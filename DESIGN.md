@@ -482,3 +482,6 @@ A decorative-but-informative globe in the middle of the board. The country cards
 - **Markers on the new outlines:** each marker keeps its dark backing ring (the page black); a test checks that all ten owner ring colours are 3:1 or better against it and 10 or more from the outline green and the cyan, so a ring is told apart from a coastline by colour as well as by the dark backing.
 - Section 9.26 and the numbers in 9.36 describe the earlier colours (neon green strike, blue grid, yellow-green land) and are kept as history.
 
+### 9.40 Commentary fits its text (2026-11-05, branch `visuals`)
+- The COMMENTARY panel used to stretch to the bottom of the middle column (`lg:flex-1`), leaving a large empty area under one short line. It is now only as tall as its content (still at most 14rem, then it scrolls inside itself). BATTLE and COMMENTARY sit in one grid, top-aligned, side by side from 1536px wide (2xl), or from 1280px (xl) when the event feed is folded to its slim bar, so the page is shorter; below that they stack under the globe as before. On a phone the grid wrapper is `display: contents` and each panel keeps its own order. What the panels show is unchanged.
+

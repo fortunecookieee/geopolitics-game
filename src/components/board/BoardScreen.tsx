@@ -197,15 +197,18 @@ function Board({ b, names, homes }: { b: ReturnType<typeof useBoard>; names: Nam
                 <GlobePanel game={game} display={display} focus={focus} />
               </Section>
             </div>
-            <div className="min-w-0 max-lg:order-2">
-              <Section label="[ 04 ] Battle" index={3}>
-                <BattlePanel battle={battle} game={game} display={display} humanTurn={humanTurn} />
-              </Section>
-            </div>
-            <div className="min-w-0 max-lg:order-4 lg:flex-1">
-              <Section label="[ 05 ] Commentary" index={5} collapsedOnPhone>
-                <CommentaryPanel events={b.events} names={names} loading={b.commentaryLoading} gone={b.commentaryGone} />
-              </Section>
+            {/* BATTLE and COMMENTARY sit side by side where the middle column is wide enough (from 1536px, or from 1280px with the feed collapsed), each only as tall as its content; on a phone this wrapper vanishes (`contents`) and each keeps its own order. */}
+            <div className={`max-lg:contents lg:grid lg:min-w-0 lg:items-start lg:gap-6 ${feedCollapsed ? "xl:grid-cols-2" : "2xl:grid-cols-2"}`}>
+              <div className="min-w-0 max-lg:order-2">
+                <Section label="[ 04 ] Battle" index={3}>
+                  <BattlePanel battle={battle} game={game} display={display} humanTurn={humanTurn} />
+                </Section>
+              </div>
+              <div className="min-w-0 max-lg:order-4">
+                <Section label="[ 05 ] Commentary" index={5} collapsedOnPhone>
+                  <CommentaryPanel events={b.events} names={names} loading={b.commentaryLoading} gone={b.commentaryGone} />
+                </Section>
+              </div>
             </div>
           </div>
           <div className="contents lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:self-start">
