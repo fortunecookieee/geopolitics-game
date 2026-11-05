@@ -1,18 +1,86 @@
 # GeoDominion
 
-A single-player, Risk-style web game of world conquest, built for the UCT INF4001 entrance exam.
-You pick a country, nine others are chosen at random, and you play against NPC opponents.
+GeoDominion is a single-player, Risk-style web game of world conquest, built for the UCT INF4001 entrance exam. You pick a country from the world list; nine others are chosen at random, giving ten countries and ten players (you and nine AI rivals). You win by holding all ten countries. Anyone with a game's link can watch it; only the signed-in owner can play it. Anyone can sign up and start their own game.
 
-> **Work in progress.** The full README (how to run, environment variables, architecture, test account,
-> assumptions, the bonus feature) is written in task 11.1. This page currently records the data credits.
+**Live:** https://geodominion.vercel.app (deployed on Vercel, region Cape Town; the address is recorded in `TASKS.md`). Test account for markers: not created yet (task 11.2).
 
-## Bonus features (plan)
+## How to run it locally
 
-The brief asks for 3+ features from its list of ideas; the numbers below are the brief's. Evidence for each (files, routes, tests, where it appears) is in [`BONUS_FEATURES.md`](BONUS_FEATURES.md).
+Needs Node 24.x (see `engines` in `package.json`) and a Firebase project for the real thing.
 
-- **Claimed:** 6 NPC difficulty levels, 9 NPC profiles, 2 per-player analytics (game statistics), 4 graphics and animations, 8 preventing cheating (server as referee), 10 real-time shared URL (spectators poll the public routes).
-- **Optional, only if time allows:** 5 replay of a battle and game history, 3 analytics for player and platform.
-- **Not planned:** 1 LLM NPC decisions, 7 alliances and diplomacy.
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill in the values. The variable **names** are: `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` (public identifiers), and the server-only secrets `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY`, `GEMINI_API_KEY` and `GEMINI_MODEL` (the model name is only ever set here, never in the code). `.env.local` is git-ignored; never commit it.
+3. `npm run check-env` checks that the settings are present (it reports which are missing and prints no values).
+4. `npm run seed:countries` previews the country list offline; `npm run seed:countries -- --write` writes it to Firestore after you type the project ID. `npm run seed:emulator` seeds an emulator instead.
+5. `npm run dev` starts the site on http://localhost:3000.
+
+Tests:
+- `npm test` runs the fast unit and component tests. `npm run typecheck` and `npm run lint` check the code.
+- `npm run test:emulator` runs the tests that need the Firestore and Auth emulators (security rules, repositories, auth). It uses the `firebase` command-line tool, which is **not** installed by `npm install`; install the Firebase CLI first (and it needs Java for the emulators).
+- `npm run test:strength` runs the slow NPC simulations (whole games, and each profile and difficulty against a random bot).
+- `npm run smoke:emulator` and `npm run smoke:api` are smoke scripts for the data layer and the deployed API; they ask for confirmation before touching a real project.
+
+## Tech stack
+
+Next.js (App Router) and TypeScript; Tailwind CSS with shadcn/ui components; Firebase Authentication (email and password) and Cloud Firestore; `firebase-admin` on the server only; Google Gemini for battle commentary; Vitest for tests; deployed on Vercel.
+
+## Architecture
+
+Dependencies point inward: UI, then API routes, then services, then the domain. Only the data layer imports Firebase.
+
+- `src/domain/` is pure TypeScript with no Firebase, React or network: `Game`, `Player`, `Country`, `BattleEngine`, `DiceRoller`, `RulesService`, `ReinforcementCalculator`, the NPC strategy and its settings. Random numbers come from an injected, seedable source, so the whole domain is unit-testable.
+- `src/data/` holds the repositories, the only code that touches Firestore.
+- `src/services/` orchestrates: `GameService` (create a game, apply a move), `NpcTurnService` (plays NPC turns), `CommentaryService` (Gemini with a template fallback), `AuthGuard`, the rate limiter.
+- `src/app/api/` has thin route handlers: verify the sign-in, validate the input with zod, call a service, return JSON. Routes: `GET`/`POST /api/games`, `GET /api/games/{id}`, `GET /api/games/{id}/events`, and `POST` for `reinforce`, `transfer`, `attack`, `conquest`, `skip`, `advance` and `resign` under `/api/games/{id}/`, plus `GET /api/countries`.
+- **The server is the referee.** The browser only sends intentions ("attack Brazil from South Africa"); every rule is applied on the server, and dice are rolled there at the moment of the roll.
+- **Revisions.** Every move carries the game's revision number; a stale or repeated request is refused with 409 and changes nothing. Each move is saved, with its events, in one Firestore transaction.
+- **Event log.** Every action (setup, reinforcement, transfer, dice roll, loss, conquest, NPC decision, commentary) is saved as an ordered event in `games/{id}/events`. The screens play events back; fast-forward only shortens the timer and hides nothing. See `docs/data-model.md`.
+- **NPCs** are rule-based: one shared scoring strategy, with a personality (profile) and a skill level (difficulty) that are just sets of numbers, and a written reason for every decision. Gemini is **not** used for decisions.
+- **Gemini writes commentary only.** It is called from the server, sees only structured facts, and every line is labelled AI or template. It is capped (40 calls a game, 10 a minute, 80 a day per user, a 4 second limit per call, a 5 minute pause after a quota error), and a template line is written instead whenever a cap is hit or Gemini fails.
+
+## Assumptions
+
+The brief is the source of truth; where it is ambiguous, these are the readings implemented (the full list is in `TASKS.md`):
+
+- **A2, where the conquest bonus goes.** The conqueror gains `max(2, floor(the conquered country's starting soldier value / 2))` soldiers (the value comes from its population, A1). The bonus is placed in the conquered country automatically. The player may then optionally transfer extra soldiers from the attacking country into it; the attacking country keeps at least 1 and the conquered country always ends with at least the bonus. The conquered country cannot attack until the player's next turn. The alternative reading (a pool of soldiers the player places freely) is not implemented; the rule lives in one method, `Game.resolveConquest`.
+- **A3, the human is eliminated.** The game ends as a loss and NPCs do not play on. The result then records no winner (A9). `Game` still records the winning player, human or NPC, whenever one player owns all ten countries.
+- A11/A12: commentary lines are written for every dice round of a battle the human is in, one summary line per stopped or failed attack, and every conquest, elimination and the end of the game; dice, losses and outcomes are always shown.
+
+## Bonus features
+
+The numbers are the brief's. Evidence for each (files, tests, where it appears, how to see it live) is in [`BONUS_FEATURES.md`](BONUS_FEATURES.md).
+
+| # | Idea | Status |
+|---|---|---|
+| 10 | Game URL shared allows viewing in real time | built (polling the public routes; no sign-in) |
+| 9 | NPC profiles | built (aggressive / balanced / defensive tag on each rival) |
+| 6 | Difficulty levels for NPCs | built (easy / normal / hard) |
+| 2 | Analytics per player | built (game statistics on the result screen) |
+| 8 | Prevent cheating | built (server as referee, revisions, rate limits, caps, headers) |
+| 4 | Graphics and animations | built (landing page, attack globe, dice playback, sounds) |
+| 5, 3, 1, 7 | Replay, platform analytics, LLM NPC decisions, alliances | **not built** |
+
+## NPC difficulty
+
+From `src/domain/npcSettings.ts`. The rules are the same at every level; only these numbers differ.
+
+| | easy | normal | hard |
+|---|---|---|---|
+| Dice simulations per win-chance estimate | 30 | 150 | 300 |
+| Random error added to each estimate | 0.15 | 0.04 | 0 |
+| Chance per turn of a hasty, unscored choice | 25% | 4% | 0% |
+| Lends soldiers between its own countries and defends | no | yes | yes |
+
+Each NPC also gets a random profile when the game is created (aggressive, balanced or defensive), which sets how keen it is to attack, how long it keeps fighting and how much it keeps at home. The simulation tests check that every profile and difficulty beats a random bot at least 60% of the time; they do not compare the levels with each other.
+
+## Security and hardening
+
+- Browsers never write game data (`firestore.rules`); the server checks sign-in, ownership, turn and revision on every move.
+- Everything in a game or its events is public, so no email, token, key, random seed or pre-rolled dice is stored there, and in-game ids are never Firebase user ids (the one exception is `ownerUid`, a stable id that cannot be used to sign in). The display name is public and re-checked on the server.
+- `src/` contains no delete path. Smoke-test clean-up lives in `scripts/lib/` and refuses any game not owned by the smoke-test account.
+- Rate limits (game creation, moves, list and public reads), a limit of 10 games in progress per user, games idle for 30 days marked abandoned and no longer counted, and the Gemini caps above.
+- Security headers: `nosniff`, referrer policy, `X-Frame-Options: DENY`, an enforced `frame-ancestors 'none'`, a permissions policy, and a full Content-Security-Policy in report-only mode.
+- The dependency `@grpc/grpc-js` is pinned to a patched version (`overrides` in `package.json`).
 
 ## The NPC brain
 
@@ -53,6 +121,7 @@ Battle commentary is written by Google Gemini (called from the server only, with
     context, a shader fails or the context is lost, so the page shows its static CSS dither).
   - SpecularButton: `onFailure` and a solid fallback look, `as` (a real link), CSS variables for the colours, still frame under reduced motion.
   - PixelCard: not a tab stop, still frame under reduced motion, CSS variables for the colours.
+- **Interface components:** [shadcn/ui](https://ui.shadcn.com) (MIT) and Base UI (`@base-ui/react`), with Tailwind CSS and `lucide-react` icons, installed from npm; the design is our own.
 - **Fonts:** VT323 (display), IBM Plex Mono and IBM Plex Sans, loaded with `next/font/google` (open licences).
 
 ## What is public

@@ -170,8 +170,8 @@ What the model is told: only a fixed instruction and one JSON object of game fac
 
 ### How the screens read events
 - **Normal play and fast-forward:** the browser loads events in ascending `seq` in pages (about 200 at a time) and puts them in a queue. A timer plays the queue one event at a time: dice animation, losses, commentary, NPC reason. **Fast-forward only shortens the timer.** Nothing is skipped, so every NPC reason and every dice roll still appears.
-- **Live viewing (spectators and the player's own screen):** a Firestore listener on "events with `seq` greater than the last one I have seen" pushes new events as the server writes them.
-- **Replay (bonus):** the same player, started from `seq` 1, with speed and pause controls and a jump list built from the `battle_round` and `conquest` events.
+- **Live viewing (spectators):** the page asks `GET /api/games/{id}` every 3 seconds (doubling up to 30 seconds while nothing changes, and nothing while the tab is hidden). When the revision or last event number has moved it reads `GET /api/games/{id}/events?after=<last seq seen>` and puts the new events in the same queue. There is no Firestore listener in the browser. The owner's own screen is driven by their own moves.
+- **Replay: not implemented.** The event log would allow it (playing the same queue from `seq` 1), but there is no replay screen or route.
 - The board shown on screen is built from the events played so far, not from the game document, so it always matches what is being animated.
 
 ## 5. Keeping the game and its events consistent
