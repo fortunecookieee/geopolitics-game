@@ -82,10 +82,10 @@ describe("the globe's data", () => {
 });
 
 describe("the colour rule", () => {
-  it("the neon strike green is at least 10 (OKLab x100) from every owner colour, so no token or test had to change", () => {
+  it("the strike orange is at least 10 (OKLab x100) from every owner colour, so no token or test had to change", () => {
     const distances = OWNER_COLORS.map((c) => colourDistance(STRIKE, c));
     expect(Math.min(...distances)).toBeGreaterThanOrEqual(10);
-    expect(Math.min(...distances)).toBeGreaterThan(18); // the measured margin (18.9 to aqua)
+    expect(Math.min(...distances)).toBeGreaterThan(11); // the measured margin to the owners (about 11.1, to gold; it was 18.9 to aqua when the strike was green)
   });
   it("the globe greens are the logo greens (GlobeMark)", () => {
     expect(GLOBE_GREENS).toEqual(GLOBE);

@@ -6,7 +6,8 @@ import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LandingGlobe, LANDING_DRIFT_DEG_PER_S } from "@/components/landing/LandingGlobe";
 import { LAND } from "@/lib/globe/land";
-import { NEON, STRIKE } from "@/lib/globe/colors";
+import { MARKER_HALO, NEON, STRIKE } from "@/lib/globe/colors";
+import { contrast } from "./helpers/contrast";
 import { gridLines } from "@/lib/globe/math";
 import { GlobeScene, MAX_FLICK_DEG_PER_S, type Marker } from "@/lib/globe/scene";
 
@@ -25,23 +26,36 @@ function oklab(hex: string): [number, number, number] {
 const distance = (a: string, b: string) => 100 * Math.hypot(...oklab(a).map((v, i) => v - oklab(b)[i]));
 const tokens = Object.fromEntries([...css.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
 const owners = Object.entries(tokens).filter(([k]) => k.startsWith("owner-"));
+const ringColours = owners.map(([, v]) => v);
 const interfaceColours = Object.entries(tokens).filter(([k]) => ["phosphor", "orange", "gold", "danger", "grey", "muted", "text", "dither-wave", "control-border", "line-strong"].includes(k));
 
 describe("the neon globe colours obey the colour rule", () => {
-  for (const [name, hex] of [["blue", NEON.blue], ["yellow-green land", NEON.land]] as const) {
-    it(`${name} (${hex}) is at least 10 OKLab x100 from every owner colour, every interface colour and the strike green`, () => {
+  for (const [name, hex] of [["cyan", NEON.blue], ["green land", NEON.land], ["orange attack", STRIKE]] as const) {
+    it(`${name} (${hex}) is at least 10 OKLab x100 from every owner colour, every interface colour and the other two globe colours`, () => {
       expect(owners).toHaveLength(10);
-      for (const [k, v] of [...owners, ...interfaceColours, ["strike", STRIKE] as [string, string]]) expect(distance(hex, v), `${name} vs ${k} ${v}`).toBeGreaterThanOrEqual(10);
+      const others = [...owners, ...interfaceColours, ["cyan", NEON.blue], ["land", NEON.land], ["strike", STRIKE]].filter(([, v]) => v !== hex) as [string, string][];
+      for (const [k, v] of others) expect(distance(hex, v), `${name} vs ${k} ${v}`).toBeGreaterThanOrEqual(10);
     });
   }
   it("records the closest colour of each (the numbers the report quotes)", () => {
-    const closest = (hex: string) => [...owners, ...interfaceColours, ["strike", STRIKE] as [string, string]].map(([k, v]) => [distance(hex, v), k] as const).sort((a, b) => a[0] - b[0])[0];
-    expect(closest(NEON.blue)[0]).toBeGreaterThan(18); // azure owner colour is the nearest, about 21
-    expect(closest(NEON.land)[0]).toBeGreaterThan(10); // gold, about 11.4
+    const closest = (hex: string) => [...owners, ...interfaceColours].map(([k, v]) => [distance(hex, v), k] as const).sort((a, b) => a[0] - b[0])[0];
+    expect(closest(NEON.blue)).toEqual([expect.closeTo(11.4, 0), "owner-3"]); // the aqua owner colour is the nearest, 11.4 (azure is 11.9)
+    expect(closest(NEON.land)).toEqual([expect.closeTo(10.5, 0), "owner-8"]); // the olive owner colour, 10.5
+    expect(closest(STRIKE)).toEqual([expect.closeTo(10.5, 0), "danger"]); // the danger red, 10.5
+  });
+  it("the markers still read on the new outlines: every owner ring is 3:1 or better against the marker's dark backing, and 10 or more from the outline green", () => {
+    const lum = (hex: string) => oklab(hex)[0];
+    expect(lum(MARKER_HALO)).toBeLessThan(0.2); // the backing is the page black
+    for (const ring of ringColours) {
+      expect(contrast(ring, MARKER_HALO), ring).toBeGreaterThanOrEqual(3);
+      expect(distance(ring, NEON.land), `${ring} vs the land outline`).toBeGreaterThanOrEqual(10);
+      expect(distance(ring, NEON.blue), `${ring} vs the grid`).toBeGreaterThanOrEqual(10);
+    }
   });
   it("changes no token and adds no colour to the stylesheet", () => {
     expect(css).not.toContain(NEON.blue);
     expect(css).not.toContain(NEON.land);
+    expect(css).not.toContain(STRIKE);
   });
 });
 

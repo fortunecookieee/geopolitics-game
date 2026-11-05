@@ -468,3 +468,17 @@ A decorative-but-informative globe in the middle of the board. The country cards
 - **Owner markers:** the globe keeps its own dark ocean disc and every marker its dark backing, so the background never reaches them. Sand (owner 7, `#e7b375`) and bronze (owner 10, `#ae8c3e` in the stylesheet; the brief wrote `#B2843E`) are 3:1 or better against the marker backing, the ocean and the veiled background.
 - **Frame cost:** it is the one continuous full-screen animation on the board, on top of the globe and the dice. Limits: at most 30 frames a second (`maxFps`), no drawing while the page scrolls (`pauseWhile`, the shared scroll state of 9.33), off screen or in a hidden tab, one frame under reduced motion, no pointer listeners. The cost per frame is one noise pass over a half-resolution field (about 1.2 million pixels at 1920 by 1080 and pixel ratio 1.5, with silk adding two more noise evaluations per pixel) and a light grain pass at full canvas size. That is comfortable on a desktop GPU and unmeasured on a laptop with integrated graphics; it was not measured here (no browser). If the board ever feels heavy, turn `silk` to 0 (the biggest saving) or lower `maxFps`.
 
+### 9.39 Globe colours (2026-11-05, branch `visuals`; changes 9.36)
+- **Asked for, then moved to the nearest colour that passes the colour rule (OKLab x100, 10 or more from every owner colour and every interface colour; no test loosened, no owner colour changed):**
+
+| Role | Asked for | Used | Nearest existing colour |
+|---|---|---|---|
+| Grid, rim and halo | `#00daff` | `#00daff` (as asked) | aqua owner colour, 11.4 (azure 11.9) |
+| Land outlines | `#5dc456` | `#36d26e` | olive owner colour, 10.5 |
+| Attack arc and rings | `#f97316` | `#f18300` | danger red, 10.5 |
+
+  The asked-for green was only 6.9 from the olive owner colour (`#98b224`) and 8.5 from the interface green `#1bac3d`; the nearest passing green is 4.0 away from it in OKLab. The asked-for orange was 7.0 from the danger red `#ff5a4d` (and 10.5 from the interface orange, 13.2 from the nearest owner colour); the nearest passing orange is 3.7 away, a little more amber. A test computes all three against everything and against each other.
+- **Unchanged:** two-pass glow, no `shadowBlur`. The attack arc, the target ring, the attacker's weaker ring and the conquest flash keep working as before, now in orange (the conquest flash is still the new owner's colour). The strike colour constant is still called `STRIKE` in `src/lib/globe/colors.ts`.
+- **Markers on the new outlines:** each marker keeps its dark backing ring (the page black); a test checks that all ten owner ring colours are 3:1 or better against it and 10 or more from the outline green and the cyan, so a ring is told apart from a coastline by colour as well as by the dark backing.
+- Section 9.26 and the numbers in 9.36 describe the earlier colours (neon green strike, blue grid, yellow-green land) and are kept as history.
+
