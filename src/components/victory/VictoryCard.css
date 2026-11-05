@@ -1,0 +1,102 @@
+/*
+ * The victory card's own look (DESIGN.md 9.46). The plate is the vendored ReflectiveCard (WebGL, metal); everything readable sits on
+ * a dark backing about 90% opaque, so the text stays 4.5:1 or better whatever the plate reflects (a test works it out against a
+ * white plate, the worst case). The colours are local to these rules; no token is added or changed.
+ */
+.victory-card {
+  --vc-backing: rgb(11 11 15 / 0.9);
+  --vc-ink: #f4f4f5;
+  --vc-muted: #b4bcc4;
+  --vc-accent: #e6e2d6;
+  --vc-qr-light: #f4f3ee;
+  --vc-qr-dark: #0b0b0f;
+  --vc-w: 260px;
+  --vc-h: 420px;
+  --vc-qr: 128px;
+}
+@media (min-width: 480px) {
+  .victory-card {
+    --vc-w: 320px;
+    --vc-h: 500px;
+    --vc-qr: 150px;
+  }
+}
+.vc-stack {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--vc-ink);
+}
+.vc-panel {
+  border-radius: 10px;
+  background: var(--vc-backing);
+  padding: 8px 12px;
+}
+.vc-small {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--vc-muted);
+}
+.vc-alias {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--vc-ink);
+}
+.vc-ten {
+  margin: 4px 0 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--vc-accent);
+}
+.vc-stats {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  color: var(--vc-ink);
+}
+.vc-stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vc-stats dt {
+  color: var(--vc-muted);
+}
+.vc-stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.vc-qr {
+  align-self: center;
+  border-radius: 8px;
+  background: var(--vc-qr-light);
+  padding: 4px;
+  line-height: 0;
+}
+.vc-qr svg {
+  display: block;
+  width: var(--vc-qr);
+  height: var(--vc-qr);
+}
+.vc-qr path {
+  fill: var(--vc-qr-dark);
+}
+.vc-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.victory-dialog-card .reflective-card {
+  margin-inline: auto;
+}

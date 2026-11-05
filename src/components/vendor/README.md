@@ -52,3 +52,15 @@ React Bits "Grainient" (https://reactbits.dev). Our edits:
 6. Guards for browsers without `ResizeObserver` or `IntersectionObserver`; the pointer listeners are only added when `interactive` or `clickSwirl` is on.
 7. Reduced motion is as delivered: one frame, no loop. It still pauses off screen and in a hidden tab.
 
+
+## ReflectiveCard (`ReflectiveCard.tsx`, `ReflectiveCard.css`)
+
+React Bits "ReflectiveCard" (https://reactbits.dev). The CSS is the earlier copy of the same component from git history (commit 7ed5444). Our edits:
+
+1. A typed props interface (`ReflectiveCardProps`).
+2. The two `@hugeicons` icons are replaced by small inline SVGs of our own (a check badge and a plain square tile). The icon packages are not installed.
+3. The webcam and the video source are removed completely: no `getUserMedia`, no `<video>`, no camera permission is ever asked for. With no source the reflected scene is the built-in "room" (the shader's capture amount stays 0), so the capture and blur passes and their textures were removed too; the plate shader is as delivered.
+4. `onFailure(reason)` (`'context' | 'shader' | 'lost'`), called silently when WebGL2 is missing, a shader does not compile or link, or the context is lost. The card gets `data-fallback` (set after mount) and the CSS shows a plain dark card; the content (real DOM passed as children) is unaffected.
+5. Shader errors are logged in development only (`process.env.NODE_ENV`).
+6. `dispose()` is as delivered, and there is no `loseContext()` call. The card pauses off screen (`IntersectionObserver`) and in a hidden tab (`visibilitychange`) and honours reduced motion (no tilt, no entrance), as delivered. Guards for browsers without `ResizeObserver` or `IntersectionObserver`; `getContext` is wrapped in try/catch.
+7. CSS: `will-change: transform` is removed (the site keeps no promoted layers); the `__media` rule (for the hidden video elements) is removed; `[data-fallback]` rules are added at the end.
