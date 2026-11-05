@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
+import { ownerAliases } from "@/lib/ownerAlias";
 import { act, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -282,7 +283,8 @@ describe("the game-over state", () => {
   it("a loss reads the same way", async () => {
     game = over({ status: "lost", winnerId: "p4", result: { outcome: "lost", winnerId: "p4", winnerName: "Egypt", rounds: 5, conquests: 0, countriesConquered: [] } });
     await open();
-    expect(within(screen.getByTestId("game-over")).getByText(/> DEFEAT\. EGYPT WINS\./)).toBeInTheDocument();
+    const winner = ownerAliases(game.id, game.players.map((p) => p.id)).p4.toUpperCase();
+    expect(within(screen.getByTestId("game-over")).getByText(`> DEFEAT. ${winner} WINS.`)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /view result/i })).toHaveLength(1);
   });
   it("a game in progress has no game-over box and nothing dimmed", async () => {

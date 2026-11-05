@@ -492,3 +492,7 @@ A decorative-but-informative globe in the middle of the board. The country cards
 - **Motion:** none beyond the existing slow cursor (1 second steps), which reduced motion turns off. No animation, transition or filter in the computer's rules.
 - **Not verified:** how tidy it looks. The layout is reasoned from sizes (a panel about 340px wide in the side-by-side layout of 9.40) and tested for structure, not seen in a browser.
 
+
+### 9.42 Fictional owner names
+
+Every owner (the player and the nine rivals) is shown with an invented alias such as "Marshal Okonkwo" or "Chancellor Dray", never the real display name or the country name. It is display only: `src/lib/ownerAlias.ts` makes the aliases in the browser from the game id and the in-game owner ids, and `aliasGame` swaps the names in the game the board and result page receive (`fetchGame`, `postMove`, `postAdvance`). The stored data, the API answers and the commentary prompts are unchanged. The alias is deterministic (the same on every poll and reload, whatever order the ids arrive in) and unique within a game (the surnames are dealt from a per-game shuffle, one to each owner). All names are invented: no head of state, no famous person, no country name. The YOU tag stays on the player; the real username appears only in the nav bar ("Signed in as").

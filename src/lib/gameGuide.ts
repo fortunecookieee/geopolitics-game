@@ -143,7 +143,7 @@ export function plainEvent(e: BoardEvent, game: Pick<GameView, "players" | "coun
     case "player_resigned":
       return [who, t(" resigned.")];
     case "game_over":
-      return [t(p.winnerName ? `Game over. ${String(p.winnerName)} wins.` : "Game over.")];
+      return [t(p.winnerName ? `Game over. ${game.players.find((x) => x.id === p.winnerId)?.name ?? String(p.winnerName)} wins.` : "Game over.")];
     default:
       return [t(e.type.replace(/_/g, " ").replace(/^./, (ch) => ch.toUpperCase()) + ".")];
   }
