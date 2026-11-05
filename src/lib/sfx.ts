@@ -5,8 +5,12 @@
 //     is silent: no throw, no console message;
 //   - the master gain is at most 0.15 and every note here is at most 1 of it; nothing loops;
 //   - at most MAX_SOUNDS_PER_SECOND sounds in any one second, whatever asks for them;
-//   - reduced motion does not change sound.
+//   - reduced motion does not change sound;
+//   - every sound is under about a second except the victory fanfare (GAME_WIN_MAX_SECONDS).
 import { playTones, type Tone } from "@/lib/sound";
+
+/** The victory fanfare is the one long sound: a rising arpeggio then a held chord. */
+export const GAME_WIN_MAX_SECONDS = 2;
 
 export type SfxName = "yourTurn" | "attackStart" | "diceRoll" | "dieWin" | "dieLoss" | "conquest" | "conquered" | "gameWin" | "gameLoss" | "click" | "rivalTick";
 
@@ -37,12 +41,10 @@ export const SFX: Record<SfxName, Tone[]> = {
   conquest: [523.25, 659.25, 783.99, 1046.5].map((freq, i) => ({ freq, at: i * 0.07, dur: 0.09, type: "square" as const, vol: 0.7 })),
   // A country of yours is conquered: three falling notes.
   conquered: [440, 349.23, 261.63].map((freq, i) => ({ freq, at: i * 0.12, dur: 0.16, type: "triangle" as const, vol: 0.7 })),
-  // You win the game: a short fanfare that ends on a held high note.
+  // You win the game: a rising arpeggio (C, E, G, C, E, G) that ends on a held C major chord, about 1.9 s in all.
   gameWin: [
-    { freq: 523.25, at: 0, dur: 0.12, type: "square", vol: 0.7 },
-    { freq: 659.25, at: 0.13, dur: 0.12, type: "square", vol: 0.7 },
-    { freq: 783.99, at: 0.26, dur: 0.12, type: "square", vol: 0.7 },
-    { freq: 1046.5, at: 0.39, dur: 0.5, type: "triangle", vol: 0.8 },
+    ...[523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].map((freq, i) => ({ freq, at: i * 0.11, dur: 0.14, type: "square" as const, vol: 0.5 })),
+    ...[523.25, 659.25, 783.99, 1046.5].map((freq) => ({ freq, at: 0.8, dur: 1.1, type: "triangle" as const, vol: 0.38 })),
   ],
   // You lose the game: slow falling notes.
   gameLoss: [

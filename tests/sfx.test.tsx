@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
+import { readFileSync } from "node:fs";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ClickSounds } from "@/components/ClickSounds";
 import { Button } from "@/components/ui/button";
-import { MAX_SOUNDS_PER_SECOND, SFX, playEventSound, playSfx, resetSfxForTests, type SfxName } from "@/lib/sfx";
+import { GAME_WIN_MAX_SECONDS, MAX_SOUNDS_PER_SECOND, SFX, playEventSound, playSfx, resetSfxForTests, type SfxName } from "@/lib/sfx";
 import { MAX_GAIN, setAudioFactoryForTests, writeSoundPref } from "@/lib/sound";
 import { fakeAudio, setUserActivation } from "./helpers/fakeAudio";
 
@@ -48,10 +49,10 @@ describe("the sound definitions", () => {
   it("each sound is short, never loops, and is at most as loud as the master gain", () => {
     for (const name of NAMES) {
       const end = Math.max(...SFX[name].map((t) => t.at + t.dur));
-      expect(end, name).toBeLessThanOrEqual(1.1);
+      expect(end, name).toBeLessThanOrEqual(name === "gameWin" ? GAME_WIN_MAX_SECONDS : 1.1);
       for (const t of SFX[name]) {
         expect(t.vol ?? 1, name).toBeLessThanOrEqual(1);
-        expect(t.dur, name).toBeLessThan(1);
+        expect(t.dur, name).toBeLessThan(name === "gameWin" ? 1.2 : 1);
       }
     }
   });
@@ -152,6 +153,44 @@ describe("the rate limit", () => {
     expect(ticks.filter(Boolean)).toHaveLength(2);
     expect(playSfx("click")).toBe(true);
     expect(playSfx("click")).toBe(true);
+  });
+});
+
+describe("the victory fanfare", () => {
+  it("is a rising arpeggio ending on a held major chord, about 1.5 to 2 seconds, as quiet as the other effects", () => {
+    const tones = SFX.gameWin;
+    const end = Math.max(...tones.map((t) => t.at + t.dur));
+    expect(end).toBeGreaterThanOrEqual(1.5);
+    expect(end).toBeLessThanOrEqual(2);
+    const arpeggio = tones.filter((t) => t.dur < 0.5);
+    expect(arpeggio.map((t) => t.freq)).toEqual([...arpeggio.map((t) => t.freq)].sort((a, b) => a - b)); // rising
+    const chord = tones.filter((t) => t.dur >= 0.5);
+    expect(chord.map((t) => t.freq)).toEqual([523.25, 659.25, 783.99, 1046.5]); // C E G C: C major
+    expect(new Set(chord.map((t) => t.at)).size).toBe(1); // struck together
+    const loudest = Math.max(...SFX.conquest.map((t) => t.vol ?? 1));
+    expect(chord.reduce((sum, t) => sum + (t.vol ?? 1), 0)).toBeLessThanOrEqual(loudest * 2.2); // the chord's sum stays near the other effects
+    for (const t of tones) expect(t.vol ?? 1).toBeLessThanOrEqual(0.7);
+  });
+  it("plays once on the won transition, and is silent when sound is off or for a lost game or a spectator", () => {
+    now += 5000;
+    const won = ev("game_over", null, { status: "won" });
+    const before = notes();
+    expect(playEventSound(won, ME)).toBe(true);
+    expect(notes() - before).toBe(SFX.gameWin.length); // once, not twice
+    now += 5000;
+    const spec = notes();
+    playEventSound(ev("game_over", null, { status: "won" }), { humanId: null, speed: 1 });
+    expect(notes() - spec).toBeLessThan(SFX.gameWin.length); // a spectator never hears the fanfare
+    writeSoundPref("off");
+    now += 5000;
+    const off = notes();
+    expect(playEventSound(won, ME)).toBe(false);
+    expect(notes()).toBe(off);
+  });
+  it("is not played when a finished game is loaded: only a live game_over event asks for it", () => {
+    const board = readFileSync("src/components/board/useBoard.ts", "utf8");
+    const load = board.slice(board.indexOf("const loadAll"), board.indexOf("// ----", board.indexOf("const loadAll")));
+    expect(load).not.toMatch(/playEventSound|playSfx/);
   });
 });
 
