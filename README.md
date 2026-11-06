@@ -1,5 +1,57 @@
 # GeoDominion
 
+## For markers
+
+**Live site:** https://geodominion.vercel.app (nothing to install or set up).
+Demo login: see SUBMISSION.txt
+
+### Try it in 60 seconds
+
+1. Open the live site and sign in (or sign up; the display name you type is public).
+2. Click start, pick a country, choose **Easy**, and begin the game.
+3. Reinforce if you can, then attack a country, and watch the dice, the losses and the AI commentary in the feed.
+4. Copy the game's address (`/games/{id}`) and open it in a second window, ideally a private one where you are not signed in. It shows SPECTATING and LIVE, and replays what you do in the first window.
+
+### Run it yourself (short path)
+
+The keys (Firebase and Gemini) are **not included in the zip**. The live site needs no setup. Locally you need Node 24.x (see `engines` in `package.json`).
+
+1. `npm ci` (installs the exact versions in `package-lock.json`).
+2. `npm test`, `npm run typecheck` and `npm run lint`. **These need no keys**: the tests use fakes and run on their own.
+3. To run the site itself (`npm run dev`, then http://localhost:3000) you need your own Firebase project and Gemini key. Copy `.env.example` to `.env.local` and fill in the values:
+   - `NEXT_PUBLIC_FIREBASE_*` (six values): Firebase console > Project settings > General > Your apps > Web app.
+   - `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY`: Firebase console > Project settings > Service accounts > Generate new private key (copy the three fields from the downloaded file).
+   - `GEMINI_API_KEY` and `GEMINI_MODEL`: Google AI Studio (the model name is only ever set here).
+   - Then `npm run check-env` (reports what is missing, prints no values), `npm run seed:countries -- --write` (loads the country list into your Firestore), and `npm run dev`.
+
+**Without our credentials: the Firebase emulators.** The checks below run against local emulators of Firestore and Auth, so they need no keys and touch no real project. Install the Firebase CLI (`npm install -g firebase-tools`) and Java first; `npm ci` does not install either.
+- `npm run test:emulator`: security rules, repositories and sign-in tests.
+- `npm run seed:emulator`: loads the country list into a temporary emulator and stops.
+- `npm run smoke:emulator`: plays through the data layer against an emulator.
+
+These do **not** start the website; the website (`npm run dev`) always needs real Firebase keys. `npm run seed:countries -- --write`, `npm run smoke:live` and `npm run smoke:api` use a real project, so they need credentials (they ask for confirmation before writing).
+
+### Database access
+
+ammarcanani@gmail.com, mc.tanner@uct.ac.za and ridewaan.hanslo@uct.ac.za have been added as viewers on the Firebase project.
+
+### Brief to features
+
+The brief asks for three or more of its ten ideas. Six are built; four are not. Details and tests are in [BONUS_FEATURES.md](BONUS_FEATURES.md).
+
+| # | Idea in the brief | Status | Where to see it |
+|---|---|---|---|
+| 1 | LLM NPC decisions | Not built | The NPCs are rule-based, with a written reason for every decision; Gemini only writes the battle commentary. |
+| 2 | Analytics per player | Built | The `[ 03 ] STATISTICS` panel on the result page (`/games/{id}/victory`, via VIEW RESULT in My games). |
+| 3 | Analytics for player and platform | Not built | Only the per-player statistics (idea 2) exist. |
+| 4 | Graphics and animations | Built | The landing page `/`, the attack globe and dice playback on the board (`/games/{id}`), the victory screen and the sounds. |
+| 5 | Replay a battle and game history | Not built | No replay screen. |
+| 6 | Difficulty levels for NPCs | Built | Easy / Normal / Hard on the new game screen (`/new-game`). |
+| 7 | Alliances and diplomacy | Not built | None. |
+| 8 | Prevent cheating | Built | Server-side rules, owner and turn checks, revision check, rate limits and Firestore rules: see section 8 of [BONUS_FEATURES.md](BONUS_FEATURES.md). Try it by playing in two tabs and seeing the second move refused. |
+| 9 | NPC profiles | Built | An AGGRESSIVE / BALANCED / DEFENSIVE tag on each rival in the PLAYERS panel (`/games/{id}`) and the final standings, and in the reasons in the event feed. |
+| 10 | Game URL shared allows viewing in real time | Built | The spectator link: open `/games/{id}` in another window (SPECTATING and LIVE, no sign-in needed). |
+
 GeoDominion is a single-player, Risk-style web game of world conquest, built for the UCT INF4001 entrance exam. You pick a country from the world list; nine others are chosen at random, giving ten countries and ten players (you and nine AI rivals). You win by holding all ten countries. Anyone with a game's link can watch it; only the signed-in owner can play it. Anyone can sign up and start their own game.
 
 **Live:** https://geodominion.vercel.app (deployed on Vercel, region Cape Town). Test account for markers: not created yet (task 11.2).
