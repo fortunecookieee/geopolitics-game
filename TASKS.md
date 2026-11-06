@@ -29,7 +29,7 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 - [x] 0.4 Get a **Gemini API key** from Google AI Studio.
 - [x] 0.5 Create a Vercel account and connect it to GitHub.
 - [x] 0.6 In Firebase **Users and permissions**, add the three marker emails from the brief (`ammarcanani@gmail.com`, `mc.tanner@uct.ac.za`, `ridewaan.hanslo@uct.ac.za`) so they can see the database. Do this early so you don't forget.
-- [x] 0.7 Place `CLAUDE.md` and `TASKS.md` in the project folder, open the folder in VS Code, open the Claude Code panel.
+- [x] 0.7 Place `CLAUDE.md` and `TASKS.md` in the project folder.
 
 ## PHASE 1: Scaffold and structure *(Coding structure)*
 - [x] 1.1 [AGENT] Create the Next.js + TypeScript + Tailwind app in this folder. Add shadcn/ui, zod, Vitest, firebase, firebase-admin.
