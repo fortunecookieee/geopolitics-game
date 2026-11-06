@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:strength": "vitest run --config vitest.strength.config.ts",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "check-env": "node --env-file-if-exists=.env.local scripts/check-env.mts",
     "fetch-population": "node scripts/fetch-population.mts",
     "build-country-reference": "node scripts/build-country-reference.mts",
