@@ -26,10 +26,11 @@ export function footerHidden(pathname: string, hiddenOn: readonly string[] = FOO
 }
 
 /**
- * RESOURCES: only pages that exist. "How it works" is the landing page's section (the footer scrolls to it on the landing page itself).
+ * RESOURCES: only pages that exist. "How it works" is the public page /how-it-works (DESIGN.md 9.48); the quick link "Quick start" is the landing page's
+ * three-step section (the footer scrolls to it on the landing page itself).
  */
 export const RESOURCES: readonly { label: string; href: string }[] = [
-  { label: "How it works", href: "/#how-it-works" },
+  { label: "How it works", href: "/how-it-works" },
   { label: "My games", href: "/games" },
 ];
 
@@ -104,7 +105,7 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
           <Column title="Quick links">
             <nav aria-label="Quick links" className="flex flex-col items-start">
               <HeaderLink href="/#how-it-works" onClick={howItWorks} className="px-0">
-                How it works
+                Quick start
               </HeaderLink>
               {state.status === "signedIn" ? (
                 <>
