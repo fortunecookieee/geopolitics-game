@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VictoryScreen } from "@/components/victory/VictoryScreen";
-import { ownerAliases } from "@/lib/ownerAlias";
 import { CARD_TINT, qrMatrix, qrPath, QUIET_ZONE, resultUrl, seenKey } from "@/lib/victoryCard";
 import { colourDistance, contrast } from "./helpers/contrast";
 import { HUMAN, history, makeGame } from "./helpers/boardFixtures";
@@ -110,12 +109,10 @@ describe("the victory card dialog", () => {
 });
 
 describe("what is on the card", () => {
-  it("shows the alias, never the real name, with the stats, game id and date as real text", async () => {
-    const { g } = await open();
-    const alias = ownerAliases(g.id, g.players.map((p) => p.id))[HUMAN];
+  it("shows the player's own name, with the stats, game id and date as real text", async () => {
+    await open();
     const card = screen.getByTestId("victory-card");
-    expect(within(card).getByTestId("victory-alias")).toHaveTextContent(alias);
-    expect(card.textContent).not.toContain("Ada");
+    expect(within(card).getByTestId("victory-alias")).toHaveTextContent("Ada");
     for (const text of ["GEODOMINION / VICTORY", "All ten nations conquered", "Rounds", "Attacks won / lost", "Dice luck", "G1ABCDEF"]) expect(card.textContent).toContain(text);
     expect(card.textContent).toMatch(/\b20\d\d\b/); // the date
   });
@@ -126,7 +123,7 @@ describe("what is on the card", () => {
     const payload = svg.getAttribute("data-payload")!;
     expect(payload).toBe(`${window.location.origin}/games/g1abcdef-1234/victory`);
     expect(payload).toContain("g1abcdef-1234");
-    expect(payload).not.toContain("Ada");
+    expect(payload).not.toContain("Ada"); // the player's name is never in the QR
     expect(payload).not.toContain("@");
   });
   it("the QR has a quiet zone of at least 4 modules, is square, and is about 150px on desktop", () => {

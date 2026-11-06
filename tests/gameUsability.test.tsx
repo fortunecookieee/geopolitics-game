@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
-import { ownerAliases } from "@/lib/ownerAlias";
+import { aliasGame } from "@/lib/ownerAlias";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -203,7 +203,7 @@ describe("the what-now line and the tracker on the board", () => {
   it("while a rival plays: waiting, naming the rival, and no step is lit", async () => {
     game = mine({ isHumanTurn: false, currentPlayerId: "p4" });
     await open();
-    expect(whatNowText()).toContain(`Waiting for rivals... ${ownerAliases(game.id, game.players.map((p) => p.id)).p4} is playing.`);
+    expect(whatNowText()).toContain(`Waiting for rivals... ${aliasGame(game).players.find((p) => p.id === "p4")!.name} is playing.`);
     expect(screen.getByTestId("phase-tracker").querySelectorAll('[data-lit="true"]')).toHaveLength(0);
   });
 
@@ -372,8 +372,9 @@ describe("the event log in plain English", () => {
     await open();
     const feed = screen.getByRole("list", { name: "Events" });
     const items = within(feed).getAllByRole("listitem");
-    const al = ownerAliases(game.id, game.players.map((p) => p.id));
-    expect(items[0]).toHaveTextContent(`${al[HUMAN]} took Brazil from ${al.p1}.`);
+    const al = Object.fromEntries(aliasGame(game).players.map((p) => [p.id, p.name]));
+    expect(al[HUMAN]).toBe("Ada"); // the player keeps their own name
+    expect(items[0]).toHaveTextContent(`Ada took Brazil from ${al.p1}.`);
     expect(items[items.length - 1]).toHaveTextContent("The campaign begins.");
     const names = items[0].querySelectorAll("[data-player-name]");
     expect([...names].map((n) => n.getAttribute("data-player-name"))).toEqual([HUMAN, "p1"]);
