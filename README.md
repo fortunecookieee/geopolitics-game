@@ -93,7 +93,7 @@ Dependencies point inward: UI, then API routes, then services, then the domain. 
 
 ## Assumptions
 
-The brief is the source of truth; where it is ambiguous, these are the readings implemented (the full list is in `TASKS.md`):
+The brief is the source of truth; where it is ambiguous, these are the readings implemented (the full list is in [docs/assumptions.md](docs/assumptions.md)):
 
 - **A2, where the conquest bonus goes.** The conqueror gains `max(2, floor(the conquered country's starting soldier value / 2))` soldiers (the value comes from its population, A1). The bonus is placed in the conquered country automatically. The player may then optionally transfer extra soldiers from the attacking country into it; the attacking country keeps at least 1 and the conquered country always ends with at least the bonus. The conquered country cannot attack until the player's next turn. The alternative reading (a pool of soldiers the player places freely) is not implemented; the rule lives in one method, `Game.resolveConquest`.
 - **A3, the human is eliminated.** The game ends as a loss and NPCs do not play on. The result then records no winner (A9). `Game` still records the winning player, human or NPC, whenever one player owns all ten countries.
