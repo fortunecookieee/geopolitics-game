@@ -4,6 +4,7 @@
 
 **Live site:** https://geodominion.vercel.app (nothing to install or set up).
 Demo login: see SUBMISSION.txt
+Demo video: https://youtu.be/fMEgL0EbjWI
 
 ### Try it in 60 seconds
 
@@ -41,20 +42,20 @@ The brief asks for three or more of its ten ideas. Six are built; four are not. 
 
 | # | Idea in the brief | Status | Where to see it |
 |---|---|---|---|
-| 1 | LLM NPC decisions | Not built | The NPCs are rule-based, with a written reason for every decision; Gemini only writes the battle commentary. |
-| 2 | Analytics per player | Built | The `[ 03 ] STATISTICS` panel on the result page (`/games/{id}/victory`, via VIEW RESULT in My games). |
-| 3 | Analytics for player and platform | Not built | Only the per-player statistics (idea 2) exist. |
-| 4 | Graphics and animations | Built | The landing page `/`, the attack globe and dice playback on the board (`/games/{id}`), the victory screen and the sounds. |
+| 1 | Use AI/LLM to make decisions for an NPC | Not built | The NPCs are rule-based, with a written reason for every decision; Gemini only writes the battle commentary. |
+| 2 | Add analytics for each player | Built | The `[ 03 ] STATISTICS` panel on the result page (`/games/{id}/victory`, via VIEW RESULT in My games). |
+| 3 | Add analytics for the player and for the platform as a whole (as you can play many games) | Not built | Only the per-player statistics (idea 2) exist. |
+| 4 | Add graphics and animations to beautify the game | Built | The landing page `/`, the attack globe and dice playback on the board (`/games/{id}`), the victory screen and the sounds. |
 | 5 | Replay a battle and game history | Not built | No replay screen. |
 | 6 | Difficulty levels for NPCs | Built | Easy / Normal / Hard on the new game screen (`/new-game`). |
 | 7 | Alliances and diplomacy | Not built | None. |
-| 8 | Prevent cheating | Built | Server-side rules, owner and turn checks, revision check, rate limits and Firestore rules: see section 8 of [BONUS_FEATURES.md](BONUS_FEATURES.md). Try it by playing in two tabs and seeing the second move refused. |
-| 9 | NPC profiles | Built | An AGGRESSIVE / BALANCED / DEFENSIVE tag on each rival in the PLAYERS panel (`/games/{id}`) and the final standings, and in the reasons in the event feed. |
-| 10 | Game URL shared allows viewing in real time | Built | The spectator link: open `/games/{id}` in another window (SPECTATING and LIVE, no sign-in needed). |
+| 8 | Prevent cheating (e.g. close browser during attack) | Built | Server-side rules, owner and turn checks, revision check, rate limits and Firestore rules: see section 8 of [BONUS_FEATURES.md](BONUS_FEATURES.md). Try it by playing in two tabs and seeing the second move refused. |
+| 9 | Create profiles for NPCs (e.g. aggressive attacker, defensive) | Built | An AGGRESSIVE / BALANCED / DEFENSIVE tag on each rival in the PLAYERS panel (`/games/{id}`) and the final standings, and in the reasons in the event feed. |
+| 10 | Game URL shared allows viewing in real-time | Built | The spectator link: open `/games/{id}` in another window (SPECTATING and LIVE, no sign-in needed). |
 
 GeoDominion is a single-player, Risk-style web game of world conquest, built for the UCT INF4001 entrance exam. You pick a country from the world list; nine others are chosen at random, giving ten countries and ten players (you and nine AI rivals). You win by holding all ten countries. Anyone with a game's link can watch it; only the signed-in owner can play it. Anyone can sign up and start their own game.
 
-**Live:** https://geodominion.vercel.app (deployed on Vercel, region Cape Town). Test account for markers: not created yet (task 11.2).
+**Live:** https://geodominion.vercel.app (deployed on Vercel, region Cape Town). Test account for markers: see SUBMISSION.txt.
 
 ## How to run it locally
 
