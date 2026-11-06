@@ -70,7 +70,16 @@ describe("the Demo video link", () => {
     const { container } = render(<DemoVideoLink url=" https://example.com/v " />);
     expect(container.querySelector("a")).toHaveAttribute("href", "https://example.com/v");
   });
-  it("the one place to paste the address is src/lib/siteConfig.ts, and it ships empty", () => {
-    expect(readFileSync("src/lib/siteConfig.ts", "utf8")).toMatch(/export const DEMO_VIDEO_URL = "";/);
+  it("the one place to set the address is src/lib/siteConfig.ts, and it holds the real https video link", () => {
+    const src = readFileSync("src/lib/siteConfig.ts", "utf8");
+    expect(src).toMatch(/export const DEMO_VIDEO_URL = "https:\/\/youtu\.be\/fMEgL0EbjWI";/);
+  });
+  it("with that link the label stays 'Demo video' and the link opens in a new tab", () => {
+    const url = /DEMO_VIDEO_URL = "([^"]+)"/.exec(readFileSync("src/lib/siteConfig.ts", "utf8"))![1];
+    render(<DemoVideoLink url={url} />);
+    const a = screen.getByRole("link", { name: /^demo video/i });
+    expect(a).toHaveAttribute("href", "https://youtu.be/fMEgL0EbjWI");
+    expect(a).toHaveAttribute("target", "_blank");
+    expect(a).toHaveAttribute("rel", "noopener noreferrer");
   });
 });

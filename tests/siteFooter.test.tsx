@@ -106,7 +106,7 @@ describe("the site footer", () => {
   it("there is no GitHub link, no globe, no form and no other social link; every link is real", () => {
     const footer = renderFooter();
     const hrefs = within(footer).getAllByRole("link").map((a) => a.getAttribute("href") ?? "");
-    for (const h of hrefs) expect(h).toMatch(/^(\/|#top$|https:\/\/(www\.linkedin\.com|github\.com\/lipis\/flag-icons|reactbits\.dev))/);
+    for (const h of hrefs) expect(h).toMatch(/^(\/|#top$|https:\/\/(www\.linkedin\.com|github\.com\/lipis\/flag-icons|reactbits\.dev|youtu\.be\/fMEgL0EbjWI))/);
     expect(hrefs.filter((h) => /github\.com/.test(h))).toEqual(["https://github.com/lipis/flag-icons"]); // the flags credit, not a project repo
     expect(footer.querySelector("form, input")).toBeNull();
     expect(footer.textContent).not.toMatch(/newsletter|instagram|twitter|facebook|discord/i);
