@@ -13,7 +13,7 @@ import { isScrolling, subscribeScrolling } from "@/lib/scrollState";
  * on the server (nothing to hydrate); the drawing starts after mount; it draws once under reduced motion, at most 30 times a second otherwise,
  * not at all while the page scrolls, off screen or in a hidden tab, and it never listens to the pointer.
  */
-export function GameBackground() {
+export function GameBackground({ shade = "board" }: { shade?: "board" | "result" } = {}) {
   const [state, setState] = useState<"pending" | "live" | "failed">("pending");
   useEffect(() => subscribeScrolling(() => {}), []); // keeps the shared scroll listener on while the background runs
   return (
@@ -29,7 +29,7 @@ export function GameBackground() {
           />
         )}
       </div>
-      {state === "live" ? <div aria-hidden="true" data-testid="game-shade" className="board-shade" /> : null}
+      {state === "live" ? <div aria-hidden="true" data-testid="game-shade" className={shade === "result" ? "result-shade" : "board-shade"} /> : null}
     </>
   );
 }

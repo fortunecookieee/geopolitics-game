@@ -23,7 +23,7 @@ describe("the game board background (DESIGN.md 9.37)", () => {
     expect(html).toContain("board-backdrop");
     expect(html).toMatch(/<div[^>]*data-testid="board-backdrop"[^>]*><\/div>/); // the static dither is an empty div: CSS only, no canvas
     expect(html).toContain('data-testid="game-grainient"'); // the live Grainient layer (DESIGN.md 9.38) is plain markup too, over it
-    for (const other of ["src/app/page.tsx", "src/app/games/page.tsx", "src/app/games/[id]/victory/page.tsx", "src/app/new-game/page.tsx", "src/app/layout.tsx"]) {
+    for (const other of ["src/app/page.tsx", "src/app/games/page.tsx", "src/app/new-game/page.tsx", "src/app/layout.tsx"]) {
       expect(readFileSync(other, "utf8"), other).not.toContain("board-backdrop");
     }
   });

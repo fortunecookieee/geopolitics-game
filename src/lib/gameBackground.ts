@@ -38,3 +38,6 @@ export function brightestPixel(palette: readonly string[] = GAME_BG_PALETTE, sil
   const silkLift = 1 + (0.35 * 0.5 + 0.6 * 0.5 * 0.5) * silk;
   return top.map((v) => Math.min(255, v * silkLift + grain * 255)) as [number, number, number];
 }
+
+/** The result page's flat veil, a little stronger than the game screen's so the danger red keeps 4.5:1 (DESIGN.md 9.47). */
+export const RESULT_BG_VEIL_PERCENT = 70;

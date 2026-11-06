@@ -652,6 +652,20 @@ html[data-boot="pending"] body > :not(.boot-overlay) {
     display: none;
   }
 }
+/* The result page's veil (DESIGN.md 9.47): the board's, with the flat layer at 70% instead of 66%, so the danger red of a LOSS or an error line also keeps 4.5:1 on the brightest pixel. */
+@utility result-shade {
+  position: fixed;
+  inset: 0;
+  z-index: -8;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 26% 62% at 50% 46%, color-mix(in srgb, var(--bg) 82%, transparent), transparent),
+    radial-gradient(ellipse at 50% 45%, transparent 45%, color-mix(in srgb, var(--bg) 78%, transparent) 100%),
+    linear-gradient(color-mix(in srgb, var(--bg) 70%, transparent), color-mix(in srgb, var(--bg) 70%, transparent));
+  @media print {
+    display: none;
+  }
+}
 
 /*
  * The retro computer round the game's COMMENTARY (DESIGN.md 9.41): CSS only, no images and no fonts. From 700px wide it is a small monitor: a

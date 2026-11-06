@@ -235,12 +235,14 @@ describe("GameBackground", () => {
     expect((container.querySelector('[data-testid="game-grainient"]') as HTMLElement).dataset.state).toBe("live");
     expect(container.querySelector('[data-testid="game-shade"]')).not.toBeNull();
   });
-  it("is above the static dither and below the shade and the page, only on the board", () => {
+  it("is above the static dither and below the shade and the page, only on the board and the result page", () => {
     const code = readFileSync("src/components/backdrop/GameBackground.tsx", "utf8");
     expect(code).toContain("-z-[9]");
     expect(css).toMatch(/@utility board-backdrop \{[\s\S]*?z-index: -10;/);
     expect(css).toMatch(/@utility board-shade \{[\s\S]*?z-index: -8;/);
     expect(readFileSync("src/app/games/[id]/page.tsx", "utf8")).toContain("<GameBackground />");
-    for (const other of ["src/app/page.tsx", "src/app/layout.tsx", "src/app/games/page.tsx", "src/app/new-game/page.tsx", "src/app/games/[id]/victory/page.tsx"]) expect(readFileSync(other, "utf8"), other).not.toContain("GameBackground");
+    expect(css).toMatch(/@utility result-shade \{[\s\S]*?z-index: -8;/);
+    expect(readFileSync("src/app/games/[id]/victory/page.tsx", "utf8")).toContain("GameBackground"); // the result page has it too (9.47)
+    for (const other of ["src/app/page.tsx", "src/app/layout.tsx", "src/app/games/page.tsx", "src/app/new-game/page.tsx"]) expect(readFileSync(other, "utf8"), other).not.toContain("GameBackground");
   });
 });
