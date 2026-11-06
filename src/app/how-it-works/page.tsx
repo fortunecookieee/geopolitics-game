@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DemoVideoLink } from "@/components/DemoVideoLink";
+import { DEMO_VIDEO_URL } from "@/lib/siteConfig";
 import { TEST_COUNT } from "@/lib/siteFacts";
 
 export const metadata: Metadata = {
@@ -39,6 +41,12 @@ export default function HowItWorksPage() {
       <p className="mt-4 text-lg leading-relaxed text-text">
         GeoDominion is a single-player, Risk-style game of world conquest, made for the UCT INF4001 entrance exam. This page explains what the game does and how it is built, in plain English.
       </p>
+
+      {DEMO_VIDEO_URL ? (
+        <p className="mt-4">
+          <DemoVideoLink className="inline-flex min-h-11 items-center font-mono text-base uppercase tracking-[0.08em] text-phosphor underline decoration-1 underline-offset-4" />
+        </p>
+      ) : null}
 
       <div className="mt-8 flex flex-col gap-8">
         <Section n={1} title="What the game is, and how a turn works">

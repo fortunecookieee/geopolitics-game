@@ -4,8 +4,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { HeaderLink, headerText } from "@/components/header/HeaderLink";
+import { DemoVideoLink } from "@/components/DemoVideoLink";
 import { Cursor } from "@/components/hud/Cursor";
 import { PixelBadgeIcon } from "@/components/PixelBadgeIcon";
+import { DEMO_VIDEO_URL } from "@/lib/siteConfig";
 import { BUILD_TAG } from "@/lib/buildInfo";
 import { cn } from "cn";
 
@@ -141,6 +143,14 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
                   </HeaderLink>
                 </li>
               ))}
+              {/* Drawn only once DEMO_VIDEO_URL (src/lib/siteConfig.ts) holds an address. */}
+              {DEMO_VIDEO_URL ? (
+                <li>
+                  <span className="cut-host">
+                    <DemoVideoLink className={cn(headerText, "px-0")} />
+                  </span>
+                </li>
+              ) : null}
             </ul>
           </Column>
 
