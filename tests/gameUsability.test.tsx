@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
+import { aliasGame } from "@/lib/ownerAlias";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -53,15 +54,15 @@ describe("the what-now sentence", () => {
   const attacking = makeGame({ activeAttack: { attackerCode: "DE", defenderCode: "BR" } });
   const conquering = makeGame({ activeAttack: { attackerCode: "DE", defenderCode: "BR" }, conquestPending: true });
   const cases: [string, WhatNowInput, string][] = [
-    ["reinforce, no country chosen", input(makeGame({ pendingReinforcements: 3 }), { mode: "reinforce" }), "Reinforce: place 3 soldiers. Pick one of your countries."],
-    ["reinforce, one soldier", input(makeGame({ pendingReinforcements: 1 }), { mode: "reinforce" }), "Reinforce: place 1 soldier. Pick one of your countries."],
+    ["reinforce, no country chosen", input(makeGame({ pendingReinforcements: 3 }), { mode: "reinforce" }), "Reinforce: place 3 soldiers. Pick one of YOUR COUNTRIES."],
+    ["reinforce, one soldier", input(makeGame({ pendingReinforcements: 1 }), { mode: "reinforce" }), "Reinforce: place 1 soldier. Pick one of YOUR COUNTRIES."],
     ["reinforce, a country chosen", input(makeGame({ pendingReinforcements: 3 }), { mode: "reinforce", to: "DE", amount: 2 }), "Reinforce: press Place 2 to put them in Germany (3 left to place)."],
     ["idle, everything allowed", input(makeGame()), "Attack one country, move soldiers, or end your turn."],
-    ["attack: pick the attacker", input(makeGame(), { mode: "attack" }), "Pick one of your countries to attack from (it needs 2 or more soldiers)."],
-    ["attack: pick a target", input(makeGame(), { mode: "attack", from: "DE" }), "Pick a target for Germany."],
+    ["attack: pick the attacker", input(makeGame(), { mode: "attack" }), "Pick from YOUR COUNTRIES: the country to attack from (it needs 2 or more soldiers)."],
+    ["attack: pick a target", input(makeGame(), { mode: "attack", from: "DE" }), "Pick a target from ENEMY COUNTRIES for Germany."],
     ["attack: ready to start", input(makeGame(), { mode: "attack", from: "DE", to: "BR" }), "Press Start attack: Germany against Brazil."],
-    ["transfer: pick the source", input(makeGame(), { mode: "transfer" }), "Move soldiers: pick the country to take them from."],
-    ["transfer: pick the receiver", input(makeGame(), { mode: "transfer", from: "DE" }), "Pick the country that receives soldiers from Germany."],
+    ["transfer: pick the source", input(makeGame(), { mode: "transfer" }), "Move soldiers: pick the country to take them from, in YOUR COUNTRIES."],
+    ["transfer: pick the receiver", input(makeGame(), { mode: "transfer", from: "DE" }), "Pick the country in YOUR COUNTRIES that receives soldiers from Germany."],
     ["transfer: ready", input(makeGame(), { mode: "transfer", from: "DE", to: "FR", amount: 2 }), "Press Transfer 2 to move 2 soldiers."],
     ["battle, not rolled", input(attacking), "Roll the dice."],
     ["battle, rolled", input(attacking, { rolled: true }), "Roll again, or end the attack. Ending it ends your turn."],
@@ -177,23 +178,23 @@ describe("the what-now line and the tracker on the board", () => {
     expect(screen.getByTestId("phase-tracker").querySelector('[data-lit="true"]')).toHaveAttribute("data-step", "attack");
 
     await click(screen.getByRole("button", { name: "Attack" }));
-    expect(whatNowText()).toContain("Pick one of your countries to attack from");
+    expect(whatNowText()).toContain("Pick from YOUR COUNTRIES: the country to attack from");
     await click(within(card("FR")).getByRole("button"));
-    expect(whatNowText()).toContain("Pick a target for France.");
+    expect(whatNowText()).toContain("Pick a target from ENEMY COUNTRIES for France.");
     await click(within(card("BR")).getByRole("button"));
     expect(whatNowText()).toContain("Press Start attack: France against Brazil.");
     await click(screen.getByRole("button", { name: "Cancel" }));
     expect(whatNowText()).toContain("Attack one country, move soldiers, or end your turn.");
 
     await click(screen.getByRole("button", { name: "Transfer" }));
-    expect(whatNowText()).toContain("Move soldiers: pick the country to take them from.");
+    expect(whatNowText()).toContain("Move soldiers: pick the country to take them from, in YOUR COUNTRIES.");
     expect(screen.getByTestId("phase-tracker").querySelector('[data-lit="true"]')).toHaveAttribute("data-step", "move");
   });
 
   it("round 2 reinforcement: Reinforce is lit and the sentence names the number to place", async () => {
     game = mine({ pendingReinforcements: 3 });
     await open();
-    expect(whatNowText()).toContain("Reinforce: place 3 soldiers. Pick one of your countries.");
+    expect(whatNowText()).toContain("Reinforce: place 3 soldiers. Pick one of YOUR COUNTRIES.");
     expect(screen.getByTestId("phase-tracker").querySelector('[data-lit="true"]')).toHaveAttribute("data-step", "reinforce");
     await click(within(card("DE")).getByRole("button"));
     expect(whatNowText()).toContain("press Place 3 to put them in Germany");
@@ -202,7 +203,7 @@ describe("the what-now line and the tracker on the board", () => {
   it("while a rival plays: waiting, naming the rival, and no step is lit", async () => {
     game = mine({ isHumanTurn: false, currentPlayerId: "p4" });
     await open();
-    expect(whatNowText()).toContain("Waiting for rivals... Egypt is playing.");
+    expect(whatNowText()).toContain(`Waiting for rivals... ${aliasGame(game).players.find((p) => p.id === "p4")!.name} is playing.`);
     expect(screen.getByTestId("phase-tracker").querySelectorAll('[data-lit="true"]')).toHaveLength(0);
   });
 
@@ -371,7 +372,9 @@ describe("the event log in plain English", () => {
     await open();
     const feed = screen.getByRole("list", { name: "Events" });
     const items = within(feed).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("Ada took Brazil from Brazil.");
+    const al = Object.fromEntries(aliasGame(game).players.map((p) => [p.id, p.name]));
+    expect(al[HUMAN]).toBe("Ada"); // the player keeps their own name
+    expect(items[0]).toHaveTextContent(`Ada took Brazil from ${al.p1}.`);
     expect(items[items.length - 1]).toHaveTextContent("The campaign begins.");
     const names = items[0].querySelectorAll("[data-player-name]");
     expect([...names].map((n) => n.getAttribute("data-player-name"))).toEqual([HUMAN, "p1"]);
@@ -470,8 +473,8 @@ describe("the rival strip", () => {
       ev("turn_ended", {}, { actorId: "p4" }),
     ];
     strip(g, events);
-    const egypt = screen.getByRole("list", { name: "Players" }).querySelector('[data-player="p4"]') as HTMLElement;
-    expect(egypt.style.borderLeftColor).toMatch(/var\(--owner-\d+\)/);
+    const egypt = screen.getByRole("list", { name: "Rivals" }).querySelector('[data-player="p4"]') as HTMLElement;
+    expect(egypt.querySelector("[data-owner] span")!.getAttribute("style")).toMatch(/var\(--owner-\d+\)/); // the owner colour is the small dot
     expect(egypt.querySelector("img")).toHaveAttribute("src", "/flags/eg.svg");
     expect(egypt).toHaveTextContent("1 COUNTRY · 5 SOLDIERS");
     expect(within(egypt).getByTestId("profile")).toHaveTextContent("AGGRESSIVE");
@@ -482,13 +485,13 @@ describe("the rival strip", () => {
   it("a player with no countries is greyed out and reads OUT / Eliminated", () => {
     const g = withProfiles({ countries: makeGame().countries.map((c) => (c.ownerId === "p1" ? { ...c, ownerId: "p4" } : c)) });
     strip(g, []);
-    const brazil = screen.getByRole("list", { name: "Players" }).querySelector('[data-player="p1"]') as HTMLElement;
+    const brazil = screen.getByRole("list", { name: "Rivals" }).querySelector('[data-player="p1"]') as HTMLElement;
     expect(brazil.getAttribute("data-out")).toBe("true");
     expect(brazil.className).toContain("opacity-50");
     expect(brazil.className).toContain("grayscale");
     expect(brazil).toHaveTextContent("OUT");
     expect(within(brazil).getByTestId("last-move")).toHaveTextContent("Eliminated");
-    const egypt = screen.getByRole("list", { name: "Players" }).querySelector('[data-player="p4"]') as HTMLElement;
+    const egypt = screen.getByRole("list", { name: "Rivals" }).querySelector('[data-player="p4"]') as HTMLElement;
     expect(egypt.className).not.toContain("grayscale");
   });
   it("last move: before their first turn, then the most meaningful thing they did last turn", () => {
@@ -508,9 +511,9 @@ describe("the rival strip", () => {
     // other players' events are not theirs
     expect(lastMoveOf(turn(ev("conquest", { defenderCode: "JP" }, { actorId: "p5" })), g, "p4")).toBe("Turn started");
   });
-  it("the board puts the strip in the left column under the cards on a wide screen and keeps it last and collapsed on a phone", () => {
+  it("the board puts the rivals in the left column under the BOARD picker on a wide screen and keeps them last and collapsed on a phone", () => {
     const src = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
-    expect(src).toMatch(/max-lg:order-6 lg:flex-1">\s*<Section label="\[ 01 \] Players"[^>]*collapsedOnPhone/);
+    expect(src).toMatch(/max-lg:order-6">\s*<Section label="\[ 01 \] Rivals \(info only\)"[^>]*collapsedOnPhone/);
   });
 });
 

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
+import { aliasGame } from "@/lib/ownerAlias";
 import { act, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -122,8 +123,7 @@ describe("calmer colour", () => {
     expect(screen.getByText("You")).toBeInTheDocument();
   });
   it("cards use thin owner edges, not thick bars", () => {
-    expect(src("src/components/board/PlayersPanel.tsx")).toContain("border-l-2");
-    expect(src("src/components/board/PlayersPanel.tsx")).not.toContain("border-l-4");
+    expect(src("src/components/board/PlayersPanel.tsx")).not.toMatch(/border-l-4|border-l-\[/); // the rivals are plain rows now; the owner is a dot
     expect(src("src/components/board/Theatre.tsx")).toContain("[--cut-border:var(--owner-1)]");
   });
   it("flags share one frame: a small cut-corner box with a gentle grade that keeps every flag recognisable", () => {
@@ -217,19 +217,19 @@ describe("the desktop hint", () => {
 });
 
 describe("the desktop layout", () => {
-  const columns = board.split("contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6").slice(1);
+  const columns = board.split(/className="contents [^"]*lg:flex lg:min-w-0 lg:flex-col lg:gap-6[^"]*"/).slice(1);
   it("has three columns: left = command, country cards, rival strip; middle = globe, battle (then commentary); right = event feed", () => {
     expect(columns).toHaveLength(3);
     const order = (chunk: string, labels: string[]) => labels.map((l) => chunk.indexOf(l));
     const [left, middle, right] = columns;
-    const l = order(left, ['label="[ 00 ] Command"', 'label="[ 02 ] Theatre"', 'label="[ 01 ] Players"']);
+    const l = order(left, ['label="[ 00 ] Command"', 'label="[ 02 ] Board"', 'label="[ 01 ] Rivals (info only)"']);
     const m = order(middle, ['label="[ 06 ] Globe"', 'label="[ 04 ] Battle"', 'label="[ 05 ] Commentary"']);
     for (const arr of [l, m]) {
       expect(arr.every((i) => i >= 0)).toBe(true);
       expect([...arr].sort((a, b) => a - b)).toEqual(arr); // in that order
     }
     expect(right).toContain('label="[ 03 ] Event feed"');
-    for (const other of ["Command", "Theatre", "Players", "Globe", "Battle"]) expect(right).not.toContain(`] ${other}"`);
+    for (const other of ["Command", "Board", "Rivals (info only)", "Globe", "Battle"]) expect(right).not.toContain(`] ${other}"`);
     expect(left).not.toContain("Globe");
     expect(middle).not.toContain("Event feed");
   });
@@ -242,16 +242,16 @@ describe("the desktop layout", () => {
     expect(speed.compareDocumentPosition(screen.getByRole("list", { name: "Events" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it("on a phone the wrappers disappear (display: contents) so the phone order is unchanged: theatre, globe, battle, bar, commentary, feed, players", () => {
-    expect(board.match(/className="contents lg:flex/g)).toHaveLength(3);
+    expect(board.match(/className="contents [^"]*lg:flex/g)).toHaveLength(3);
     const order = (label: string) => Number(new RegExp(`max-lg:order-(\\d)[^>]*>\\s*<Section label="\\[ \\d+ \\] ${label}`).exec(board)?.[1]);
-    expect([order("Theatre"), order("Globe"), order("Battle"), order("Commentary"), order("Event feed"), order("Players")]).toEqual([1, 1, 2, 4, 5, 6]);
-    expect(board.indexOf('label="[ 02 ] Theatre"')).toBeLessThan(board.indexOf('label="[ 06 ] Globe"')); // equal order: the cards first
+    expect([order("Board"), order("Globe"), order("Battle"), order("Commentary"), order("Event feed"), order("Rivals \\(info only\\)")]).toEqual([1, 1, 2, 4, 5, 6]);
+    expect(board.indexOf('label="[ 02 ] Board"')).toBeLessThan(board.indexOf('label="[ 06 ] Globe"')); // equal order: the cards first
     expect(board).toMatch(/max-lg:order-3 max-lg:fixed/);
   });
-  it("the left column is wide enough for the cards: 2 columns of cards from 1280px, 1 below", () => {
-    expect(board).toContain("xl:grid-cols-[24rem_minmax(0,1fr)_20rem]");
-    expect(src("src/components/board/Theatre.tsx")).toContain("lg:grid-cols-1 xl:grid-cols-2");
-    expect(src("src/components/board/PlayersPanel.tsx")).toContain("lg:grid-cols-1 xl:grid-cols-2");
+  it("the columns fit a 1440 to 1920px screen: a 1680px container, 22rem side columns from 1280px, and the cards one per row in the left one", () => {
+    expect(board).toContain("max-w-[1680px]");
+    expect(board).toContain("xl:grid-cols-[22rem_minmax(0,1fr)_22rem]");
+    expect(src("src/components/board/Theatre.tsx")).toContain("lg:grid-cols-1");
   });
 });
 
@@ -283,7 +283,8 @@ describe("the game-over state", () => {
   it("a loss reads the same way", async () => {
     game = over({ status: "lost", winnerId: "p4", result: { outcome: "lost", winnerId: "p4", winnerName: "Egypt", rounds: 5, conquests: 0, countriesConquered: [] } });
     await open();
-    expect(within(screen.getByTestId("game-over")).getByText(/> DEFEAT\. EGYPT WINS\./)).toBeInTheDocument();
+    const winner = (Object.fromEntries(aliasGame(game).players.map((p) => [p.id, p.name])) as Record<string, string>).p4.toUpperCase();
+    expect(within(screen.getByTestId("game-over")).getByText(`> DEFEAT. ${winner} WINS.`)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /view result/i })).toHaveLength(1);
   });
   it("a game in progress has no game-over box and nothing dimmed", async () => {

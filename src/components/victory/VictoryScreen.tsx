@@ -9,6 +9,7 @@ import { Flag } from "@/components/newgame/Flag";
 import { fetchAllEvents, fetchGame, FAILURE_COPY, homeCodes, profileOf, resultLine, standingsOf, type BoardEvent, type GameView } from "@/lib/board";
 import { soldiersText } from "@/lib/newGame";
 import { StatsPanel } from "./StatsPanel";
+import { VictoryCardControl } from "./VictoryCard";
 
 const tag = "[--tag:var(--orange)] tag-glow";
 const chip = "t-micro cut-sm px-1.5 py-px uppercase tracking-[0.08em] [--cut-fill:var(--surface-1)]";
@@ -93,13 +94,15 @@ export function VictoryScreen({ gameId }: { gameId: string }) {
   const story = [...events].reverse().find((e) => e.type === "game_over" && e.commentary)?.commentary ?? null;
 
   return (
-    <div className="flex flex-col gap-6">
+    // From 1024px: two columns (the heading, standings and story on the left; STATISTICS on the right, sticky and scrolling inside itself). Below that: one column, as before.
+    <div data-testid="result-layout" className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-8">
+      <div data-testid="result-main" className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
           <h1 data-testid="outcome" className={won ? "t-h1 glow-title text-text" : "t-h1 text-danger"}>
             {won ? "WIN" : resigned ? "RESIGNED" : "LOSS"}
           </h1>
-          <p role="status" className="mt-2 font-mono text-sm uppercase tracking-[0.06em] text-text">
+          <p role="status" className="mt-2 font-mono text-sm uppercase tracking-[0.06em] text-text lg:text-base">
             {resultLine(game)}
           </p>
         </div>
@@ -109,10 +112,10 @@ export function VictoryScreen({ gameId }: { gameId: string }) {
       </div>
 
       <HudPanel label="[ 01 ] Final standings" metal className={tag}>
-        <table className="w-full table-fixed border-collapse font-mono text-sm uppercase tracking-[0.04em]">
+        <table className="w-full table-fixed border-collapse font-mono text-sm uppercase tracking-[0.04em] lg:text-base">
           <caption className="sr-only">Final standings</caption>
           <thead>
-            <tr className="t-micro text-left text-muted-foreground">
+            <tr className="text-left text-xs text-muted-foreground lg:text-sm">
               <th scope="col" className="w-9 py-1 font-normal">#</th>
               <th scope="col" className="py-1 font-normal">Nation / owner</th>
               <th scope="col" className="w-20 py-1 text-right font-normal md:w-28">Countries</th>
@@ -139,7 +142,7 @@ export function VictoryScreen({ gameId }: { gameId: string }) {
                       <Flag code={home ?? game.countries.find((c) => c.ownerId === s.player.id)?.code ?? "XX"} name={homeName} />
                       <div className="min-w-0">
                         <p className="truncate text-text">{homeName}</p>
-                        <p className="t-micro flex flex-wrap items-center gap-x-2 gap-y-1 normal-case text-muted-foreground">
+                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs normal-case text-muted-foreground lg:text-sm">
                           <span className="min-w-0 truncate">{s.player.name}</span>
                           {isWinner ? <span className={`${chip} text-text [--cut-border:var(--owner-1)]`}>Winner</span> : null}
                           {profileOf(game, s.player.id) ? <span data-testid="profile" className={`${chip} text-muted-foreground [--cut-border:var(--line-strong)]`}>{profileOf(game, s.player.id)}</span> : null}
@@ -159,13 +162,11 @@ export function VictoryScreen({ gameId }: { gameId: string }) {
 
       {story ? (
         <HudPanel label="[ 02 ] How it ended" className={tag}>
-          <p data-testid="story" className="font-sans text-base text-text">
+          <p data-testid="story" className="font-sans text-base text-text lg:text-lg lg:leading-relaxed">
             {story}
           </p>
         </HudPanel>
       ) : null}
-
-      <StatsPanel game={game} events={events} />
 
       <nav aria-label="Next" className="flex flex-wrap gap-2">
         <TerminalChoice compact primary href="/new-game">
@@ -175,7 +176,18 @@ export function VictoryScreen({ gameId }: { gameId: string }) {
           My games
         </TerminalChoice>
         {board}
+        {won ? <VictoryCardControl game={game} events={events} /> : null}
       </nav>
+      </div>
+      <div
+        data-testid="result-stats"
+        tabIndex={0}
+        role="region"
+        aria-label="Game statistics"
+        className="min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-phosphor lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:max-h-[calc(100dvh-var(--header-h)-2rem)] lg:overflow-y-auto lg:overscroll-contain"
+      >
+        <StatsPanel game={game} events={events} />
+      </div>
     </div>
   );
 }

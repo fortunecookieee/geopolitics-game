@@ -1,0 +1,17 @@
+/* React Bits Grainient CSS, as delivered except that the canvas starts transparent (opacity 0) and is shown by the component after its first
+   successful draw, so a browser without WebGL2 keeps showing whatever sits underneath. See src/components/vendor/README.md. */
+.grainient-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.grainient-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}

@@ -10,7 +10,7 @@ import { BoardScreen } from "@/components/board/BoardScreen";
 import { GlobePanel, markersOf, startView } from "@/components/board/GlobePanel";
 import { GLOBE } from "@/components/GlobeMark";
 import { displayOf, type BoardEvent, type GameView } from "@/lib/board";
-import { GLOBE_GREENS, STRIKE } from "@/lib/globe/colors";
+import { GLOBE_GREENS, MARKER_HALO, STRIKE } from "@/lib/globe/colors";
 import { COORDS, coordsOf } from "@/lib/globe/coords";
 import { globeFocus, type FocusInput, type GlobeFocus } from "@/lib/globe/focus";
 import { LAND } from "@/lib/globe/land";
@@ -82,10 +82,10 @@ describe("the globe's data", () => {
 });
 
 describe("the colour rule", () => {
-  it("the neon strike green is at least 10 (OKLab x100) from every owner colour, so no token or test had to change", () => {
+  it("the strike orange is at least 10 (OKLab x100) from every owner colour, so no token or test had to change", () => {
     const distances = OWNER_COLORS.map((c) => colourDistance(STRIKE, c));
     expect(Math.min(...distances)).toBeGreaterThanOrEqual(10);
-    expect(Math.min(...distances)).toBeGreaterThan(18); // the measured margin (18.9 to aqua)
+    expect(Math.min(...distances)).toBeGreaterThan(11); // the measured margin to the owners (about 11.1, to gold; it was 18.9 to aqua when the strike was green)
   });
   it("the globe greens are the logo greens (GlobeMark)", () => {
     expect(GLOBE_GREENS).toEqual(GLOBE);
@@ -246,24 +246,41 @@ describe("what the globe looks at", () => {
 /** A 2D context that records the arcs painted (where, how big, in which colour) and ignores everything else. */
 function fakeContext() {
   const arcs: { x: number; y: number; r: number; strokeStyle: string; fillStyle: string; globalAlpha: number; lineWidth: number; shadowBlur: number }[] = [];
+  // every stroke of a circle, as painted (the pen is read when stroke() is called): a glow is a wide, faint stroke under a thin, bright one
+  const strokes: { x: number; y: number; r: number; strokeStyle: string; globalAlpha: number; lineWidth: number }[] = [];
+  let lastArc = { x: 0, y: 0, r: 0 };
+  let shadowUsed = false;
   const state: Record<string, unknown> = { globalAlpha: 1, lineWidth: 1, strokeStyle: "", fillStyle: "", shadowBlur: 0 };
   const ctx = new Proxy(state, {
     get(t, p: string) {
+      if (p === "stroke") return () => void strokes.push({ ...lastArc, strokeStyle: String(t.strokeStyle), globalAlpha: Number(t.globalAlpha), lineWidth: Number(t.lineWidth) });
       if (p === "arc") {
-        return (x: number, y: number, r: number) =>
+        return (x: number, y: number, r: number) => {
+          lastArc = { x, y, r };
           arcs.push({ x, y, r, strokeStyle: String(t.strokeStyle), fillStyle: String(t.fillStyle), globalAlpha: Number(t.globalAlpha), lineWidth: Number(t.lineWidth), shadowBlur: Number(t.shadowBlur) });
+        };
       }
       if (p === "createRadialGradient") return () => ({ addColorStop() {} });
       if (p in t) return t[p];
       return () => {};
     },
     set(t, p: string, v) {
+      if (p === "shadowBlur" && Number(v) > 0) shadowUsed = true;
       t[p] = v;
       return true;
     },
   });
-  return { ctx: ctx as unknown as CanvasRenderingContext2D, arcs, /** The neon rings (the flag discs' clip circles and the arc's head dot inherit the pen colour but are smaller than any ring). */
-    strike: () => arcs.filter((a) => a.strokeStyle.toLowerCase() === STRIKE && a.r >= 12) };
+  return {
+    ctx: ctx as unknown as CanvasRenderingContext2D,
+    arcs,
+    strokes,
+    /** True if anything ever set a shadowBlur (the neon glow is two strokes, never a blur). */
+    usedShadow: () => shadowUsed,
+    /** The bright, thin neon rings (circles; the attack arc is a line, and the rim is far bigger than any ring; the flag discs' clip circles and the arc's head dot are smaller than any ring). */
+    strike: () => strokes.filter((a) => a.strokeStyle.toLowerCase() === STRIKE && a.r >= 12 && a.r < 100 && a.lineWidth < 6),
+    /** The wide, faint passes under them: the glow. */
+    glows: () => strokes.filter((a) => a.strokeStyle.toLowerCase() === STRIKE && a.r >= 12 && a.r < 100 && a.lineWidth >= 6),
+  };
 }
 
 const marker = (code: string, color: string = OWNER_COLORS[3]): Marker => ({ code, lat: COORDS[code][0], lng: COORDS[code][1], color, soldiers: 3 });
@@ -376,8 +393,11 @@ describe("the globe's painting", () => {
     expect(attackerRing.length).toBe(1);
     expect(attackerRing[0].globalAlpha).toBeLessThan(Math.max(...target.map((a) => a.globalAlpha)));
     expect(attackerRing[0].lineWidth).toBeLessThan(Math.max(...target.map((a) => a.lineWidth)));
-    expect(attackerRing[0].shadowBlur).toBe(0); // no glow
-    expect(Math.max(...target.map((a) => a.shadowBlur))).toBeGreaterThan(0); // the target glows
+    const glows = f.glows();
+    expect(glows.some((g) => Math.abs(g.x - size / 2) < 1 && Math.abs(g.y - size / 2) < 1)).toBe(true); // the target glows: a wide faint pass under the thin ring
+    expect(glows.every((g) => g.globalAlpha < 0.3)).toBe(true);
+    expect(glows.some((g) => !(Math.abs(g.x - size / 2) < 1 && Math.abs(g.y - size / 2) < 1))).toBe(false); // the attacker's ring has no glow
+    expect(f.usedShadow()).toBe(false); // and no shadowBlur anywhere
   });
   it("draws no strike ring while the globe is still turning", () => {
     const s = scene();
@@ -415,13 +435,14 @@ describe("the globe's painting", () => {
     s.advance(ROTATE_MS, 16);
     const f = fakeContext();
     s.draw(f.ctx, size, ROTATE_MS + 300);
-    const flash = f.arcs.filter((a) => a.strokeStyle === gold && a.r > 13);
+    const flash = f.strokes.filter((a) => a.strokeStyle === gold && a.r > 13 && a.lineWidth < 6);
     expect(flash.length).toBeGreaterThanOrEqual(1);
-    expect(f.strike().every((a) => a.shadowBlur === 0)).toBe(true); // only the attacker's weak ring is neon
+    expect(f.glows()).toHaveLength(0); // only the attacker's weak ring is neon, and it has no glow
+    expect(f.usedShadow()).toBe(false);
     expect(CONQUEST_MS).toBeLessThan(2000);
     const done = fakeContext();
     s.draw(done.ctx, size, ROTATE_MS + CONQUEST_MS + 50);
-    expect(done.arcs.filter((a) => a.strokeStyle === gold && a.r > 13 && a.globalAlpha > 0.05)).toHaveLength(0); // over
+    expect(done.strokes.filter((a) => a.strokeStyle === gold && a.r > 13 && a.globalAlpha > 0.05)).toHaveLength(0); // over
   });
   it("what was showing fades out when the subject goes away", () => {
     const s = scene();
@@ -499,7 +520,8 @@ describe("the globe component", () => {
     expect(shown.length).toBeGreaterThan(2);
     const de = svg.querySelector('[data-marker="DE"]') as SVGElement;
     expect(de.querySelector("text")).toHaveTextContent("4");
-    expect(de.querySelector("circle")?.getAttribute("stroke")).toBe(OWNER_COLORS[0]); // the person is gold
+    expect(de.querySelector("circle[stroke]")?.getAttribute("stroke")).toBe(OWNER_COLORS[0]); // the person is gold
+    expect(de.querySelector("circle")?.getAttribute("fill")).toBe(MARKER_HALO); // on a dark backing, so a bright coastline never runs through it
     expect(de.querySelector("image")?.getAttribute("href")).toBe("/flags/de.svg");
     expect(container.querySelector("canvas")).toHaveAttribute("data-testid", "globe-canvas");
   });
@@ -666,9 +688,9 @@ describe("the globe on the board", () => {
     expect(within(screen.getByRole("list", { name: "Countries" })).getAllByRole("listitem")).toHaveLength(10);
     // the cards are in the left column and the globe heads the middle one; in the page source the cards come first (so they stack first on a phone)
     const src = readFileSync("src/components/board/BoardScreen.tsx", "utf8");
-    expect(src.indexOf('label="[ 02 ] Theatre"')).toBeLessThan(src.indexOf('label="[ 06 ] Globe"'));
+    expect(src.indexOf('label="[ 02 ] Board"')).toBeLessThan(src.indexOf('label="[ 06 ] Globe"'));
     expect(src).toMatch(/max-lg:order-1">\s*<Section label="\[ 06 \] Globe" index=\{6\} collapsedOnPhone>/);
-    expect(src).toMatch(/max-lg:order-1">\s*<Section label="\[ 02 \] Theatre"/);
+    expect(src).toMatch(/max-lg:order-1">\s*<Section label="\[ 02 \] Board"/);
   });
   it("picking an attack target points the globe at it, and cancelling lets go", async () => {
     await open();
@@ -697,10 +719,12 @@ describe("the globe on the board", () => {
     expect(screen.getByTestId("globe-caption")).toHaveTextContent("> EGYPT ATTACKS JAPAN");
   });
   it("is a collapsed section on phones (so it costs nothing until opened) and imports no WebGL", () => {
-    const src = readFileSync("src/components/board/GlobePanel.tsx", "utf8");
-    expect(src).toMatch(/getContext\("2d"\)/);
-    expect(src).not.toMatch(/webgl|WebGL|three|d3-/);
-    expect(src).not.toMatch(/Math\.random/);
+    for (const file of ["src/components/board/GlobePanel.tsx", "src/components/globe/NeonGlobe.tsx"]) {
+      const src = readFileSync(file, "utf8");
+      expect(src, file).not.toMatch(/webgl|WebGL|three|d3-/);
+      expect(src, file).not.toMatch(/Math\.random/);
+    }
+    expect(readFileSync("src/components/globe/NeonGlobe.tsx", "utf8")).toMatch(/getContext\("2d"\)/); // the one shared canvas
     expect(readFileSync("src/components/board/Section.tsx", "utf8")).toContain("collapsedOnPhone");
   });
 });

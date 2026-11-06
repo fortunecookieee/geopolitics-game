@@ -31,6 +31,8 @@ export function EventFeed({
   onSpeed,
   queued,
   onSkip,
+  onCollapse,
+  listId,
 }: {
   events: readonly BoardEvent[];
   game: GameView;
@@ -38,11 +40,14 @@ export function EventFeed({
   onSpeed: (s: Speed) => void;
   queued: number;
   onSkip: () => void;
+  /** Desktop only: collapse the feed to its slim bar. */
+  onCollapse?: () => void;
+  listId?: string;
 }) {
   const newestFirst = [...events].reverse();
   const before = useMemo(() => previousOwners(events), [events]);
   return (
-    <div className="flex flex-col gap-3">
+    <div id={listId} className="flex flex-col gap-3">
       <div role="group" aria-label="Playback speed" className="flex flex-wrap items-center gap-2">
         {SPEEDS.map((s) => (
           <TerminalChoice key={s} compact selected={speed === s} onClick={() => onSpeed(s)}>
@@ -52,6 +57,18 @@ export function EventFeed({
         <TerminalChoice compact disabled={queued === 0} onClick={onSkip}>
           Skip
         </TerminalChoice>
+        {onCollapse ? (
+          <button
+            type="button"
+            onClick={onCollapse}
+            aria-expanded="true"
+            aria-controls={listId}
+            data-testid="feed-toggle"
+            className="t-micro ml-auto inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center px-2 uppercase tracking-[0.08em] text-text outline-none hover:underline focus-visible:outline-2 focus-visible:outline-grey max-lg:hidden"
+          >
+            <span aria-hidden="true">◂ </span>Collapse
+          </button>
+        ) : null}
       </div>
       {queued > 0 ? (
         <p role="status" className="t-micro uppercase tracking-[0.08em] text-muted-foreground">
@@ -61,7 +78,7 @@ export function EventFeed({
       {newestFirst.length === 0 ? (
         <p className="font-mono text-sm uppercase tracking-[0.06em] text-muted-foreground">&gt; No events yet.</p>
       ) : (
-        <ol aria-label="Events" className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 lg:max-h-[clamp(18rem,calc(100dvh-14rem),60rem)]">
+        <ol aria-label="Events" className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 lg:h-[clamp(20rem,calc(100dvh-20rem),64rem)] lg:max-h-none">
           {newestFirst.map((e) => (
             <li key={e.seq} data-seq={e.seq} data-type={e.type} className="border-l-2 border-l-line-strong pl-2">
               <p className="font-mono text-sm text-text">

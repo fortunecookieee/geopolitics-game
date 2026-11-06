@@ -50,9 +50,9 @@ export function HeroGlobe({ className, still = false }: { className?: string; st
     }
     if (!ctx) return undefined; // the still SVG stays
     const g = ctx;
-    const still = box.querySelector<SVGElement>("svg");
+    const staticSvg = box.querySelector<SVGElement>("svg");
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const reduced = still || (mq?.matches ?? false);
+    const reduced = still || (mq?.matches ?? false); // `still` is the prop (a lost game holds one frame)
     let mask: Uint8Array | null = null;
     let size = 0;
     let onScreen = true;
@@ -67,7 +67,7 @@ export function HeroGlobe({ className, still = false }: { className?: string; st
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawHeroGlobe(g, size, reduced ? HERO_STILL : heroView(now - start), mask);
       el.style.opacity = "1";
-      if (still) still.style.opacity = "0";
+      if (staticSvg) staticSvg.style.opacity = "0";
     };
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
@@ -122,7 +122,7 @@ export function HeroGlobe({ className, still = false }: { className?: string; st
       if (frame !== 0) cancelAnimationFrame(frame);
       frame = 0;
       el.style.opacity = "0";
-      if (still) still.style.opacity = "";
+      if (staticSvg) staticSvg.style.opacity = "";
     };
   }, [still]);
 

@@ -143,6 +143,45 @@ describe("the pixel globe", () => {
   });
 });
 
+describe("the pixel globe turns (regression: the SVG variable once shadowed the `still` prop, so it never moved)", () => {
+  it("with motion allowed and the tab visible it keeps asking for frames and its picture changes as time passes", async () => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => frames.push(cb));
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
+    // land in stripes of longitude, so a turning earth changes which dots are bright
+    const stripes = () => {
+      const d = new Uint8ClampedArray(MASK_W * MASK_H * 4);
+      for (let i = 0; i < MASK_W * MASK_H; i++) d[i * 4 + 3] = (i % MASK_W) % 40 < 20 ? 255 : 0;
+      return d;
+    };
+    const seen: number[][] = [];
+    let current: number[] = [];
+    const fake = new Proxy({}, { get: (_t, k: string) => (k === "clearRect" ? () => { current = []; seen.push(current); } : k === "fillRect" ? (...a: number[]) => void current.push(a[0], a[1], a[2]) : k === "getImageData" ? () => ({ data: stripes() }) : () => 1), set: () => true });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => fake) as never);
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, value: 400 });
+    render(<HeroGlobe />);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 1500)))); // the land outlines load
+    expect(frames.length).toBeGreaterThan(0); // the loop is running
+    const t0 = performance.now();
+    act(() => void frames.shift()!(t0 + 40));
+    act(() => void frames.shift()!(t0 + 20000));
+    const [a, b] = seen.slice(-2);
+    expect(a.length).toBeGreaterThan(100);
+    expect(a).not.toEqual(b); // 20 s later the earth has turned
+    expect(frames.length).toBeGreaterThan(0); // and it keeps going
+    delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+    delete (document as { hidden?: boolean }).hidden;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  it("the `still` prop holds one frame, and the SVG variable has its own name", () => {
+    const src = readFileSync("src/components/landing/HeroGlobe.tsx", "utf8");
+    expect(src).toContain("const staticSvg = box.querySelector");
+    expect(src).not.toMatch(/const still = box/);
+  });
+});
+
 describe("the hero globe", () => {
   it("the server markup is the still SVG and a hidden canvas, the same every time (no hydration mismatch)", () => {
     const a = renderToString(<HeroGlobe />);

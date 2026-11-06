@@ -3,6 +3,8 @@
 // payloads already carry the soldier counts AFTER each step), and it sends intentions back. The numbers a playback
 // shows come straight out of those payloads.
 
+import { aliasGame } from "@/lib/ownerAlias";
+
 export interface PlayerView {
   id: string;
   name: string;
@@ -197,7 +199,7 @@ export function describeEvent(e: BoardEvent, n: Names): string {
     case "player_resigned":
       return `> ${who} RESIGNS`;
     case "game_over":
-      return p.winnerName ? `> GAME OVER. ${String(p.winnerName).toUpperCase()} WINS` : "> GAME OVER";
+      return p.winnerName ? `> GAME OVER. ${typeof p.winnerId === "string" ? n.player(p.winnerId) : String(p.winnerName).toUpperCase()} WINS` : "> GAME OVER";
     default:
       return `> ${e.type.toUpperCase()}`;
   }
@@ -212,7 +214,7 @@ export function resultLine(game: GameView): string | null {
   const r = game.result;
   if (game.result?.resigned) return "> CAMPAIGN RESIGNED. YOUR NATION STOOD DOWN.";
   if (game.status === "won") return `> VICTORY. ALL TEN NATIONS CONQUERED IN ${r?.rounds ?? game.round} ROUNDS.`;
-  return `> DEFEAT. ${game.winnerId ? `${(game.players.find((p) => p.id === game.winnerId)?.name ?? "AN RIVAL").toUpperCase()} WINS.` : "YOUR NATION HAS FALLEN."}`;
+  return `> DEFEAT. ${game.winnerId ? `${(game.players.find((p) => p.id === game.winnerId)?.name ?? "A RIVAL").toUpperCase()} WINS.` : "YOUR NATION HAS FALLEN."}`;
 }
 
 // ---------------------------------------------------------------- talking to the server
@@ -262,7 +264,12 @@ export async function call<T>(fetchImpl: Fetch, url: string, init: RequestInit |
 const auth = (token: string): RequestInit => ({ method: "POST", headers: { Authorization: `Bearer ${token}` } });
 const enc = encodeURIComponent;
 
-export const fetchGame = (id: string, f: Fetch = fetch) => call<GameView>(f, `/api/games/${enc(id)}`, undefined, (b) => (b.game as GameView | undefined) ?? null);
+const aliasOutcome = (b: Record<string, unknown>): MoveOutcome => {
+  const o = b as unknown as MoveOutcome;
+  return { ...o, game: aliasGame(o.game) };
+};
+
+export const fetchGame = (id: string, f: Fetch = fetch) => call<GameView>(f, `/api/games/${enc(id)}`, undefined, (b) => (b.game ? aliasGame(b.game as GameView) : null));
 
 /** One page of events after `after` (ascending). */
 export const fetchEventsAfter = (id: string, after: number, limit: number, f: Fetch = fetch) =>
@@ -292,7 +299,7 @@ export const fetchOwnGameIds = (token: string, f: Fetch = fetch) =>
 
 /** Plays any NPC turns that are waiting (owner only). Takes no body. */
 export const postAdvance = (id: string, token: string, f: Fetch = fetch) =>
-  call<MoveOutcome>(f, `/api/games/${enc(id)}/advance`, auth(token), (b) => (b.game ? (b as unknown as MoveOutcome) : null));
+  call<MoveOutcome>(f, `/api/games/${enc(id)}/advance`, auth(token), (b) => (b.game ? aliasOutcome(b) : null));
 
 /** The routes a human move can call (each is `POST /api/games/{id}/<path>`; every body carries the revision the board last saw). */
 export type MovePath = "reinforce" | "transfer" | "attack/start" | "attack/roll" | "attack/stop" | "conquest" | "skip" | "resign";
@@ -300,7 +307,7 @@ export type MovePath = "reinforce" | "transfer" | "attack/start" | "attack/roll"
 /** Sends one intention. The answer is the server's: the board never sends a result. */
 export const postMove = (id: string, path: MovePath, token: string, body: Record<string, unknown>, f: Fetch = fetch) =>
   call<MoveOutcome>(f, `/api/games/${enc(id)}/${path}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }, (b) =>
-    b.game ? (b as unknown as MoveOutcome) : null,
+    b.game ? aliasOutcome(b) : null,
   );
 
 // ---------------------------------------------------------------- what the human may do right now (display only; the server still decides)

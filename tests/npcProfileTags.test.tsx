@@ -44,7 +44,8 @@ describe("PLAYERS panel", () => {
     const rows = screen.getAllByRole("listitem");
     expect(screen.getAllByTestId("profile")).toHaveLength(9);
     expect(within(rows.find((r) => r.getAttribute("data-player") === "p0")!).getByTestId("profile")).toHaveTextContent("AGGRESSIVE");
-    expect(within(rows.find((r) => r.getAttribute("data-player") === HUMAN)!).queryByTestId("profile")).not.toBeInTheDocument();
+    expect(rows.find((r) => r.getAttribute("data-player") === HUMAN)).toBeUndefined(); // the human is not in the rivals list, so has no tag
+    expect(rows).toHaveLength(9);
   });
   it("shows no tags for an older game without profiles", () => {
     const g = makeGame();

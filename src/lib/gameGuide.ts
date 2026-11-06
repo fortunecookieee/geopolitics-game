@@ -56,16 +56,16 @@ export function whatNow(h: WhatNowInput): string {
   if (c.phase === "reinforce") {
     return h.to
       ? `Reinforce: press Place ${h.amount} to put them in ${h.countryName(h.to)} (${game.pendingReinforcements} left to place).`
-      : `Reinforce: place ${soldiersWord(game.pendingReinforcements)}. Pick one of your countries.`;
+      : `Reinforce: place ${soldiersWord(game.pendingReinforcements)}. Pick one of YOUR COUNTRIES.`;
   }
   if (h.mode === "attack") {
-    if (!h.from) return "Pick one of your countries to attack from (it needs 2 or more soldiers).";
-    if (!h.to) return `Pick a target for ${h.countryName(h.from)}.`;
+    if (!h.from) return "Pick from YOUR COUNTRIES: the country to attack from (it needs 2 or more soldiers).";
+    if (!h.to) return `Pick a target from ENEMY COUNTRIES for ${h.countryName(h.from)}.`;
     return `Press Start attack: ${h.countryName(h.from)} against ${h.countryName(h.to)}.`;
   }
   if (h.mode === "transfer") {
-    if (!h.from) return "Move soldiers: pick the country to take them from.";
-    if (!h.to) return `Pick the country that receives soldiers from ${h.countryName(h.from)}.`;
+    if (!h.from) return "Move soldiers: pick the country to take them from, in YOUR COUNTRIES.";
+    if (!h.to) return `Pick the country in YOUR COUNTRIES that receives soldiers from ${h.countryName(h.from)}.`;
     return `Press Transfer ${h.amount} to move ${soldiersWord(h.amount)}.`;
   }
   const attacked = game.hasAttackedThisTurn ? "You have attacked this turn. " : "";
@@ -143,7 +143,7 @@ export function plainEvent(e: BoardEvent, game: Pick<GameView, "players" | "coun
     case "player_resigned":
       return [who, t(" resigned.")];
     case "game_over":
-      return [t(p.winnerName ? `Game over. ${String(p.winnerName)} wins.` : "Game over.")];
+      return [t(p.winnerName ? `Game over. ${game.players.find((x) => x.id === p.winnerId)?.name ?? String(p.winnerName)} wins.` : "Game over.")];
     default:
       return [t(e.type.replace(/_/g, " ").replace(/^./, (ch) => ch.toUpperCase()) + ".")];
   }

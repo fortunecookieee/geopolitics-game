@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import "./helpers/dom";
+import { aliasGame } from "@/lib/ownerAlias";
 import { act, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,7 +65,9 @@ describe("WIN", () => {
     expect(rows[0]).toHaveAttribute("data-player", HUMAN);
     expect(rows[0]).toHaveAttribute("data-winner");
     expect(rows[0]).toHaveTextContent("Germany"); // the human's own nation, from the game_created event
-    expect(rows[0]).toHaveTextContent("Ada");
+    const g0 = finished("won");
+    expect(rows[0]).toHaveTextContent("Ada"); // the player keeps their own name
+    expect(rows[1]).toHaveTextContent(aliasGame(g0).players.find((p) => p.id === rows[1].getAttribute("data-player"))!.name); // a rival shows an alias
     expect(rows[0]).toHaveTextContent("Winner");
     expect(rows[0]).toHaveTextContent("You");
     expect(rows[0]).toHaveTextContent("10"); // countries held

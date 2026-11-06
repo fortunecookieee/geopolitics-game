@@ -4,8 +4,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { HeaderLink, headerText } from "@/components/header/HeaderLink";
+import { DemoVideoLink } from "@/components/DemoVideoLink";
 import { Cursor } from "@/components/hud/Cursor";
 import { PixelBadgeIcon } from "@/components/PixelBadgeIcon";
+import { DEMO_VIDEO_URL } from "@/lib/siteConfig";
 import { BUILD_TAG } from "@/lib/buildInfo";
 import { cn } from "cn";
 
@@ -26,10 +28,11 @@ export function footerHidden(pathname: string, hiddenOn: readonly string[] = FOO
 }
 
 /**
- * RESOURCES: only pages that exist. "How it works" is the landing page's section (the footer scrolls to it on the landing page itself).
+ * RESOURCES: only pages that exist. "How to play" is the public page /how-it-works (DESIGN.md 9.48); the quick link "Quick start" is the landing page's
+ * three-step section (the footer scrolls to it on the landing page itself).
  */
 export const RESOURCES: readonly { label: string; href: string }[] = [
-  { label: "How it works", href: "/#how-it-works" },
+  { label: "How to play", href: "/how-it-works" },
   { label: "My games", href: "/games" },
 ];
 
@@ -104,7 +107,7 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
           <Column title="Quick links">
             <nav aria-label="Quick links" className="flex flex-col items-start">
               <HeaderLink href="/#how-it-works" onClick={howItWorks} className="px-0">
-                How it works
+                Quick start
               </HeaderLink>
               {state.status === "signedIn" ? (
                 <>
@@ -140,6 +143,14 @@ export function SiteFooter({ hiddenOn = FOOTER_HIDDEN_ON }: { hiddenOn?: readonl
                   </HeaderLink>
                 </li>
               ))}
+              {/* Drawn only once DEMO_VIDEO_URL (src/lib/siteConfig.ts) holds an address. */}
+              {DEMO_VIDEO_URL ? (
+                <li>
+                  <span className="cut-host">
+                    <DemoVideoLink className={cn(headerText, "px-0")} />
+                  </span>
+                </li>
+              ) : null}
             </ul>
           </Column>
 

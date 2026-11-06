@@ -2,12 +2,14 @@
 
 import type { ReactNode } from "react";
 import { HudPanel } from "@/components/hud/HudPanel";
-import { useNarrowScreen } from "@/components/webgl";
+import { useBelowComputer, useNarrowScreen } from "@/components/webgl";
 import { useCompact } from "./useCompact";
 
 /** A board panel. On a phone it is a collapsed section (a details element with a 44px summary); elsewhere a normal metal panel. */
-export function Section({ label, index, children, collapsedOnPhone, flatOnPhone }: { label: string; index: number; children: ReactNode; collapsedOnPhone?: boolean; flatOnPhone?: boolean }) {
-  const narrow = useNarrowScreen();
+export function Section({ label, index, children, collapsedOnPhone, flatOnPhone, foldBelow700 }: { label: string; index: number; children: ReactNode; collapsedOnPhone?: boolean; flatOnPhone?: boolean; foldBelow700?: boolean }) {
+  const narrowScreen = useNarrowScreen();
+  const belowComputer = useBelowComputer();
+  const narrow = foldBelow700 ? belowComputer : narrowScreen; // foldBelow700: the commentary folds only where it is a plain panel (under 700px), never where it is the retro computer
   const compact = useCompact();
   if (compact && flatOnPhone) {
     // the sticky action bar: no cut tag to clip, just a small label above the content

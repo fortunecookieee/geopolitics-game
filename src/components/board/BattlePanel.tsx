@@ -1,6 +1,8 @@
+import { useCallback, useState } from "react";
 import { Flag } from "@/components/newgame/Flag";
 import { soldiersText } from "@/lib/newGame";
 import type { Battle, Display, GameView } from "@/lib/board";
+import { Die } from "./DiceFace";
 import { OwnerBadge } from "./OwnerBadge";
 
 const MARK: Record<string, string> = { attacker: "ATK", defender: "DEF", tie: "TIE" };
@@ -36,7 +38,8 @@ function Side({ role, code, game, display, before, after, lost }: { role: "ATK" 
  * BATTLE (task 8.5, stage 2): the attack being fought, or the latest one. Every number is read from the server's events:
  * the soldiers before and after each roll, and the dice pairs in the order the server paired them (the first attacker die
  * against the first defender die, no sorting) with the ATK / DEF / TIE marker the server decided. The roll buttons live in
- * COMMAND. A new roll gets a short highlight (under 500ms, none under reduced motion; see .battle-pop in globals.css).
+ * COMMAND. Dice are drawn as pixel dice (DiceFace): the attacker's with a green edge, the defender's grey. A new roll tumbles for about
+ * 500 ms and settles on the numbers the server returned (none of that under reduced motion), with a short highlight on the tile (.battle-pop in globals.css).
  */
 export function BattlePanel({
   battle,
@@ -50,6 +53,11 @@ export function BattlePanel({
   /** It is the human's turn (the owner's own turn), so a rival's finished battle is not "current". */
   humanTurn: boolean;
 }) {
+  // The roll the panel has already shown. A roll with a different number is NEW: its dice tumble once, then settle on the server's values.
+  const lastSeq = battle?.last?.seq ?? null;
+  const [shownSeq, setShownSeq] = useState(lastSeq);
+  const settled = useCallback(() => setShownSeq(lastSeq), [lastSeq]);
+  const fresh = lastSeq !== null && shownSeq !== null && shownSeq !== lastSeq;
   if (!battle) return <p className="font-mono text-sm uppercase tracking-[0.06em] text-muted-foreground">&gt; NO BATTLE YET.</p>;
   // On the human's own turn, with no attack in progress, a rival's earlier battle is not shown as if it were current.
   if (humanTurn && !game.activeAttack && battle.actorId !== game.humanPlayerId) {
@@ -83,11 +91,11 @@ export function BattlePanel({
           {last.pairings.map((p, i) => (
             <li key={i} aria-label={`Pair ${i + 1}: attacker ${p.attackerDie}, defender ${p.defenderDie}, ${MARK[p.winner] ?? p.winner}`} className={`cut-sm flex flex-col items-center gap-1 px-2 py-1.5 [--cut-fill:var(--surface-2)] ${EDGE[p.winner] ?? EDGE.tie}`} data-pair={i + 1} data-winner={p.winner}>
               <span className="flex items-center gap-1.5 font-mono text-lg tabular-nums text-text">
-                <span data-die="attacker">{p.attackerDie}</span>
+                <Die value={p.attackerDie} role="attacker" tumble={fresh} onSettled={settled} />
                 <span aria-hidden="true" className="text-sm text-muted-foreground">
                   v
                 </span>
-                <span data-die="defender">{p.defenderDie}</span>
+                <Die value={p.defenderDie} role="defender" tumble={fresh} onSettled={settled} />
               </span>
               <span className="t-micro font-semibold uppercase tracking-[0.08em] text-text" data-marker={p.winner}>
                 {MARK[p.winner] ?? "?"}

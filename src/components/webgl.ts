@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const NARROW = "(max-width: 767px)";
+const BELOW_COMPUTER = "(max-width: 699px)";
 const FINE = "(hover: hover) and (pointer: fine)";
 
 function subscribe(query: string) {
@@ -38,6 +39,11 @@ export function useBootPending(): boolean {
 /** True on phone-width screens, where canvases cap their pixel ratio at 1.5 (DESIGN.md 9.7 phone performance). */
 export function useNarrowScreen(): boolean {
   return useSyncExternalStore(subscribe(NARROW), () => window.matchMedia?.(NARROW).matches ?? false, () => false);
+}
+
+/** True below 700px, where the commentary is a plain panel; from 700px it is the retro computer and must not be folded away. */
+export function useBelowComputer(): boolean {
+  return useSyncExternalStore(subscribe(BELOW_COMPUTER), () => window.matchMedia?.(BELOW_COMPUTER).matches ?? false, () => false);
 }
 
 /**

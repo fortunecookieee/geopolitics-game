@@ -39,3 +39,28 @@ Our edits:
 6. Guards for browsers without `ResizeObserver` or `IntersectionObserver`; a `getContext` that throws falls back to no canvas.
 7. No `loseContext()` (there was none; it is a 2D canvas). It pauses off screen as delivered.
 8. The CSS is as delivered except the edge transition (200 ms ease-out); our card look (dark panel colour, cut corners, thin edge) is `src/components/landing/StepCard.css`.
+
+## Grainient (`Grainient.tsx`, `Grainient.css`)
+
+React Bits "Grainient" (https://reactbits.dev). Our edits:
+
+1. A typed props interface (`GrainientProps`).
+2. No `loseContext()` in the cleanup (React dev mode runs the effect twice on the same canvas).
+3. `onFailure(reason)` (`'context' | 'shader' | 'lost'`): the delivered component simply returned when WebGL2 was missing or a shader failed to compile or link. Now it says so, once and silently, and a lost context is handled too. `getContext` is wrapped in try/catch.
+4. `onReady()`, called after the first successful draw. The canvas now starts transparent (`opacity: 0` in the stylesheet) and is shown only then, so whatever sits underneath (our static CSS dither) stays visible until the first frame and for good if it never draws.
+5. `maxFps` (a frame-rate cap) and `pauseWhile()` (return true to skip drawing for now, for example while the page scrolls; the loop keeps running). Not in the original.
+6. Guards for browsers without `ResizeObserver` or `IntersectionObserver`; the pointer listeners are only added when `interactive` or `clickSwirl` is on.
+7. Reduced motion is as delivered: one frame, no loop. It still pauses off screen and in a hidden tab.
+
+
+## ReflectiveCard (`ReflectiveCard.tsx`, `ReflectiveCard.css`)
+
+React Bits "ReflectiveCard" (https://reactbits.dev). The CSS is the earlier copy of the same component from git history (commit 7ed5444). Our edits:
+
+1. A typed props interface (`ReflectiveCardProps`).
+2. The two `@hugeicons` icons are replaced by small inline SVGs of our own (a check badge and a plain square tile). The icon packages are not installed.
+3. The webcam and the video source are removed completely: no `getUserMedia`, no `<video>`, no camera permission is ever asked for. With no source the reflected scene is the built-in "room" (the shader's capture amount stays 0), so the capture and blur passes and their textures were removed too; the plate shader is as delivered.
+4. `onFailure(reason)` (`'context' | 'shader' | 'lost'`), called silently when WebGL2 is missing, a shader does not compile or link, or the context is lost. The card gets `data-fallback` (set after mount) and the CSS shows a plain dark card; the content (real DOM passed as children) is unaffected.
+5. Shader errors are logged in development only (`process.env.NODE_ENV`).
+6. `dispose()` is as delivered, and there is no `loseContext()` call. The card pauses off screen (`IntersectionObserver`) and in a hidden tab (`visibilitychange`) and honours reduced motion (no tilt, no entrance), as delivered. Guards for browsers without `ResizeObserver` or `IntersectionObserver`; `getContext` is wrapped in try/catch.
+7. CSS: `will-change: transform` is removed (the site keeps no promoted layers); the `__media` rule (for the hidden video elements) is removed; `[data-fallback]` rules are added at the end.

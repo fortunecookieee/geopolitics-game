@@ -52,7 +52,7 @@ describe("the site footer", () => {
     const footer = renderFooter();
     const quick = within(footer).getByRole("navigation", { name: "Quick links" });
     expect(within(quick).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["How it works", "/#how-it-works"],
+      ["Quick start", "/#how-it-works"],
       ["Log in", "/login"],
       ["Sign up", "/signup"],
     ]);
@@ -66,10 +66,10 @@ describe("the site footer", () => {
     expect(within(footer).getByRole("button", { name: "Log out" })).toBeInTheDocument();
   });
 
-  it("RESOURCES are only real links: How it works (the landing section) and My games; the SOON placeholders are gone", () => {
+  it("RESOURCES are only real links: How to play (the public page) and My games; the SOON placeholders are gone", () => {
     const footer = renderFooter();
     expect(RESOURCES).toEqual([
-      { label: "How it works", href: "/#how-it-works" },
+      { label: "How to play", href: "/how-it-works" },
       { label: "My games", href: "/games" },
     ]);
     expect(within(footer).getByRole("link", { name: "My games" })).toHaveAttribute("href", "/games");

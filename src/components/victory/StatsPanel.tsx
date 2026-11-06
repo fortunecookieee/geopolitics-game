@@ -35,30 +35,30 @@ export function StatsPanel({ game, events }: { game: GameView; events: readonly 
   return (
     <HudPanel label="[ 03 ] Statistics" metal className={tag}>
       <div className="flex flex-col gap-6" data-testid="stats">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-sm uppercase tracking-[0.06em] sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-sm uppercase tracking-[0.06em] sm:grid-cols-4 lg:grid-cols-2 lg:gap-y-4 lg:text-lg xl:grid-cols-4 xl:text-base">
           <div>
-            <dt className="t-micro text-muted-foreground">Rounds played</dt>
+            <dt className="text-xs text-muted-foreground lg:text-sm">Rounds played</dt>
             <dd data-testid="stat-rounds" className="tabular-nums text-text">{stats.rounds}</dd>
           </div>
           <div>
-            <dt className="t-micro text-muted-foreground">Battle rounds</dt>
+            <dt className="text-xs text-muted-foreground lg:text-sm">Battle rounds</dt>
             <dd data-testid="stat-battles" className="tabular-nums text-text">{stats.battleRounds}</dd>
           </div>
           <div>
-            <dt className="t-micro text-muted-foreground">Your attacks won / lost</dt>
+            <dt className="text-xs text-muted-foreground lg:text-sm">Your attacks won / lost</dt>
             <dd data-testid="stat-attacks" className="tabular-nums text-text">
               {mine?.attacksWon ?? 0} / {mine?.attacksLost ?? 0}
             </dd>
           </div>
           <div>
-            <dt className="t-micro text-muted-foreground">Your dice luck</dt>
+            <dt className="text-xs text-muted-foreground lg:text-sm">Your dice luck</dt>
             <dd data-testid="stat-luck" className="tabular-nums text-text">{mine && mine.dicePairs > 0 ? luckText(mine) : "—"}</dd>
           </div>
         </dl>
 
         {mine && mine.dicePairs > 0 ? (
           <div className="flex flex-col gap-1">
-            <p className="t-micro uppercase tracking-[0.08em] text-muted-foreground">
+            <p className="text-xs uppercase tracking-[0.08em] text-muted-foreground lg:text-sm">
               Your dice: {mine.diceWins} of {mine.dicePairs} pairs won, chance predicts {mine.expectedWins.toFixed(1)}
             </p>
             <SegmentedBar label="Your dice pairs won" value={mine.diceWins} max={mine.dicePairs} segments={20} valueText={`${pct(mine.diceWins / mine.dicePairs)} won, chance predicts ${pct(PAIR_WIN_CHANCE)}`} />
@@ -66,7 +66,7 @@ export function StatsPanel({ game, events }: { game: GameView; events: readonly 
         ) : null}
 
         <section aria-label="By nation">
-          <h3 className="t-micro mb-2 uppercase tracking-[0.08em] text-muted-foreground">By nation</h3>
+          <h3 className="mb-2 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground lg:text-sm">By nation</h3>
           <ul className="flex flex-col">
             {order.map((player) => {
               const s = stats.players.find((x) => x.playerId === player.id);
@@ -76,11 +76,11 @@ export function StatsPanel({ game, events }: { game: GameView; events: readonly 
                 <li key={player.id} data-player={player.id} className="flex items-start gap-3 border-t border-line py-2 first:border-t-0">
                   <Flag code={code} name={name} />
                   <div className="min-w-0">
-                    <p className="truncate font-mono text-sm uppercase tracking-[0.04em] text-text">
+                    <p className="truncate font-mono text-sm uppercase tracking-[0.04em] text-text lg:text-base">
                       {name}
                       {player.isHuman ? " (you)" : ""}
                     </p>
-                    <p className="t-micro uppercase tracking-[0.06em] text-muted-foreground">
+                    <p className="font-mono text-xs uppercase tracking-[0.06em] text-muted-foreground lg:text-sm">
                       ATTACKS {s?.attacksWon ?? 0} WON · {s?.attacksLost ?? 0} LOST · CONQUESTS {s?.conquests ?? 0} · SOLDIERS LOST {s?.soldiersLost ?? 0} · DICE {s?.diceWins ?? 0}/{s?.dicePairs ?? 0}
                       {s && s.dicePairs > 0 ? ` (${luckText(s)})` : ""}
                     </p>
@@ -92,13 +92,13 @@ export function StatsPanel({ game, events }: { game: GameView; events: readonly 
         </section>
 
         <section aria-label="Your territory by round">
-          <h3 className="t-micro mb-2 uppercase tracking-[0.08em] text-muted-foreground">Your countries held, round by round</h3>
+          <h3 className="mb-2 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground lg:text-sm">Your countries held, round by round</h3>
           <ol className="flex flex-col gap-1">
             {territory.map((t) => {
               const held = human ? (t.counts[human.id] ?? 0) : 0;
               return (
-                <li key={t.round} data-round={t.round} className="grid grid-cols-[3.5rem_1fr] items-center gap-2 font-mono text-sm uppercase">
-                  <span className="t-micro text-muted-foreground">ROUND {t.round}</span>
+                <li key={t.round} data-round={t.round} className="grid grid-cols-[4.5rem_1fr] items-center gap-2 font-mono text-sm uppercase">
+                  <span className="text-xs text-muted-foreground lg:text-sm">ROUND {t.round}</span>
                   <SegmentedBar label={`Round ${t.round}: you held ${held} of ${total} countries`} value={held} max={total} segments={total} valueText={`${held} / ${total}`} />
                 </li>
               );
