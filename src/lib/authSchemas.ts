@@ -8,7 +8,7 @@ export const PASSWORD_MAX = 128;
 export const DISPLAY_NAME_MAX = 40;
 export const EMAIL_MAX = 254;
 
-/** What a player sees under the display-name box. The name is public by design (see CLAUDE.md, privacy rules). */
+/** What a player sees under the display-name box. The name is public by design. */
 export const PUBLIC_NAME_NOTICE =
   "Your display name is shown publicly on your games and in the event feed, to anyone who has the game link. " +
   "Don't use your real full name or your email address if you want to stay private.";

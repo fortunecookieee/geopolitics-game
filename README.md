@@ -2,7 +2,7 @@
 
 GeoDominion is a single-player, Risk-style web game of world conquest, built for the UCT INF4001 entrance exam. You pick a country from the world list; nine others are chosen at random, giving ten countries and ten players (you and nine AI rivals). You win by holding all ten countries. Anyone with a game's link can watch it; only the signed-in owner can play it. Anyone can sign up and start their own game.
 
-**Live:** https://geodominion.vercel.app (deployed on Vercel, region Cape Town; the address is recorded in `TASKS.md`). Test account for markers: not created yet (task 11.2).
+**Live:** https://geodominion.vercel.app (deployed on Vercel, region Cape Town). Test account for markers: not created yet (task 11.2).
 
 ## How to run it locally
 

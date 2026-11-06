@@ -29,11 +29,11 @@ Marksheet tags in brackets, e.g. *(DB)*, show which criterion each task earns ma
 - [x] 0.4 Get a **Gemini API key** from Google AI Studio.
 - [x] 0.5 Create a Vercel account and connect it to GitHub.
 - [x] 0.6 In Firebase **Users and permissions**, add the three marker emails from the brief (`ammarcanani@gmail.com`, `mc.tanner@uct.ac.za`, `ridewaan.hanslo@uct.ac.za`) so they can see the database. Do this early so you don't forget.
-- [x] 0.7 Place `CLAUDE.md` and `TASKS.md` in the project folder.
+- [x] 0.7 Place the project notes and `TASKS.md` in the project folder.
 
 ## PHASE 1: Scaffold and structure *(Coding structure)*
 - [x] 1.1 [AGENT] Create the Next.js + TypeScript + Tailwind app in this folder. Add shadcn/ui, zod, Vitest, firebase, firebase-admin.
-- [x] 1.2 [AGENT] Create the folder layout from `CLAUDE.md` (domain, data, services, app/api, components, lib, tests) with a short `README.md` inside `src/` explaining each layer.
+- [x] 1.2 [AGENT] Create the folder layout from the project notes (domain, data, services, app/api, components, lib, tests) with a short `README.md` inside `src/` explaining each layer.
 - [x] 1.3 [AGENT] Add `.env.example` listing every variable needed (no real values), a `.gitignore` that excludes `.env.local`, and a startup check that fails with a clear message if variables are missing.
 - [x] 1.4 [AGENT] Add a placeholder home page; confirm `npm run dev` works. Commit and push to GitHub.
 
