@@ -28,11 +28,11 @@ export function footerHidden(pathname: string, hiddenOn: readonly string[] = FOO
 }
 
 /**
- * RESOURCES: only pages that exist. "How it works" is the public page /how-it-works (DESIGN.md 9.48); the quick link "Quick start" is the landing page's
+ * RESOURCES: only pages that exist. "How to play" is the public page /how-it-works (DESIGN.md 9.48); the quick link "Quick start" is the landing page's
  * three-step section (the footer scrolls to it on the landing page itself).
  */
 export const RESOURCES: readonly { label: string; href: string }[] = [
-  { label: "How it works", href: "/how-it-works" },
+  { label: "How to play", href: "/how-it-works" },
   { label: "My games", href: "/games" },
 ];
 

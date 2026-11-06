@@ -66,10 +66,10 @@ describe("the site footer", () => {
     expect(within(footer).getByRole("button", { name: "Log out" })).toBeInTheDocument();
   });
 
-  it("RESOURCES are only real links: How it works (the public page) and My games; the SOON placeholders are gone", () => {
+  it("RESOURCES are only real links: How to play (the public page) and My games; the SOON placeholders are gone", () => {
     const footer = renderFooter();
     expect(RESOURCES).toEqual([
-      { label: "How it works", href: "/how-it-works" },
+      { label: "How to play", href: "/how-it-works" },
       { label: "My games", href: "/games" },
     ]);
     expect(within(footer).getByRole("link", { name: "My games" })).toHaveAttribute("href", "/games");
